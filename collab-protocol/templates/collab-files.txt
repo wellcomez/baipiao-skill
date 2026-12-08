@@ -1,0 +1,45 @@
+# 受约束文件清单（项目侧实例模板，协议 v0.2）
+#
+# 复制到 <项目根>/tools/collab-files.txt 后按项目实际情况改值。
+# 检查器只扫这里声明的文件；清单外的文档不受约束，也不得拿来当完成声明。
+# 语法：每行 `KEY: value`；`#` 开头为注释；路径相对协作根（SIGN 的 <文件> 相对协作根，MUST_READ 相对项目根）。
+
+PROTOCOL_VERSION: 0.2
+
+# 协作根（唯一权威物理位置）。解析顺序：环境变量 COLLAB_ROOT > 本声明 > <git common dir>/collab
+COLLAB_ROOT: docs/collab
+
+# 受约束文件（通配由检查器展开）
+FILE: decisions/*.md
+FILE: agents/*.md
+FILE: tasks/*/task.md
+FILE: tasks/*/log.md
+FILE: tasks/*/acceptance.md
+
+# 非判据文件：只断言存在与指纹同步，不参与完成判定（派发上下文）
+NONJUDGE: tasks/*/brief.md
+
+# 冷区：归档任务目录，默认不参与断言
+ARCHIVE: archive/*/*
+
+# 署名落点（最少 3 处，可增加不可减少）。语法：SIGN: <文件>#<区块>=<断言类型>
+#   rows-done  标题含 <区块> 的表格中，状态列 ∈ {已完成, 待验收} 的行必须含署名
+#   rows-all   区块写 * 时 = 该文件全部表格行必须含署名；否则标题含 <区块> 的表格每一行必须含署名
+#   blocks-h2  / blocks-h3  每个 ## / ### 小节块内至少一处署名（区块写 *）
+SIGN: tasks/*/log.md#日志=rows-all
+SIGN: tasks/*/acceptance.md#*=blocks-h3
+SIGN: agents/*.md#事件=rows-all
+SIGN: decisions/*.md#*=rows-all
+
+# 署名格式（ERE 正则）
+SIGN_RE: 完成者 */ *实施者: *[A-Za-z0-9_.-]+
+
+# 必读文件（必须存在，相对项目根）
+MUST_READ: AGENTS.md
+MUST_READ: tools/collab-files.txt
+
+# 副本禁令豁免（glob，相对项目根；除协作根外允许存在的同名文件）
+# IGNORE_COPY: web/docs/**/plan.md
+
+# 单文件行数上限（超过提示归档或外置证据，不判红）
+MAX_LINES: 300
