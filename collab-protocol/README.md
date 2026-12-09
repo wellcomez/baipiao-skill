@@ -52,19 +52,23 @@ docs/冷启动流程设计.md   端到端流程 + 序列图（每步带实际指
 
 | 工具 | 会自动读到的入口 | 指针放哪 | 斜杠命令 |
 |---|---|---|---|
-| Qoder | 项目根 `AGENTS.md`；技能根 `<项目>/.qoder/skills`、`<项目>/.agents/skills` | 根 `AGENTS.md` 一行 + `.agents/skills/collab-protocol/SKILL.md` | `.qoder/commands/collab-{new,issue,worker,review,status}.md`（支持 `$ARGUMENTS`） |
+| Qoder | 项目根 `AGENTS.md`；技能根 `<项目>/.qoder/skills`、`<项目>/.agents/skills` | 根 `AGENTS.md` 一行 + `.agents/skills/iam/SKILL.md` | `.qoder/commands/collab-{new,issue,worker,review,status}.md`（支持 `$ARGUMENTS`） |
 | Zcode | 项目根 `AGENTS.md`；技能根 `<工作区>/.zcode/skills`、`<工作区>/.agents/skills` | 同上（`.agents/skills` 与 Qoder 共用） | `.zcode/commands/collab-*.md` |
-| WorkBuddy | 项目根 `AGENTS.md`；技能根 `<项目>/.workbuddy/skills` | 根 `AGENTS.md` 一行 + `.workbuddy/skills/collab-protocol/SKILL.md` | `.codebuddy/commands/collab-*.md`（项目命令目录是 `.codebuddy`，不是 `.workbuddy`） |
-| Trae | 技能根 `<项目>/.trae/skills`（项目目录须在 Trae 可信目录里；`SKILL.md` 需带 `name`/`description` frontmatter） | `.trae/skills/collab-protocol/SKILL.md`（与另两份逐字一致） | 无内置斜杠命令：按入口表「用户说 → 状态」进入，状态步骤读 `.qoder/commands/collab-*.md` |
+| OpenCode | 项目根 `AGENTS.md`；项目技能根 `.opencode/skills`（外部兼容只自动加载全局 `~/.agents/skills`） | `.opencode/skills/iam/SKILL.md`（与另几份逐字一致；1.18.x 不自动读项目 `.agents/skills`） | `.opencode/commands/collab-*.md`（复数 `commands`；单数 `command/` 已弃用但仍兼容） |
+| Claude Code | 项目根 `CLAUDE.md` | `CLAUDE.md` 一行指针 + `.claude/skills/iam/SKILL.md`（逐字一致） | `.claude/commands/collab-*.md`（`$ARGUMENTS`；技能也可 `/collab-protocol` 直接调） |
+| Codex CLI | 项目 / 上级 `AGENTS.md`；项目技能 `.agents/skills`（0.147 实测） | 复用根 `AGENTS.md` + `.agents/skills/iam/SKILL.md`（无需另拷） | 无项目级自定义命令（自定义 prompts 只在 `~/.codex/prompts`），用技能触发或口令进入 |
+| Gemini CLI | 项目根 `GEMINI.md`；技能根 `.gemini/skills`（workspace 范围须信任目录） | `GEMINI.md` 一行指针 + `.gemini/skills/iam` 相对软链指向 `.agents/skills` | `.gemini/commands/collab-*.toml`（`description` + `prompt`，占位符 `{{args}}`） |
+| WorkBuddy | 项目根 `AGENTS.md`；技能根 `<项目>/.workbuddy/skills` | 根 `AGENTS.md` 一行 + `.workbuddy/skills/iam/SKILL.md` | `.codebuddy/commands/collab-*.md`（项目命令目录是 `.codebuddy`，不是 `.workbuddy`） |
+| Trae | 技能根 `<项目>/.trae/skills`（项目目录须在 Trae 可信目录里；`SKILL.md` 需带 `name`/`description` frontmatter） | `.trae/skills/iam/SKILL.md`（与另两份逐字一致） | 无内置斜杠命令：按入口表「用户说 → 状态」进入，状态步骤读 `.qoder/commands/collab-*.md` |
 | VS Code / Copilot | `.github/copilot-instructions.md`、`.github/instructions/*.instructions.md` | `.github/copilot-instructions.md` | `.github/prompts/collab-*.prompt.md` |
 
 本仓库**已经放好**的入口文件（相对仓库根）：
 
 | 文件 | 谁加载 | 怎么触发 |
 |---|---|---|
-| `.agents/skills/collab-protocol/SKILL.md` | Qoder + Zcode 共用项目技能根 | 自动触发：说「开始一个新任务 / 派发吧 / 你是 dev-01 / 验收一下 / 现在什么情况」 |
-| `.workbuddy/skills/collab-protocol/SKILL.md` | WorkBuddy 项目技能根 | 同上（`.agents` / `.workbuddy` / `.trae` 三份逐字一致） |
-| `.trae/skills/collab-protocol/SKILL.md` | Trae 项目技能根（需目录信任） | 同上；Trae 无斜杠命令，按入口表进入状态 |
+| `.agents/skills/iam/SKILL.md` | Qoder + Zcode 共用项目技能根 | 自动触发：说「开始一个新任务 / 派发吧 / 你是 dev-01 / 验收一下 / 现在什么情况」 |
+| `.workbuddy/skills/iam/SKILL.md` | WorkBuddy 项目技能根 | 同上（`.agents` / `.workbuddy` / `.trae` 三份逐字一致） |
+| `.trae/skills/iam/SKILL.md` | Trae 项目技能根（需目录信任） | 同上；Trae 无斜杠命令，按入口表进入状态 |
 | `.qoder/commands/collab-{new,issue,worker,review,status,manager}.md` | Qoder 项目命令（支持 `$ARGUMENTS`） | 敲 `/collab-new` 等（6 条） |
 | `.zcode/commands/collab-*.md` | Zcode 项目命令（带 `argument-hint`） | 同上 |
 | `.codebuddy/commands/collab-*.md` | WorkBuddy 项目命令（目录是 `.codebuddy`） | 同上 |
@@ -116,17 +120,17 @@ docs/冷启动流程设计.md   端到端流程 + 序列图（每步带实际指
 常见问题：
 
 - 敲 `/` 看不到 `collab-protocol`：命令列表在会话启动时构建，**新开一个会话**（必要时重启应用）即可。
-- 技能列表里没有：确认指针在 `.agents/skills/collab-protocol/SKILL.md`（Qoder + Zcode 共用）
-  或 `.workbuddy/skills/collab-protocol/SKILL.md`；别在项目级与用户级同时放同名技能。
+- 技能列表里没有：确认指针在 `.agents/skills/iam/SKILL.md`（Qoder + Zcode 共用）
+  或 `.workbuddy/skills/iam/SKILL.md`；别在项目级与用户级同时放同名技能。
 - WorkBuddy 的项目命令目录是 `.codebuddy/commands`，不是 `.workbuddy/commands`（技能才是 `.workbuddy/skills`）。
 - 检查器报「无法定位项目根」：它用 `git rev-parse` 找项目根，不在 git 仓库内要显式传 `--project-root <路径>`。
 
 跨仓库（可选，用户级）：把同一份指针放进用户级技能根、路径改绝对路径 ——
-`~/.agents/skills/collab-protocol/SKILL.md`（Qoder + Zcode 共用）、`~/.workbuddy/skills/collab-protocol/SKILL.md`；
+`~/.agents/skills/iam/SKILL.md`（Qoder + Zcode 共用）、`~/.workbuddy/skills/iam/SKILL.md`；
 命令同理放 `~/.qoder-cn/commands/`、`~/.zcode/commands/`、`~/.workbuddy/commands/`。**不要**与项目级同名并存。
 
 某个工具没列出该技能时：把同一份指针改放到它自己的技能根（`.qoder/skills/` 或 `.zcode/skills/`），
-并删掉 `.agents/skills/collab-protocol/`，避免重名。
+并删掉 `.agents/skills/iam/`，避免重名。
 
 ## 命令
 

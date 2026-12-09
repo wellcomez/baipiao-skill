@@ -1,5 +1,5 @@
 ---
-name: collab-protocol
+name: iam
 description: 多 agent 协作协议的执行向导 —— 凭执行者ID自发现并落盘复述、按任务书施工、署名才算里程碑、收尾跑检查器到绿。用于按 docs/agent-collab/collab-protocol/ 这套协议干活的会话；不作为唯一入口，机制正文以该目录的 AGENTS.md 为准。
 ---
 
