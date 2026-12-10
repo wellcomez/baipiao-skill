@@ -1,28 +1,33 @@
-# 人的文件模板（协议 v0.2）
+# Agent-file template (protocol v0.2)
 
-> 复制到 `<协作根>/agents/<ID>.md`，**由该 ID 本人**用自己的工具命令自注册写入（`--whoami <ID> --register`）。
-> 他人不得登记或改写；主管只在「释放」（归档 / 取消后把 `当前任务` 置 `none`）与「派发权交接」时动它，并留署名事件。
-> 这个文件是**只写**的：agent 开工不读它，主管跟踪看 `--status` 视图。
+> Copy to `<collab-root>/agents/<ID>.md`; **the ID's owner** writes it via
+> `--whoami <ID> --register` using their own tool. Nobody else may register or rewrite it.
+> The lead only touches it for "release" (after archive / cancel, set `Current-Task` to `none`) and
+> for "dispatch-right handover", always leaving a signed event.
+> This file is **write-only**: agents do not read it on startup; the lead tracks work via `--status`.
 
 ```
-# <ID>（<角色>）
+# <ID> (<role>)
 
-角色=<角色>｜ID=<ID>｜在岗=待命｜工作区=<仓库 / 目录 / 分支 / dev 端口>｜绑定=<工具·模型·会话>｜派发权=无｜当前任务=none｜任务书=-｜前置=就绪｜收尾命令=<命令>
+Role=<role>｜ID=<ID>｜Duty=Standby｜Workspace=<repo / dir / branch / dev port>｜Binding=<tool·model·session>｜Dispatch-Right=None｜Current-Task=none｜Task-File=-｜Prereq=Ready｜Close-Command=<command>
 
-## 事件
+## Events
 
-| 日期 | 内容 | 署名 |
+| Date | Entry | Sign |
 |---|---|---|
-| <YYYY-MM-DD> | <事件> | 完成者 / 实施者:<ID> |
+| <YYYY-MM-DD> | <event> | Implementer / Verifier:<ID> |
 ```
 
-字段规则（字段名与顺序固定，工具按此解析）：
+Field rules (names and order are fixed; the tool parses by them):
 
-- `在岗`：`进行中｜待命`
-- `派发权`：`持有｜无` —— **全协作根恰好一个 `持有`**（检查器断言；多个即红，零个只提示）
-- `当前任务`：任务号 或 `none`（缓存指针；权威绑定看任务书的 `执行者ID` / `验收者ID`）
-- `任务书`：相对项目根的路径 或 `-`
-- `前置`：`就绪｜未就绪`
-- `收尾命令`：由工具自动填当前可用的那份实现（`sh … / python3 …`）
+- `Duty`: `Active | Standby`
+- `Dispatch-Right`: `Holder | None` — **exactly one `Holder` per collab root** (checker asserts;
+  more than one = red, zero = hint only)
+- `Current-Task`: task id or `none` (cache pointer; authoritative binding lives in the task book's
+  `Executor-ID` / `Verifier-ID`)
+- `Task-File`: path relative to the project root, or `-`
+- `Prereq`: `Ready | Not-Ready`
+- `Close-Command`: auto-filled by the tool with the available implementation (`sh … / python3 …`)
 
-`## 事件` 表只追加，**每行必含署名**（SIGN 声明 `agents/*.md#事件=rows-all`）。
+The `## Events` table is append-only; **every row must be signed**
+(SIGN declaration `agents/*.md#Events=rows-all`).

@@ -1,26 +1,33 @@
-# 验收表模板（协议 v0.2）
+# Acceptance-record template (protocol v0.2)
 
-> 复制/由工具写入 `<协作根>/tasks/<任务号>/acceptance.md`（**一个任务一个文件**）。
-> 只有该任务的验收者写；执行者不碰；主管看 `--status` 的结论摘要。
-> 每个 `###` 小节块内必须有一处署名（SIGN 声明 `tasks/*/acceptance.md#*=blocks-h3`）。
+> Copy, or let the tool write, `<collab-root>/tasks/<task-id>/acceptance.md`
+> (**one file per task**). Only that task's verifier writes it; the executor never touches it;
+> the lead reads the verdict summary from `--status`.
+> Every `###` block must contain a signature
+> (SIGN declaration `tasks/*/acceptance.md#*=blocks-h3`).
 
 ```
-# 验收 · T-<日期>-<序号>
+# Acceptance · T-<date>-<seq>
 
-### T-<日期>-<序号> <标题>
+### T-<date>-<seq> <title>
 
-- 验收形态：<机械型 / 清单型>
-- 结论：<通过 / 不通过>
-- 证据：<命令 + 路径 + 摘要；大证据外置到协作根外>
-- 遗留项：<无 / 列表>
+- Acceptance form: <Mechanical / Checklist>
+- Verdict: <pass / fail>
+- Evidence: <command + path + summary; externalize large evidence outside the collab root>
+- Leftovers: <none / list>
 
-完成者 / 实施者:<验收者ID>
+Implementer / Verifier:<verifier ID>
 ```
 
-规则：
+Rules:
 
-- 结论 `通过` → 任务书状态推 `已完成`（只有验收者能推，检查器断言日志最后一条 `已完成` 行的署名 = 验收者ID）。
-- 结论 `不通过` → 任务书状态退回 `进行中`，写清缺什么，**不得写「看着还行」这类无据结论**。
-- 追加复核时**另开一个 `###` 小节**，不改旧小节。
-- 执行者已署名验证的 case 可「沿用」不重跑：证据里分列「沿用（不重跑）」与「补跑 / 抽查」，
-  沿用项指向执行者 `log.md` 行；缺失、失败或存疑的项必须补跑。
+- Verdict `pass` → task status moves to `Done` (only the verifier can do this; the checker asserts the
+  last `Done` log row is signed by the verifier ID).
+- Verdict `fail` → task status returns to `In Progress`, stating what is missing.
+  **No evidence-free verdicts like "looks fine".**
+- For a re-review, **open a new `###` block**; never edit an old block.
+- **Verification is centralized**: the verifier runs the acceptance form **once per submission**. The
+  executor's development-time checks are context for locating risk, **not** acceptance evidence — do
+  not count them as passed items. Only a `fail` returns the task to `In Progress`; the executor fixes
+  it and runs a targeted second check, then resubmits; on resubmission the verifier re-runs the failed
+  items plus the regression surface the fix touches.

@@ -1,56 +1,59 @@
-# 派发上下文模板（协议 v0.2）
+# Dispatch context template (protocol v0.2)
 
-> 复制到 `<协作根>/tasks/<任务号>/brief.md`。**这是派发上下文，不是任务书**：
-> 任务书是任务定义与唯一权威（判据）；本文件只给背景与引导，**不承载任何判据**。
-> 缺本文件不阻塞开工；执行者开场仍以 `--whoami` 与任务书为准。检查器只提示两件事：
-> 指纹过期、出现判据词（`必须 / 不得 / 禁止`）。
+> Copy to `<collab-root>/tasks/<task-id>/brief.md`. **This is dispatch context, not the task book**:
+> the task book defines the task and is the sole authority (criteria); this file only provides
+> background and guidance and **carries no criteria**.
+> A missing brief does not block work; the executor still starts from `--whoami` and the task book.
+> The checker only flags two things: a stale fingerprint, and criterion words (`MUST / MUST NOT / PROHIBITED`).
 
 ```
-任务号:     T-<日期>-<序号>
-任务书:     <任务书路径>
-任务书指纹: cksum=<crc> size=<字节数>
-撰写者:     <派发者 ID>
+Task-ID:     T-<date>-<seq>
+Task book:   <path to task.md>
+Task book fingerprint: cksum=<crc> size=<bytes>
+Author:      <dispatcher ID>
 ```
 
-> `任务书指纹` 由 `cksum <任务书>` 的两个数字填入（例：`cksum=1234567890 size=4567`）。
-> 任务书改动后指纹会变，检查器**提示**「上下文可能过期，需派发者复核」（不判红）。
+> Fill `Task book fingerprint` from `cksum <task.md>` (example: `cksum=1234567890 size=4567`).
+> Editing the task book changes the fingerprint; the checker **hints** "context may be stale,
+> dispatcher should re-check" (never red).
 
 ---
 
-## 为什么做这件事
+## Why this work
 
-<背景与动机：不做会怎样、为什么是现在>
+<Background and motivation: what happens if we skip it, why now>
 
-## 这块代码 / 文档的来龙去脉
+## How this code / doc came to be
 
-<相关模块、历史上踩过的坑、已经定过的口径>
+<Related modules, past pitfalls, decisions already made>
 
-## 关键文档（按对这次任务的重要性排序）
+## Key documents (ordered by importance to this task)
 
-<派发者已知的关键文档：路径 + 能回答什么 / 读哪一节；与任务无关的不要列>
+<Docs the dispatcher knows are relevant: path + what question it answers / which section to read>
 
-- <路径> —— <用途 / 该读哪节>
+- <path> — <purpose / which section>
 
-## 已确认的项目口径（只做索引，判据以出处与任务书为准）
+## Confirmed project decisions (index only; the sources and task book are authoritative)
 
-<项目级约定摘要 + 出处；不得在这里新立规则>
+<Project-level conventions + sources; do not create new rules here>
 
-- <口径摘要> —— 出处：<文档路径 §>
+- <summary> — source: <doc path §>
 
-## 建议的执行顺序
+## Suggested execution order
 
-1. <第一步>
-2. <第二步>
+1. <step 1>
+2. <step 2>
 
-## 已知的坑
+## Known pitfalls
 
-- <容易踩的地方；只描述，不下判据>
+- <easy-to-miss spots; describe only, no criteria>
 
-## 相关文件位置
+## Relevant file locations
 
-- <路径 + 一句话说明>
+- <path + one-line description>
 
 ---
 
-> **禁止事项**：本文件**不得新增判据** —— 不得定义红线 / 验收命令 / 署名落点 / 头信息。
-> 派发者想写「必须 X / 不得 Y」时，该句应写进任务书；本文件只解释、不定义。
+> **Prohibited**: this file **must not add criteria** — no red lines, acceptance commands, signature
+> sites or header fields. When the dispatcher wants to say "you must X / must not Y", that sentence
+> belongs in the task book; this file explains, it does not define.

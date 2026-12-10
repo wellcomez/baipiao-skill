@@ -1,45 +1,49 @@
-# 受约束文件清单（项目侧实例模板，协议 v0.2）
+# Constrained-file manifest (project-side instance template, protocol v0.2)
 #
-# 复制到 <项目根>/tools/collab-files.txt 后按项目实际情况改值。
-# 检查器只扫这里声明的文件；清单外的文档不受约束，也不得拿来当完成声明。
-# 语法：每行 `KEY: value`；`#` 开头为注释；路径相对协作根（SIGN 的 <文件> 相对协作根，MUST_READ 相对项目根）。
+# Copy to <project-root>/tools/collab-files.txt and adjust the values per project.
+# The checker only scans the files declared here; docs outside the manifest are unconstrained
+# and must not be used as completion evidence.
+# Syntax: one `KEY: value` per line; `#` starts a comment; paths are relative to the collab root
+# (SIGN `<file>` is relative to the collab root, MUST_READ relative to the project root).
 
 PROTOCOL_VERSION: 0.2
 
-# 协作根（唯一权威物理位置）。解析顺序：环境变量 COLLAB_ROOT > 本声明 > <git common dir>/collab
+# Collab root (the single authoritative physical location).
+# Resolution order: env COLLAB_ROOT > this declaration > <git common dir>/collab
 COLLAB_ROOT: docs/collab
 
-# 受约束文件（通配由检查器展开）
+# Constrained files (globs expanded by the checker)
 FILE: decisions/*.md
 FILE: agents/*.md
 FILE: tasks/*/task.md
 FILE: tasks/*/log.md
 FILE: tasks/*/acceptance.md
 
-# 非判据文件：只断言存在与指纹同步，不参与完成判定（派发上下文）
+# Non-criterion files: existence and fingerprint sync only; never part of completion judgement
 NONJUDGE: tasks/*/brief.md
 
-# 冷区：归档任务目录，默认不参与断言
+# Cold zone: archived task dirs, excluded from assertions by default
 ARCHIVE: archive/*/*
 
-# 署名落点（最少 3 处，可增加不可减少）。语法：SIGN: <文件>#<区块>=<断言类型>
-#   rows-done  标题含 <区块> 的表格中，状态列 ∈ {已完成, 待验收} 的行必须含署名
-#   rows-all   区块写 * 时 = 该文件全部表格行必须含署名；否则标题含 <区块> 的表格每一行必须含署名
-#   blocks-h2  / blocks-h3  每个 ## / ### 小节块内至少一处署名（区块写 *）
-SIGN: tasks/*/log.md#日志=rows-all
+# Signature sites (at least 3, may add but not remove).
+# Syntax: SIGN: <file>#<block>=<assertion-type>
+#   rows-done  in tables whose heading contains <block>, rows with Status in {Done, Awaiting Review} must be signed
+#   rows-all   block `*` = every table row in the file must be signed; otherwise every row of the table whose heading contains <block>
+#   blocks-h2 / blocks-h3  at least one signature per ## / ### block (block is `*`)
+SIGN: tasks/*/log.md#Log=rows-all
 SIGN: tasks/*/acceptance.md#*=blocks-h3
-SIGN: agents/*.md#事件=rows-all
+SIGN: agents/*.md#Events=rows-all
 SIGN: decisions/*.md#*=rows-all
 
-# 署名格式（ERE 正则）
-SIGN_RE: 完成者 */ *实施者: *[A-Za-z0-9_.-]+
+# Signature format (ERE)
+SIGN_RE: (Implementer / Verifier|完成者 / 实施者): *[A-Za-z0-9_.-]+
 
-# 必读文件（必须存在，相对项目根）
+# Required reading (must exist, relative to the project root)
 MUST_READ: AGENTS.md
 MUST_READ: tools/collab-files.txt
 
-# 副本禁令豁免（glob，相对项目根；除协作根外允许存在的同名文件）
+# Copy-ban exemptions (glob, relative to project root; same-named files allowed outside the collab root)
 # IGNORE_COPY: web/docs/**/plan.md
 
-# 单文件行数上限（超过提示归档或外置证据，不判红）
+# Per-file line limit (exceeding it hints archive / externalize evidence; never red)
 MAX_LINES: 300

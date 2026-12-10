@@ -1,45 +1,61 @@
 ---
 name: iam
-description: 多 agent 协作协议入口 —— 开工、派发、验收、看状态时使用；人交来计划表 / 待办清单 / 带未完成项的设计文档、要安排别人做时同样用它（先当文档的分析者 / 管理者，不逐项执行）。判据不在本文件，由 tools/collab.py --whoami 注入。
+description: Entry point for the multi-agent collaboration protocol — use when starting work, dispatching, accepting, or checking status; also use it when a human hands over a plan / todo list / design doc with unfinished items and wants others to do them (first act as the document's analyst / manager, not an item-by-item executor). Criteria are not in this file; they are injected by tools/collab.py --whoami.
 ---
 
-# 多 agent 协作协议（入口指针 · v0.2）
+# Multi-agent collaboration protocol (entry pointer · v0.2)
 
-本文件只负责**把 Agent 带进对应状态**，不含判据。**不要整读协议正文。**
-`<单元>` = 协议单元目录（本仓库默认 `docs/agent-collab/collab-protocol`）。
+This file only **puts the agent into the right state**; it contains no criteria.
+**Do not read the mechanism text in full.** `<unit>` = the protocol unit directory — the project copy
+`docs/agent-collab/collab-protocol` if present, otherwise `$IAM_HOME/protocol` (default `~/.iam/protocol`).
 
-## 开场（任何角色）
+## Opening (any role)
 
-1. `python3 <单元>/tools/collab.py --whoami <ID> [--register]`
-   —— `<ID>` 形如 `<角色缩写>-<名字>`（如 `dev-小猪`、`ux-小李`，不用纯序号）；
-   输出就是约束：身份 / 任务 / 红线 / 必读 / 验收命令 / 验收形态 / 步骤 / 硬纪律摘要。
-2. 有任务：读 `tasks/<号>/task.md`（唯一权威）→ `brief.md`（背景，无判据）。
-3. 无任务 = 等待：每次收到消息先重跑 `--whoami`，别造任务；名下任务已收口也按等待处理。
-   不等人来通知：空闲跑 `--wait <ID> --interval 30 --timeout 1800`（宿主有后台任务就挂后台，返回即回到步骤 1）；没有后台能力时，每次收到消息先 `--wait <ID> --timeout 0` 单查（退出码 3 = 暂无任务）。等待挂在当前窗口后台即可，不必开子 agent；窗口关闭等待即停，重开后重挂一轮。等待是**可选项**：开工口令可指定 `等` / `不等`（缺省 `等`），`不等` = 只回待命、不挂后台。
+0. If the project has no `tools/collab-files.txt`, the protocol is not enabled here — stop; do not
+   create a ledger unless the user asks for it.
+1. `python3 <unit>/tools/collab.py --whoami <ID> [--register]`
+   — `<ID>` looks like `<role-prefix>-<name>` (e.g. `dev-piggy`, `ux-xiaoli`; never bare numbers);
+   the output is the constraint: identity / task / red lines / required reading / acceptance commands /
+   acceptance form / steps / hard-rule summary.
+2. With a task: read `tasks/<id>/task.md` (sole authority) → `brief.md` (background, no criteria).
+3. No task = wait: re-run `--whoami` on every incoming message; never invent tasks; a closed task also
+   counts as waiting. Do not wait for a human ping: when idle run
+   `--wait <ID> --interval 30 --timeout 1800` (use a background task if the host supports it; on return
+   go back to step 1). Without background support, run `--wait <ID> --timeout 0` once per incoming
+   message (exit 3 = no task yet). Wait in the current window's background; no sub-agent needed. Closing
+   the window stops the wait; reopening re-arms it. Waiting is **optional**: the start command may say
+   `wait` / `nowait` (default `wait`); `nowait` = reply standby only, no background wait.
 
-## 听到这些话 → 进入状态
+## Trigger phrases → state
 
-| 用户说 | 状态 | 命令 |
+| The user says | State | Command |
 |---|---|---|
-| 「开始一个新任务 / 我们要做 X」 | 管理者：定任务、写任务书 | `/iam-gm` |
-| 「派发吧 / 给 dev-01 做」 | 管理者：只落账 | `/iam-kickoff [执行者ID]` |
-| 「你是 dev-01 / 我名下的活」 | 执行者：开工或等待 | `/iam-worker init <ID>` |
-| 「验收一下」 | 验收者：跑命令、署名结论 | `/iam-review [任务号]` |
-| 「现在什么情况」 | 只读 | `/iam-status` |
-| 「清理死任务」 | 管理者：取消 + 释放名册 | `/iam-config [任务号或ID]` |
-| 「这份计划表里没做完的，交给别人做」 | 管理者：拆分、立项、指派，不施工 | `/iam-gm`（打包档） |
+| "start a new task / we need X" (开始一个新任务 / 我们要做 X) | Manager: define the task, write the task book | `/iam-gm` |
+| "dispatch it / give it to dev-01" (派发吧 / 给 dev-01 做) | Manager: record only | `/iam-kickoff [executor-ID]` |
+| "you are dev-01 / the work assigned to me" (你是 dev-01 / 我名下的活) | Executor: start or wait | `/iam-worker init <ID>` |
+| "accept it" (验收一下) | Verifier: run commands, sign the verdict | `/iam-review [task-id]` |
+| "what's the status" (现在什么情况) | Read-only | `/iam-status` |
+| "clean up dead tasks" (清理死任务) | Manager: cancel + release roster entries | `/iam-config [task-id or ID]` |
+| "hand the unfinished parts of this plan to someone else" (这份计划表里没做完的，交给别人做) | Manager: split, create tasks, assign; do not build | `/iam-gm` (packaging mode) |
 
-没有斜杠命令的工具按上表口令进入；各状态详细步骤在宿主项目的命令文件里（Qoder 等四端逐字一致）。
+Tools without slash commands enter via the phrases above; detailed steps per state live in the host
+project's command files (byte-identical across the four hosts, e.g. Qoder).
 
-## 落盘一律用工具，不自写
+## Persist only through the tool, never by hand
 
-- 执行者收尾：`--state <号> 待验收 --by <自己>` → `--check` 到绿再汇报。
-- 验收者：跑任务书验收命令 → `--accept <号> --by <自己> --verdict 通过|不通过 --evidence …`。
-- 主管：`--dispatch` 派发、`--status` 跟踪、`--archive` 归档。
-- 签单（收尾 / 验收 / 归档）的汇报一律带产出物清单与已做验证：文件路径 + 验证命令 / case + 执行时间 + 结果 + 遗留项；验收者先复用这份清单，验收记录分列「沿用（不重跑）」与「补跑 / 抽查」。
+- Executor close-out: `--state <id> "Awaiting Review" --by <self>` after a local smoke check (never the
+  acceptance form) → `--check` to green, then report.
+- Verifier: run the task book's acceptance commands **once** → `--accept <id> --by <self> --verdict pass|fail --evidence …`.
+- Lead: `--dispatch` to dispatch, `--status` to track, `--archive` to archive.
+- Every sign-off report (close-out / acceptance / archive) must list artifacts and what was run:
+  file paths + commands / cases + execution time + results + leftovers. Verification is centralized —
+  the verifier runs the form once; executor checks are context, not reused acceptance evidence. Only a
+  `fail` triggers the executor's second, targeted check.
 
-## 硬边界（判据以清单 + `--whoami` 为准）
+## Hard boundaries (criteria come from the manifest + `--whoami`)
 
-- 没有任务书不得开工；不得自验；红即阻塞；不得替他人署名。
-- 不改检查器与项目清单 `tools/collab-files.txt`；记录只写不读；不自封 ID、不改角色。
-- 本文件不得复述或改写判据；协议正文只读不复制。
+- No task book, no work; no self-verification; red blocks; never sign for others.
+- The acceptance form has one runner (the verifier); executors do only a local smoke check.
+- Do not edit the checker or the project manifest `tools/collab-files.txt`; records are write-only; no
+  self-assigned IDs, no role changes.
+- This file must not restate or rewrite criteria; the mechanism text is read-only and never copied.

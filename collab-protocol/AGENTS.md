@@ -1,88 +1,122 @@
-# 协作机制（协议 v0.2）
+# Collaboration protocol (v0.2)
 
-> 机制正文的唯一副本。**执行者 / 验收者不读本文件**：判据由 `tools/collab.py --whoami` 注入
-> （身份 / 任务 / 红线 / 必读 / 验收命令 / 验收形态 / 步骤 / 硬纪律摘要）+ 任务书 + 项目清单。
-> 本文件的读者是派发者（主管）、协议维护者与人类。项目侧根 `AGENTS.md` 只放一行指针，不复制正文。
+> The single copy of the mechanism text. **Executors / verifiers do not read this file**: their
+> constraints are injected by `tools/collab.py --whoami` (identity / task / red lines / required
+> reading / acceptance commands / acceptance form / steps / hard-rule summary) plus the task book and
+> the project manifest. This file is for dispatchers (leads), protocol maintainers and humans. The
+> project-side root `AGENTS.md` only holds a pointer line, never a copy of this text.
 
-## 1 硬纪律（违反即返工）
+## 1 Hard rules (violation = rework)
 
-1. **没有任务书不算派发**：`tasks/<任务号>/task.md` 必须存在；口头指令不得开工。
-2. **凭 ID 自发现**：开工前跑 `--whoami <ID> [--register]`；输出即约束，逐条照做。
-   自注册 = 把**指定给自己的** ID 写进 `agents/<ID>.md`，不是自己发明 ID。
-   暂无任务时不等人工通知：`--wait <ID> [--interval 30] [--timeout 1800]` 轮询名下任务，返回即读任务书（退出码 0）；到点无任务（退出码 3）再挂一轮。宿主没有后台任务能力时，每次收到消息先 `--wait <ID> --timeout 0` 单查一次。
-   等待由**当前窗口**后台执行即可，不必为此专门开子 agent；窗口关闭等待就停，重开后重新挂一轮（任务在账本里不会丢）。
-   等待是**可选项**：开工口令可指定 `等` / `不等`（缺省 `等`）；`不等` = 只回待命，不挂后台、不造任务。
-3. **前置未就绪不得抢跑**：停 `阻塞`，上报并回报派发者。
-4. **署名才算里程碑**：所有写入都由工具代写并附 `完成者 / 实施者:<ID>`；落点见清单 `SIGN:`。
-   **签单即列产出物与验证**：署名 / 收尾 / 验收的汇报必须列出自己本次的产出物（新建或修改的文件路径）、
-   已做验证（验证命令 / case、执行时间、结果）与遗留项，不得只报「完成」；验收者据此避免重复验证。
-5. **红即阻塞**：`--check` 红不得汇报完成；提示不阻塞。
-6. **不得自验、不得替他人署名、不得自改检查器与项目清单**；`已完成` 只能由验收者 `--accept` 推动。
-7. **记录只写不读**：日志 / 验收 / 人文件用命令写，不整读；与己无关的人文件、裁决簿不碰。
-8. **任务书是唯一权威**：`brief.md` 只是背景，不承载判据、不得据它扩范围。
-9. **不改任务书里的 ID / 角色 / 前置 / 验收者ID**；改范围 = 改任务书再批准一次。
+1. **No task book, no dispatch**: `tasks/<task-id>/task.md` must exist; verbal instructions cannot
+   start work.
+2. **Self-discovery by ID**: before starting, run `--whoami <ID> [--register]`; its output is the
+   constraint — follow it item by item. Self-registration means writing **the ID given to you** into
+   `agents/<ID>.md`, not inventing an ID.
+   When there is no task, do not wait for a human ping: poll your tasks with
+   `--wait <ID> [--interval 30] [--timeout 1800]`; on return read the task book (exit 0). When the
+   timeout expires with no task (exit 3), re-arm the wait. If the host has no background-task
+   capability, run `--wait <ID> --timeout 0` once on every incoming message.
+   Wait in the **current window's** background; no dedicated sub-agent is needed. Closing the window
+   stops the wait; reopening re-arms it (tasks are never lost from the ledger).
+   Waiting is **optional**: the start command may say `wait` / `nowait` (default `wait`); `nowait`
+   means reply standby only — no background wait, no invented tasks.
+3. **No jumping ahead on unmet prerequisites**: mark `Blocked`, report it and inform the dispatcher.
+4. **Only a signature is a milestone**: every write is done by the tool and carries
+   `Implementer / Verifier:<ID>`; sites are the manifest's `SIGN:` entries.
+   **A sign-off must list artifacts and checks**: closing / acceptance reports must list what this
+   session produced (new or modified file paths), what was run (commands / cases, execution time,
+   results) and leftovers — never just "done".
+   **Verification is centralized**: the executor stops at a local smoke check of the touched path and
+   does **not** run the acceptance form; the verifier runs the acceptance form **once** per submission;
+   only a `fail` sends the task back, and only then does the executor do a second, targeted check
+   before resubmitting.
+5. **Red blocks**: never report done while `--check` is red; hints do not block.
+6. **No self-verification, no signing for others, no editing the checker or project manifest**;
+   `Done` can only be pushed by the verifier via `--accept`. The acceptance form has exactly one
+   runner (the verifier) — executors must not duplicate those cases.
+7. **Records are write-only**: logs / acceptance / agent files are written via commands, never read in
+   full; do not touch unrelated agent files or decision books.
+8. **The task book is the sole authority**: `brief.md` is background only — no criteria, and it must
+   not be used to widen scope.
+9. **Do not change the task book's IDs / role / prerequisites / verifier ID**; changing scope means
+   editing the task book and getting it approved again.
 
-## 2 冲突裁决
+## 2 Conflict resolution
 
-**用户当场指令 > 本机制硬纪律 > 任务书红线**。任务书写「不得改某类文档」时署名区除外。
-两条规则互斥且无法据此裁决 → **停下问用户**，不得自行选「更保守」的解。
+**Live user instruction > these hard rules > task-book red lines.** A task-book "do not modify docs
+of type X" excludes the signature block. If two rules conflict and neither can decide, **stop and ask
+the user**; do not unilaterally pick the "safer" answer.
 
-## 3 状态机与写入路径
+## 3 State machine and write paths
 
-`待派发 → 已派发 → 进行中 → 待验收 → 已完成`；任意时刻可 `阻塞` / `已取消`。状态迁移只能由署名事件驱动。
+`Pending → Dispatched → In Progress → Awaiting Review → Done`; at any point `Blocked` / `Cancelled`.
+Transitions are driven only by signed events.
 
-| 迁移 | 命令（写哪些文件） |
+| Transition | Command (what gets written) |
 |---|---|
-| 立稿 | `/iam-gm`：`tasks/<号>/task.md` + `brief.md`；`log.md` 追加 `备注` |
-| 待派发 → 已派发 | `--dispatch <号> --to <ID> --verify <ID>`：补头信息 + 状态 + log |
-| 首次开工 | `--whoami <ID> --register`：`agents/<ID>.md` 机器行 + 事件 |
-| 已派发 → 进行中 | `--state <号> 进行中 --by <ID>`：状态 + log |
-| 进行中 → 待验收 | `--state <号> 待验收 --by <ID>`：状态 + log |
-| 待验收 → 已完成 | `--accept <号> --by <验收者> --verdict 通过 --evidence …`：验收 + 状态 + log |
-| 待验收 → 进行中 | `--accept … --verdict 不通过`：验收 + 状态 + log |
-| 任意 → 阻塞 / 已取消 | `--state <号> 阻塞｜已取消 --by <ID> --note …` |
-| 收口归档 | `--archive <号>`（主管）：log 备注 + 整目录移入 `archive/<YYYY-MM>/` |
-| 派发权交接 | `--handover --from <A> --to <B>`：双方人文件 + `decisions/<用户名>.md` |
+| Draft | `/iam-gm`: `tasks/<id>/task.md` + `brief.md`; append `Note` to `log.md` |
+| Pending → Dispatched | `--dispatch <id> --to <ID> --verify <ID>`: header fields + status + log |
+| First start | `--whoami <ID> --register`: `agents/<ID>.md` machine line + event |
+| Dispatched → In Progress | `--state <id> "In Progress" --by <ID>`: status + log |
+| In Progress → Awaiting Review | `--state <id> "Awaiting Review" --by <ID>`: status + log |
+| Awaiting Review → Done | `--accept <id> --by <verifier> --verdict pass --evidence …`: acceptance + status + log |
+| Awaiting Review → In Progress | `--accept … --verdict fail`: acceptance + status + log |
+| Any → Blocked / Cancelled | `--state <id> Blocked\|Cancelled --by <ID> --note …` |
+| Close-out archive | `--archive <id>` (lead): log note + move the whole dir into `archive/<YYYY-MM>/` |
+| Dispatch-right handover | `--handover --from <A> --to <B>`: both agent files + `decisions/<user>.md` |
 
-## 4 角色与 ID
+## 4 Roles and IDs
 
-角色卡见 `ROLES.md`；ID 形如 `<角色缩写>-<名字>`（`dev-小猪` / `ux-小李` / `GM-老王` …），
-标识用中文 / 字母，不用纯序号（多窗口并行会混），
-**不复用、不重编号**，与工具 / 模型解耦；由用户或派发者指定，worker 不得自封。
-**派发权唯一**：恰好一个 `agents/*.md` 的 `派发权=持有`；派发者不接活、不自验。
+Role cards live in `ROLES.md`; IDs look like `<role-prefix>-<name>` (`dev-piggy` / `ux-xiaoli` /
+`GM-wang` …). Identifiers use Chinese or letters, never bare numbers (parallel windows get mixed up);
+**never reuse or renumber**, keep IDs decoupled from tools / models; IDs are assigned by the user or
+dispatcher — workers must not self-assign.
+**Dispatch right is unique**: exactly one `agents/*.md` has `Dispatch-Right=Holder`; the dispatcher
+does not take work and does not self-verify.
 
-## 5 派发者（管理者）五阶段
+## 5 The dispatcher's (lead's) five stages
 
-管理者**不开工**：只读业务代码，只写协作文件（任务书 / brief / 验收；日志与人文件由工具代写）。
+The lead **does not execute**: reads business code only, writes collaboration files only (task book /
+brief / acceptance; logs and agent files are written by the tool).
 
-| 阶段 | 做什么 | 完成判据 |
+| Stage | Do | Done when |
 |---|---|---|
-| 定任务 | 认下意图、分配任务号、起草任务书 | 草案落盘（`待派发`） |
-| 写实 | 读代码 / 文档，与人多轮讨论，把任务书写实 | 写实且人认可 |
-| 派发 | 定执行者 / 验收者，`--dispatch`，跑 `--check` | 状态 `已派发` 且检查绿 |
-| 跟踪 | `--status` 查看；处理阻塞 / 退回 / 改范围 / 取消 | 走到 `已完成` / `已取消` |
-| 验收 | 跑验收命令、核对验收形态 | 通过 → `--accept`；不通过 → 退回 |
+| Define | Accept the intent, allocate a task ID, draft the task book | draft on disk (`Pending`) |
+| Flesh out | Read code / docs, discuss with humans, make the task book concrete | concrete and approved by a human |
+| Dispatch | Pick executor / verifier, `--dispatch`, run `--check` | status `Dispatched` and check green |
+| Track | Watch `--status`; handle blockers / returns / scope changes / cancels | reaches `Done` / `Cancelled` |
+| Verify | Ensure the designated verifier runs the acceptance form **once** and records the verdict | pass → `Done` signed by the verifier; fail → returned for a second, targeted check |
 
-- **派发上下文（brief）是交接质量的抓手**：为什么做 / 关键文档 / 项目口径索引 / 建议顺序 / 已知的坑；
-  只解释、不判据；任务书改了要重算指纹。缺 brief 不阻塞，检查器只提示。
-- **计划类文档的默认角色**：人交来计划表 / 待办清单时，你是这份文档的分析者 / 管理者（拆分、立项、指派），
-  不是逐项执行者；只有人明确说「你自己做」才施工。
-- **来源文档回填**：来源表不是判据；只归派发者，只加任务号指针，不改条目、不增删；漏了不阻塞、检查器不判。
+- **Dispatch context (brief) is the lever for hand-off quality**: why / key documents / project-decision
+  index / suggested order / known pitfalls; explains only, no criteria; recompute the fingerprint when
+  the task book changes. A missing brief does not block; the checker only hints.
+- **Default role for plan documents**: when a human hands over a plan / todo list, you are the analyst /
+  manager of that document (split, create tasks, assign), not an item-by-item executor; only an explicit
+  "do it yourself" means execute.
+- **Source back-fill**: the source table is not a criterion; only the dispatcher touches it, only to add
+  task-ID pointers — no edits to entries, no additions or deletions; omissions never block and the
+  checker ignores them.
 
-## 6 命令（Agent 内部工具，不是人的界面）
+## 6 Commands (agent-internal tools, not a human interface)
 
-`python3 <协议单元>/tools/collab.py <模式>`（无 sh 环境同样可用；后续 sh 孪生实现参数 / 输出 / 退出一致）：
+`python3 <protocol-unit>/tools/collab.py <mode>` (works without sh; a sh twin must match args / output /
+exit codes):
 
-`--init`｜`--whoami`｜`--wait`｜`--log`｜`--state`｜`--dispatch`｜`--accept`｜`--archive`｜`--handover`｜
-`--status`｜`--check`｜`--selftest`（fixture 自测，改动检查器后必须全绿）。
+`--init` | `--whoami` | `--wait` | `--log` | `--state` | `--dispatch` | `--accept` | `--archive` |
+`--handover` | `--status` | `--check` | `--selftest` (fixture self-test; must be all green after any
+checker change).
 
-人只说人话：任务号、ID、路径全由 Agent 自己解析与落盘；唯一 ID 由 Agent 扫描分配并回显，人仅在歧义时引用。
+Humans speak plain language: task IDs, IDs and paths are parsed and written by the agent; unique IDs are
+allocated by the agent by scanning and echoed back — humans only quote them when ambiguous.
 
-## 7 落点与禁令
+## 7 Sites and prohibitions
 
-任务书 `templates/task.md`｜brief `templates/brief.md`｜人文件 `templates/agent.md`｜
-裁决簿 `templates/decisions.md`｜验收 `templates/acceptance.md`｜清单 `templates/collab-files.txt`｜
-角色 `ROLES.md`｜执行向导 `skill/SKILL.md`｜条款 `docs/需求.md`｜设计 `docs/冷启动流程设计.md`。
+Task book `templates/task.md` | brief `templates/brief.md` | agent file `templates/agent.md` |
+decision book `templates/decisions.md` | acceptance `templates/acceptance.md` | manifest
+`templates/collab-files.txt` | roles `ROLES.md` | executor guide `skill/SKILL.md` | clauses
+`docs/需求.md` | design `docs/冷启动流程设计.md`.
 
-- 副本禁令：协作根外不得出现 `agents/` / `tasks/` 目录或同名协作文件。
-- 协议版本：清单 `PROTOCOL_VERSION`、任务书 `协议版本`、`VERSION` 三者一致。
+- Copy ban: no `agents/` / `tasks/` directories, and no same-named collaboration files, outside the
+  collab root.
+- Protocol version: manifest `PROTOCOL_VERSION`, task-book `Protocol-Version` and `VERSION` must agree.

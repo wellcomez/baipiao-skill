@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""collab.py — 多 agent 协作协议工具（协议 v0.2，v2 存储模型）。
+"""collab.py — multi-agent collaboration protocol tool (protocol v0.2, v2 storage model).
 
-零依赖：Python 3.8+ 标准库。所有判定都从 <项目根>/tools/collab-files.txt 读，不硬编码项目路径。
+Zero dependencies: Python 3.8+ standard library. All decisions are driven by
+<project root>/tools/collab-files.txt; no project paths are hardcoded.
 
-用法（在仓库根执行；--project-root 可指定别的项目）：
-  collab.py --init --coord <ID> --authorizer <名字> [--workspace <工作区>]
-  collab.py --whoami <ID> [--register] [--binding <工具·模型·会话>]
-  collab.py --wait <ID> [--interval 秒] [--timeout 秒]   # 自发现：轮询名下任务，有新任务即返回
-  collab.py --log <ID> <阶段> <说明>
-  collab.py --state <任务号> <新状态> --by <ID> [--note <说明>]
-  collab.py --dispatch <任务号> --to <执行者ID> --verify <验收者ID> [--by <派发者ID>] [--workspace <工作区>]
-  collab.py --accept <任务号> --by <验收者ID> --verdict <通过|不通过> [--evidence <文本>] [--leftover <文本>]
-  collab.py --archive <任务号> [--by <ID>]
-  collab.py --handover --from <原ID> --to <新ID> [--user <用户名>] [--note <说明>] [--by <记录人ID>]
-  collab.py --status [--task <任务号>] [--id <ID>]
-  collab.py --check [<ID>|<任务号>] [--archive-check]
+Usage (run at repo root; --project-root selects another project):
+  collab.py --init --coord <ID> --authorizer <name> [--workspace <workspace>]
+  collab.py --whoami <ID> [--register] [--binding <tool·model·session>]
+  collab.py --wait <ID> [--interval sec] [--timeout sec]   # self-discovery poll
+  collab.py --log <ID> <stage> <note>
+  collab.py --state <task> <new-state> --by <ID> [--note <text>]
+  collab.py --dispatch <task> --to <executor-ID> --verify <verifier-ID> [--by <dispatcher-ID>] [--workspace <workspace>]
+  collab.py --accept <task> --by <verifier-ID> --verdict <pass|fail> [--evidence <text>] [--leftover <text>]
+  collab.py --archive <task> [--by <ID>]
+  collab.py --handover --from <old-ID> --to <new-ID> [--user <name>] [--note <text>] [--by <recorder-ID>]
+  collab.py --status [--task <task>] [--id <ID>]
+  collab.py --check [<ID>|<task>] [--archive-check]
   collab.py --selftest
 
-退出码：0 绿 / 成功｜1 红 / 拒绝｜2 用法或环境错误｜3 等待超时（--wait 到点仍无任务）
+State / stage names accept English or legacy Chinese input; new writes are English.
+
+Exit codes: 0 green / success | 1 red / rejected | 2 usage or environment error
+            3 wait timed out (--wait expired with no task)
 """
 
 import fnmatch
@@ -33,38 +37,75 @@ from pathlib import Path
 
 VERSION = "0.2"
 
-STATES = ["待派发", "已派发", "进行中", "待验收", "已完成", "阻塞", "已取消"]
-STAGES = ["已派发", "进行中", "待验收", "已完成", "阻塞", "已取消", "备注"]
-TERMINAL = ("已完成", "已取消")
+STATES = ["Pending", "Dispatched", "In Progress", "Awaiting Review",
+          "Done", "Blocked", "Cancelled"]
+STAGES = ["Dispatched", "In Progress", "Awaiting Review", "Done",
+          "Blocked", "Cancelled", "Note"]
+TERMINAL = ("Done", "Cancelled")
+
+# Legacy Chinese values stay readable during the expand phase; all writes use English.
+STATE_ALIAS = {
+    "待派发": "Pending", "已派发": "Dispatched", "进行中": "In Progress",
+    "待验收": "Awaiting Review", "已完成": "Done", "阻塞": "Blocked",
+    "已取消": "Cancelled",
+}
+for _s in STATES:
+    STATE_ALIAS[_s] = _s
+STAGE_ALIAS = dict(STATE_ALIAS)
+STAGE_ALIAS["备注"] = "Note"
+STAGE_ALIAS["Note"] = "Note"
 
 ROLES = {
-    "GM": "项目经理",
-    "PD": "产品经理",
-    "arch": "软件架构师",
-    "ux": "UX 设计者",
-    "dev": "开发者",
-    "intern": "实习生",
-    "contract": "合同工",
-    "verify": "验证者",
-    "review": "评审者",
+    "GM": "Project Manager",
+    "PD": "Product Manager",
+    "arch": "Software Architect",
+    "ux": "UX Designer",
+    "dev": "Developer",
+    "intern": "Intern",
+    "contract": "Contractor",
+    "verify": "Verifier",
+    "review": "Reviewer",
 }
 
-HEADER_KEYS = ["任务号", "标题", "执行者ID", "角色", "验收者ID",
-               "工作区", "前置依赖", "截止时间", "状态", "协议版本"]
-AGENT_KEYS = ["角色", "ID", "在岗", "工作区", "绑定", "派发权",
-              "当前任务", "任务书", "前置", "收尾命令"]
+HEADER_KEYS = ["Task-ID", "Title", "Executor-ID", "Role", "Verifier-ID",
+               "Workspace", "Depends-On", "Due", "Status", "Protocol-Version"]
+HDR_ALIAS = {"任务号": "Task-ID", "标题": "Title", "执行者ID": "Executor-ID",
+             "角色": "Role", "验收者ID": "Verifier-ID", "工作区": "Workspace",
+             "前置依赖": "Depends-On", "截止时间": "Due", "状态": "Status",
+             "协议版本": "Protocol-Version"}
+AGENT_KEYS = ["Role", "ID", "Duty", "Workspace", "Binding", "Dispatch-Right",
+              "Current-Task", "Task-File", "Prereq", "Close-Command"]
+AGENT_ALIAS = {"角色": "Role", "ID": "ID", "在岗": "Duty", "工作区": "Workspace",
+               "绑定": "Binding", "派发权": "Dispatch-Right",
+               "当前任务": "Current-Task", "任务书": "Task-File",
+               "前置": "Prereq", "收尾命令": "Close-Command"}
+AGENT_VALUE_ALIAS = {
+    "项目经理": "Project Manager", "产品经理": "Product Manager",
+    "软件架构师": "Software Architect", "UX 设计者": "UX Designer",
+    "开发者": "Developer", "实习生": "Intern", "合同工": "Contractor",
+    "验证者": "Verifier", "评审者": "Reviewer",
+    "待命": "Standby", "进行中": "Active",
+    "持有": "Holder", "无": "None",
+    "就绪": "Ready", "未就绪": "Not-Ready",
+}
+SECTIONS = {"Goal": "目标", "Scope": "改动范围", "Red Lines": "红线",
+            "Required Reading": "必读文件", "Acceptance Commands": "验收命令",
+            "Acceptance Form": "验收形态", "Handover Notes": "交接注意事项"}
+SIGN_LABEL = "Implementer / Verifier"
+DEFAULT_SIGN_RE = r"(?:Implementer / Verifier|完成者 */ *实施者): *[A-Za-z0-9_.-]+"
+SIGN_ID_RE = r"(?:Implementer / Verifier|完成者 */ *实施者): *([A-Za-z0-9_.-]+)"
 
 LEGAL = {
-    "待派发": {"已派发", "已取消"},
-    "已派发": {"进行中", "阻塞", "已取消"},
-    "进行中": {"待验收", "阻塞", "已取消"},
-    "待验收": {"已完成", "进行中", "阻塞", "已取消"},
-    "阻塞": {"进行中", "待验收", "已取消"},
-    "已完成": set(),
-    "已取消": set(),
+    "Pending": {"Dispatched", "Cancelled"},
+    "Dispatched": {"In Progress", "Blocked", "Cancelled"},
+    "In Progress": {"Awaiting Review", "Blocked", "Cancelled"},
+    "Awaiting Review": {"Done", "In Progress", "Blocked", "Cancelled"},
+    "Blocked": {"In Progress", "Awaiting Review", "Cancelled"},
+    "Done": set(),
+    "Cancelled": set(),
 }
 
-DEFAULT_MANIFEST = """# 受约束文件清单（协议 v0.2，由 collab.py --init 生成）
+DEFAULT_MANIFEST = """# Constrained-file manifest (protocol v0.2, generated by collab.py --init)
 PROTOCOL_VERSION: 0.2
 COLLAB_ROOT: docs/collab
 
@@ -76,12 +117,12 @@ FILE: tasks/*/acceptance.md
 NONJUDGE: tasks/*/brief.md
 ARCHIVE: archive/*/*
 
-SIGN: tasks/*/log.md#日志=rows-all
+SIGN: tasks/*/log.md#Log=rows-all
 SIGN: tasks/*/acceptance.md#*=blocks-h3
-SIGN: agents/*.md#事件=rows-all
+SIGN: agents/*.md#Events=rows-all
 SIGN: decisions/*.md#*=rows-all
 
-SIGN_RE: 完成者 */ *实施者: *[A-Za-z0-9_.-]+
+SIGN_RE: (Implementer / Verifier|完成者 / 实施者): *[A-Za-z0-9_.-]+
 
 MUST_READ: AGENTS.md
 MUST_READ: tools/collab-files.txt
@@ -96,7 +137,7 @@ class Fail(Exception):
         self.code = code
 
 
-# ---------------------------------------------------------------- 基础读写
+# ---------------------------------------------------------------- Base I/O
 
 def read_text(path):
     return Path(path).read_text(encoding="utf-8").lstrip("\ufeff").replace("\r\n", "\n")
@@ -143,14 +184,14 @@ def cksum(data):
     return (~crc) & 0xFFFFFFFF, len(data)
 
 
-# ---------------------------------------------------------------- 参数与根
+# ---------------------------------------------------------------- Args and root
 
 VALUE_FLAGS = {"manifest", "project_root", "root", "to", "verify", "by", "note",
                "evidence", "leftover", "user", "binding", "coord", "authorizer",
                "workspace", "from", "verdict", "interval", "timeout"}
 MODE_FLAGS = {"init", "selftest", "register", "archive_check", "status", "check",
               "handover", "migrate", "whoami", "wait", "log", "state", "dispatch",
-              "accept", "archive", "help"}
+              "accept", "archive", "help", "write"}
 
 
 def parse_args(argv):
@@ -171,13 +212,13 @@ def parse_args(argv):
                 continue
             if key in VALUE_FLAGS:
                 if i + 1 >= len(argv):
-                    raise Fail(f"参数 {a} 缺值")
+                    raise Fail(f"Option {a} needs a value")
                 if key in opts:
-                    raise Fail(f"参数 {a} 重复")
+                    raise Fail(f"Duplicate option {a}")
                 opts[key] = argv[i + 1]
                 i += 2
                 continue
-            raise Fail(f"未知参数 {a}")
+            raise Fail(f"Unknown option {a}")
         pos.append(a)
         i += 1
     return opts, pos
@@ -227,16 +268,23 @@ def load_ctx(opts):
     start = opts.get("project_root") or os.getcwd()
     proj = find_project_root(start)
     if proj is None:
-        raise Fail(f"找不到项目根（从 {start} 向上没有 tools/collab-files.txt）")
+        raise Fail(f"Project root not found (no tools/collab-files.txt above {start})")
     mpath = Path(opts["manifest"]) if opts.get("manifest") else proj / "tools" / "collab-files.txt"
     if not mpath.is_file():
-        raise Fail(f"清单不存在：{mpath}")
+        raise Fail(f"Manifest not found: {mpath}")
     cfg = load_manifest(mpath)
     return proj, cfg, resolve_root(proj, cfg, opts)
 
 
 def sign_re(cfg):
-    return re.compile(cfg.get("SIGN_RE") or r"完成者 */ *实施者: *[A-Za-z0-9_.-]+")
+    try:
+        return re.compile(cfg.get("SIGN_RE") or DEFAULT_SIGN_RE)
+    except re.error:
+        return re.compile(DEFAULT_SIGN_RE)
+
+
+def sign_ok(cfg, text):
+    return bool(sign_re(cfg).search(text) or re.search(DEFAULT_SIGN_RE, text))
 
 
 def rel(p, proj):
@@ -253,11 +301,11 @@ def role_of(agent_id):
 
 
 def id_chars_ok(agent_id):
-    # 标识可用中文 / 字母 / 数字 / _ . -（文件名安全），前缀必须是角色缩写
+    # ID: Chinese / letters / digits / _ . - (filename-safe); the prefix must be a role abbreviation
     return all(c.isalnum() or c in "_.-" for c in agent_id)
 
 
-# ---------------------------------------------------------------- 任务书
+# ---------------------------------------------------------------- Task books
 
 def parse_header(lines):
     hdr = {}
@@ -270,18 +318,27 @@ def parse_header(lines):
             continue
         k, sep, v = l.partition(":")
         if sep and not l.startswith((" ", "\t")):
-            hdr[k.strip()] = v.strip()
+            key = HDR_ALIAS.get(k.strip(), k.strip())
+            val = v.strip()
+            if key == "Status":
+                val = STATE_ALIAS.get(val, val)
+            hdr[key] = val
     return hdr, "\n".join(lines[body_start:])
 
 
 def section(body, name):
+    names = {name}
+    if name in SECTIONS:
+        names.add(SECTIONS[name])
+    else:
+        names.update(en for en, zh in SECTIONS.items() if zh == name)
     lines = body.split("\n")
     out = []
     on = False
     for l in lines:
         s = l.strip()
         if s.startswith("## "):
-            on = s[3:].strip() == name
+            on = s[3:].strip() in names
             continue
         if on:
             out.append(l)
@@ -315,7 +372,7 @@ def set_fields(path, updates):
         if in_hdr:
             k, sep, _ = l.partition(":")
             if sep and l.strip() and not l.startswith((" ", "\t")):
-                key = k.strip()
+                key = HDR_ALIAS.get(k.strip(), k.strip())
                 seen.add(key)
                 if key in updates:
                     out.append(f"{key}: {updates[key]}")
@@ -353,34 +410,35 @@ def parse_log(path):
             continue
         cells = [c.strip() for c in s.strip("|").split("|")]
         if len(cells) != 5:
-            return rows, f"日志行不是 5 列：{s}"
+            return rows, f"log row is not 5 columns: {s}"
         if all(set(c) <= set("-: ") for c in cells):
             continue
-        if cells[0] == "时间":
+        if cells[0] in ("Time", "时间"):
             continue
         rows.append(dict(zip(("time", "id", "stage", "note", "sign"), cells)))
+        rows[-1]["stage"] = STAGE_ALIAS.get(rows[-1]["stage"], rows[-1]["stage"])
     return rows, None
 
 
 def ensure_log(tdir, tid):
     p = tdir / "log.md"
     if not p.exists():
-        write_lines(p, [f"# 日志 · {tid}", "",
-                        "| 时间 | ID | 阶段 | 说明 | 署名 |", "|---|---|---|---|---|"])
+        write_lines(p, [f"# Log · {tid}", "",
+                        "| Time | ID | Stage | Note | Sign |", "|---|---|---|---|---|"])
     return p
 
 
 def append_log(tdir, tid, ident, stage, note):
     p = ensure_log(tdir, tid)
-    note = " ".join(str(note).replace("|", "／").split())
-    row = f"| {now_iso()} | {ident} | {stage} | {note} | 完成者 / 实施者:{ident} |"
+    note = " ".join(str(note).replace("|", "/").split())
+    row = f"| {now_iso()} | {ident} | {stage} | {note} | {SIGN_LABEL}:{ident} |"
     data = p.read_text(encoding="utf-8")
     prefix = "" if (not data or data.endswith("\n")) else "\n"
     with p.open("a", encoding="utf-8") as f:
         f.write(prefix + row + "\n")
 
 
-# ---------------------------------------------------------------- 人文件
+# ---------------------------------------------------------------- Agent files
 
 def parse_machine(line):
     fields = {}
@@ -389,8 +447,9 @@ def parse_machine(line):
         k, sep, v = part.partition("=")
         if not sep:
             return None, []
-        k = k.strip()
-        fields[k] = v.strip()
+        k = AGENT_ALIAS.get(k.strip(), k.strip())
+        v = AGENT_VALUE_ALIAS.get(v.strip(), v.strip())
+        fields[k] = v
         order.append(k)
     return fields, order
 
@@ -406,7 +465,7 @@ def read_agent(path):
     events = []
     i = 0
     while i < len(lines):
-        if lines[i].strip() == "## 事件":
+        if lines[i].strip() in ("## Events", "## 事件"):
             j = i + 1
             while j < len(lines):
                 s = lines[j].strip()
@@ -414,7 +473,8 @@ def read_agent(path):
                     break
                 if s.startswith("|"):
                     cells = [c.strip() for c in s.strip("|").split("|")]
-                    if len(cells) == 3 and cells[0] != "日期" and not all(set(c) <= set("-: ") for c in cells):
+                    if len(cells) == 3 and cells[0] not in ("Date", "日期") \
+                            and not all(set(c) <= set("-: ") for c in cells):
                         events.append(dict(date=cells[0], text=cells[1], sign=cells[2]))
                 j += 1
             break
@@ -423,9 +483,9 @@ def read_agent(path):
 
 
 def write_agent(path, fields, events):
-    lines = [f"# {fields['ID']}（{fields['角色']}）", "",
+    lines = [f"# {fields['ID']} ({fields.get('Role', '')})", "",
              "｜".join(f"{k}={fields.get(k, '-')}" for k in AGENT_KEYS), "",
-             "## 事件", "", "| 日期 | 内容 | 署名 |", "|---|---|---|"]
+             "## Events", "", "| Date | Entry | Sign |", "|---|---|---|"]
     for e in events:
         lines.append(f"| {e['date']} | {e['text']} | {e['sign']} |")
     write_lines(path, lines)
@@ -433,7 +493,7 @@ def write_agent(path, fields, events):
 
 def append_agent_event(path, text, signer):
     fields, _, events = read_agent(path)
-    events.append(dict(date=today(), text=text, sign=f"完成者 / 实施者:{signer}"))
+    events.append(dict(date=today(), text=text, sign=f"{SIGN_LABEL}:{signer}"))
     write_agent(path, fields, events)
 
 
@@ -450,7 +510,7 @@ def all_agents(root):
 
 def holder_agent(root):
     for a in all_agents(root):
-        if a["fields"].get("派发权") == "持有":
+        if a["fields"].get("Dispatch-Right") == "Holder":
             return a
     return None
 
@@ -466,12 +526,12 @@ def rel_cmd():
         return "python3 tools/collab.py"
 
 
-# ---------------------------------------------------------------- 视图
+# ---------------------------------------------------------------- Views
 
 def fmt_task(t):
     h = t["hdr"]
-    return (f"{t['id']}  {h.get('状态', '?')}  执行={h.get('执行者ID', '?')}"
-            f"  验收={h.get('验收者ID', '?')}  {h.get('标题', '')}")
+    return (f"{t['id']}  {h.get('Status', '?')}  exec={h.get('Executor-ID', '?')}"
+            f"  verify={h.get('Verifier-ID', '?')}  {h.get('Title', '')}")
 
 
 def run_status(root, cfg, opts):
@@ -480,16 +540,16 @@ def run_status(root, cfg, opts):
     if tid:
         tasks = [t for t in tasks if t["id"] == tid]
     h = holder_agent(root)
-    print(f"【派发权】{h['id'] if h else '（无人持有！）'}")
-    print(f"【协作根】{root}")
-    print("【任务】")
+    print(f"[Dispatch right] {h['id'] if h else '(none! holder missing)'}")
+    print(f"[Collab root] {root}")
+    print("[Tasks]")
     for t in tasks:
         print("  " + fmt_task(t))
-    queue = [t["id"] for t in tasks if t["hdr"].get("状态") == "待派发"]
-    deps = [(t["id"], t["hdr"].get("前置依赖")) for t in tasks
-            if t["hdr"].get("前置依赖") not in (None, "", "none")]
-    print(f"【待派发】{', '.join(queue) or '无'}")
-    print(f"【依赖】{', '.join(f'{a}←{b}' for a, b in deps) or '无'}")
+    queue = [t["id"] for t in tasks if t["hdr"].get("Status") == "Pending"]
+    deps = [(t["id"], t["hdr"].get("Depends-On")) for t in tasks
+            if t["hdr"].get("Depends-On") not in (None, "", "none")]
+    print(f"[Pending dispatch] {', '.join(queue) or 'none'}")
+    print(f"[Dependencies] {', '.join(f'{a}<-{b}' for a, b in deps) or 'none'}")
     pend = []
     ddir = root / "decisions"
     if ddir.is_dir():
@@ -498,43 +558,44 @@ def run_status(root, cfg, opts):
             for l in read_lines(f):
                 s = l.strip()
                 if s.startswith("## "):
-                    on = s[3:].strip() == "待追认"
+                    on = s[3:].strip() in ("Pending Attestation", "待追认")
                     continue
                 if on and s.startswith("|"):
                     cells = [c.strip() for c in s.strip("|").split("|")]
-                    if len(cells) >= 5 and cells[0] != "事项" and cells[4] == "待追认":
-                        pend.append(f"{f.stem}：{cells[0]}")
-    print(f"【待追认】{'; '.join(pend) or '无'}")
+                    if len(cells) >= 6 and cells[0] not in ("Item", "事项") \
+                            and cells[4] in ("Pending", "待追认"):
+                        pend.append(f"{f.stem}: {cells[0]}")
+    print(f"[Pending attestation] {'; '.join(pend) or 'none'}")
     live = []
     for t in tasks:
-        if t["hdr"].get("状态") in ("已派发", "进行中", "待验收", "阻塞"):
-            live.append(f"{t['hdr'].get('执行者ID')}→{t['id']}（{t['hdr'].get('状态')}）")
-    print(f"【在飞】{', '.join(live) or '无'}")
+        if t["hdr"].get("Status") in ("Dispatched", "In Progress", "Awaiting Review", "Blocked"):
+            live.append(f"{t['hdr'].get('Executor-ID')}->{t['id']}（{t['hdr'].get('Status')}）")
+    print(f"[In flight] {', '.join(live) or 'none'}")
     return 0
 
 
-# ---------------------------------------------------------------- 身份自发现
+# ---------------------------------------------------------------- Self-discovery
 
 def find_bound(tasks, ident):
     bound = [t for t in tasks
-             if t["hdr"].get("执行者ID") == ident or t["hdr"].get("验收者ID") == ident]
-    active = [t for t in bound if t["hdr"].get("状态") not in TERMINAL]
+             if t["hdr"].get("Executor-ID") == ident or t["hdr"].get("Verifier-ID") == ident]
+    active = [t for t in bound if t["hdr"].get("Status") not in TERMINAL]
     return bound, active
 
 
 def find_actionable(tasks, ident):
-    # 执行者自己的「待验收」不是新任务，等验收者裁决；被打回（进行中）时才算要动的活
+    # An executor's own "Awaiting Review" task is not new work; a rejection (In Progress) wakes it.
     out = []
     for t in tasks:
         hdr = t["hdr"]
-        st = hdr.get("状态")
+        st = hdr.get("Status")
         if st in TERMINAL:
             continue
-        is_exec = hdr.get("执行者ID") == ident
-        is_verify = hdr.get("验收者ID") == ident
+        is_exec = hdr.get("Executor-ID") == ident
+        is_verify = hdr.get("Verifier-ID") == ident
         if not (is_exec or is_verify):
             continue
-        if is_exec and st == "待验收":
+        if is_exec and st == "Awaiting Review":
             continue
         out.append(t)
     return out
@@ -542,27 +603,27 @@ def find_actionable(tasks, ident):
 
 def cmd_wait(root, cfg, opts, pos):
     if not pos:
-        raise Fail("--wait 需要 <ID>")
+        raise Fail("--wait needs <ID>")
     ident = pos[0]
     if role_of(ident) is None:
-        raise Fail(f"没有 ID：{ident}（前缀必须是 ROLES.md 的角色缩写：{', '.join(ROLES)}）", 1)
+        raise Fail(f"No such ID: {ident} (prefix must be a role abbrev from ROLES.md: {', '.join(ROLES)})", 1)
     if not id_chars_ok(ident):
-        raise Fail(f"没有 ID：{ident}（只允许中文 / 字母 / 数字 / _ . -）", 1)
+        raise Fail(f"No such ID: {ident} (only Chinese / letters / digits / _ . - allowed)", 1)
     try:
         interval = float(opts.get("interval", 30))
         timeout = float(opts.get("timeout", 1800))
     except ValueError:
-        raise Fail("--interval / --timeout 必须是数字（秒）")
+        raise Fail("--interval / --timeout must be numbers (seconds)")
     if interval <= 0 or timeout < 0:
-        raise Fail("--interval 必须 > 0；--timeout 必须 >= 0（0 = 只查一次）")
+        raise Fail("--interval must be > 0; --timeout must be >= 0 (0 = single check)")
 
     tasks = scan_tasks(root)
     bound, _ = find_bound(tasks, ident)
     pending = [t["id"] for t in bound
-               if t["hdr"].get("执行者ID") == ident and t["hdr"].get("状态") == "待验收"]
-    extra = f"；{'/'.join(pending)} 待验收中，被打回会自动唤醒" if pending else ""
-    print(f"【等待】{ident} 名下暂无要动的任务{extra}；每 {interval:g}s 查一次，"
-          f"最多 {timeout:g}s（Ctrl-C 退出）。")
+               if t["hdr"].get("Executor-ID") == ident and t["hdr"].get("Status") == "Awaiting Review"]
+    extra = f"; {'/'.join(pending)} awaiting review, a rejection wakes this wait" if pending else ""
+    print(f"[Wait] {ident} has no actionable task{extra}; checking every {interval:g}s, "
+          f"up to {timeout:g}s (Ctrl-C to exit).")
 
     started = time.monotonic()
     while True:
@@ -570,44 +631,44 @@ def cmd_wait(root, cfg, opts, pos):
         actionable = sorted(find_actionable(tasks, ident), key=lambda t: t["id"])
         if actionable:
             t = actionable[0]
-            role = "验收" if t["hdr"].get("验收者ID") == ident and \
-                t["hdr"].get("执行者ID") != ident else "执行"
-            print(f"【有新任务】{t['id']}（{t['hdr'].get('状态')}，{role}）"
-                  f"{t['hdr'].get('标题', '')}")
-            print(f"  下一步：--whoami {ident}，按任务书施工。")
+            role = "verify" if t["hdr"].get("Verifier-ID") == ident and \
+                t["hdr"].get("Executor-ID") != ident else "execute"
+            print(f"[New task] {t['id']} ({t['hdr'].get('Status')}, {role}) "
+                  f"{t['hdr'].get('Title', '')}")
+            print(f"  Next: --whoami {ident}, then follow the task book.")
             return 0
         elapsed = time.monotonic() - started
         if elapsed >= timeout:
-            print(f"【等待结束】{ident} 名下仍无任务（已等 {elapsed:.0f}s）；可再起一轮 --wait。")
+            print(f"[Wait over] {ident} still has no task (waited {elapsed:.0f}s); start another --wait.")
             return 3
         time.sleep(min(interval, timeout - elapsed))
 
 
 def deps_ready(tasks, t):
-    dep = (t["hdr"].get("前置依赖") or "none").strip()
+    dep = (t["hdr"].get("Depends-On") or "none").strip()
     if dep in ("", "none"):
         return True
     for d in re.split(r"[,，\s]+", dep):
         if not d or d == "none":
             continue
         dt = task_by_id(tasks, d)
-        if not dt or dt["hdr"].get("状态") != "已完成":
+        if not dt or dt["hdr"].get("Status") != "Done":
             return False
     return True
 
 
 def cmd_whoami(root, cfg, opts, pos):
     if not pos:
-        raise Fail("--whoami 需要 <ID>")
+        raise Fail("--whoami needs <ID>")
     ident = pos[0]
     role = role_of(ident)
     if role is None:
-        raise Fail(f"没有 ID：{ident}（前缀必须是 ROLES.md 的角色缩写：{', '.join(ROLES)}）", 1)
+        raise Fail(f"No such ID: {ident} (prefix must be a role abbrev from ROLES.md: {', '.join(ROLES)})", 1)
     if not id_chars_ok(ident):
-        raise Fail(f"没有 ID：{ident}（只允许中文 / 字母 / 数字 / _ . -）", 1)
+        raise Fail(f"No such ID: {ident} (only Chinese / letters / digits / _ . - allowed)", 1)
     if re.fullmatch(r"\d+", ident.split("-", 1)[1]):
-        print("[提示] 纯序号 ID 在多窗口并行时容易混：建议改用名字标识（如 dev-小猪、ux-小李），"
-              "改名用 --handover 交接。")
+        print("[Hint] Numeric-only IDs get mixed up across parallel windows: prefer a name "
+              "(e.g. dev-xiaozhu, ux-xiaoli); register the named ID instead.")
 
     tasks = scan_tasks(root)
     apath = root / "agents" / f"{ident}.md"
@@ -616,261 +677,269 @@ def cmd_whoami(root, cfg, opts, pos):
     holder = holder_agent(root)
     is_holder = bool(holder and holder["id"] == ident)
 
-    print(f"【身份】{role} {ident}（派发权：{'持有' if is_holder else '无'}）")
-    print(f"【工作区】{fields.get('工作区') or opts.get('workspace') or '-'}")
-    print(f"【绑定】{fields.get('绑定') if fields else '待填（工具·模型·会话）'}")
+    print(f"[Identity] {role} {ident} (dispatch right: {'holder' if is_holder else 'none'})")
+    print(f"[Workspace] {fields.get('Workspace') or opts.get('workspace') or '-'}")
+    print(f"[Binding] {fields.get('Binding') if fields else 'TBD (tool·model·session)'}")
 
     task = active[0] if active else None
     if task:
-        print(f"【任务】{task['id']}（{task['hdr'].get('状态')}）")
+        print(f"[Task] {task['id']} ({task['hdr'].get('Status')})")
     elif bound:
-        print(f"【任务】none（上一任务 {bound[0]['id']} 已收口，按等待处理）")
+        print(f"[Task] none (previous task {bound[0]['id']} closed out; treat as waiting)")
     else:
-        print("【任务】none（等待）")
+        print("[Task] none (waiting)")
 
-    for t in active:
-        print(f"【约束（来自任务书 {t['id']}）】")
-        print("  红线：")
-        print("\n".join("    " + l for l in (section(t["body"], "红线").splitlines() or ["（无）"])))
-        print("  必读文件：")
-        print("\n".join("    " + l for l in (section(t["body"], "必读文件").splitlines() or ["（无）"])))
-        print("  验收命令：")
-        print("\n".join("    " + l for l in (section(t["body"], "验收命令").splitlines() or ["（无）"])))
-        print("  验收形态：")
-        print("\n".join("    " + l for l in (section(t["body"], "验收形态").splitlines() or ["（无）"])))
+    def show(label, key):
+        lines = section(task["body"], key).splitlines() or ["(none)"]
+        print(f"  {label}:")
+        print("\n".join("    " + l for l in lines))
 
-    print("【硬纪律摘要】")
-    print("  1. 任务书唯一权威：没有任务书不得开工。")
-    print("  2. 署名才算里程碑：状态变更 / 验收结论都必须带署名，由工具代写。")
-    print("  3. 红即阻塞：全量检查红，不得汇报完成。")
-    print("  4. 不得自验：验收者 ≠ 执行者；不得替他人署名。")
-    print("  5. 记录类文件只写不读：日志 / 验收 / 人文件用 --log / --accept / --register 写，别整读账本。")
-    print("  6. 不改任务书里的 ID / 角色 / 前置 / 验收者ID；不扩范围。")
+    if task:
+        print(f"[Constraints (from task book {task['id']})]")
+        show("Red lines", "Red Lines")
+        show("Required reading", "Required Reading")
+        show("Acceptance commands", "Acceptance Commands")
+        show("Acceptance form", "Acceptance Form")
+
+    print("[Hard rules summary]")
+    print("  1. Task book is the sole authority: no task book, no work.")
+    print("  2. Signature = milestone: state changes / verdicts are signed by the tool.")
+    print("  3. Red blocks: never report completion while the full check is red.")
+    print("  4. No self-verification: verifier != executor; the verifier runs the acceptance form "
+          "once (the executor only smoke-checks); never sign for others.")
+    print("  5. Record files are write-only: use --log / --accept / --register; do not read ledgers in full.")
+    print("  6. Do not change IDs / role / dependencies / verifier in the task book; do not expand scope.")
 
     if is_holder and not task:
-        print("【结论】派发者（管理者）：派发用 --dispatch；跟踪用 --status；清理死任务先 /iam-config。")
+        print("[Conclusion] Dispatcher (manager): dispatch with --dispatch; track with --status; "
+              "cleanup dead tasks via /iam-config.")
 
     registered = apath.is_file()
     if not registered:
         machine = {
-            "角色": role, "ID": ident,
-            "在岗": "进行中" if task and task["hdr"].get("状态") == "进行中" else "待命",
-            "工作区": opts.get("workspace") or (task["hdr"].get("工作区") if task else "-") or "-",
-            "绑定": opts.get("binding") or "待填（工具·模型·会话）",
-            "派发权": "持有" if is_holder else "无",
-            "当前任务": task["id"] if task else "none",
-            "任务书": rel(task["path"], root.parent.parent) if task else "-",
-            "前置": "就绪" if (not task or deps_ready(tasks, task)) else "未就绪",
-            "收尾命令": rel_cmd(),
+            "Role": role, "ID": ident,
+            "Duty": "Active" if task and task["hdr"].get("Status") == "In Progress" else "Standby",
+            "Workspace": opts.get("workspace") or (task["hdr"].get("Workspace") if task else "-") or "-",
+            "Binding": opts.get("binding") or "TBD (tool·model·session)",
+            "Dispatch-Right": "Holder" if is_holder else "None",
+            "Current-Task": task["id"] if task else "none",
+            "Task-File": rel(task["path"], root.parent.parent) if task else "-",
+            "Prereq": "Ready" if (not task or deps_ready(tasks, task)) else "Not-Ready",
+            "Close-Command": rel_cmd(),
         }
-        print("【自注册】名册里没有你这个 ID，把下面这行用自己的工具落盘：")
+        print("[Self-register] This ID is not in the roster; persist this line with your own tool:")
         print("  " + "｜".join(f"{k}={machine[k]}" for k in AGENT_KEYS))
-        print(f"  命令：<工具> --whoami {ident} --register --binding '<工具·模型·会话>'")
+        print(f"  Command: <tool> --whoami {ident} --register --binding '<tool·model·session>'")
     else:
-        print("【已注册】" + str(apath))
+        print("[Registered] " + str(apath))
 
     want_register = bool(opts.get("register"))
     if want_register:
         machine = dict(fields) if fields else {}
         machine.update({
-            "角色": role, "ID": ident,
-            "在岗": "进行中" if task and task["hdr"].get("状态") == "进行中" else "待命",
-            "工作区": fields.get("工作区") if fields.get("工作区") else (opts.get("workspace") or (task["hdr"].get("工作区") if task else "-")),
-            "绑定": opts.get("binding") or fields.get("绑定") or "待填（工具·模型·会话）",
-            "派发权": fields.get("派发权") or ("持有" if is_holder else "无"),
-            "当前任务": task["id"] if task else "none",
-            "任务书": rel(task["path"], root.parent.parent) if task else "-",
-            "前置": "就绪" if (not task or deps_ready(tasks, task)) else "未就绪",
-            "收尾命令": rel_cmd(),
+            "Role": role, "ID": ident,
+            "Duty": "Active" if task and task["hdr"].get("Status") == "In Progress" else "Standby",
+            "Workspace": fields.get("Workspace") if fields.get("Workspace") else (opts.get("workspace") or (task["hdr"].get("Workspace") if task else "-")),
+            "Binding": opts.get("binding") or fields.get("Binding") or "TBD (tool·model·session)",
+            "Dispatch-Right": fields.get("Dispatch-Right") or ("Holder" if is_holder else "None"),
+            "Current-Task": task["id"] if task else "none",
+            "Task-File": rel(task["path"], root.parent.parent) if task else "-",
+            "Prereq": "Ready" if (not task or deps_ready(tasks, task)) else "Not-Ready",
+            "Close-Command": rel_cmd(),
         })
         if not registered:
-            events = [dict(date=today(), text="自注册进名册", sign=f"完成者 / 实施者:{ident}")]
+            events = [dict(date=today(), text="Registered in roster", sign=f"{SIGN_LABEL}:{ident}")]
         write_agent(apath, machine, events)
-        print("【已写入】" + str(apath))
+        print("[Written] " + str(apath))
 
     if task:
-        if task["hdr"].get("执行者ID") == ident:
-            print("【结论】可开工：先读任务书（背景读 brief），按红线与验收命令施工；收尾用 --state 待验收。")
-        elif task["hdr"].get("验收者ID") == ident:
-            print("【结论】可验收：跑任务书验收命令 → 逐条核对验收形态 → --accept 写结论与证据。")
-        print("【步骤】" + ("开工：1) 读任务书 2) 施工 3) 全量检查 4) --state 待验收" if task["hdr"].get("执行者ID") == ident
-                           else "验收：1) 跑验收命令 2) 核对形态 3) --accept 4) 全量检查"))
+        if task["hdr"].get("Executor-ID") == ident:
+            print("[Conclusion] Ready to start: read the task book (brief for background), work by red lines; "
+                  "run a local smoke check on the touched path; close with --state 'Awaiting Review'. "
+                  "The verifier runs the acceptance form once — do not duplicate it.")
+            print("[Steps] Start: 1) read task book 2) build 3) smoke check 4) --state 'Awaiting Review'")
+        elif task["hdr"].get("Verifier-ID") == ident:
+            print("[Conclusion] Ready to verify: run the acceptance form once -> check the form "
+                  "item by item -> --accept with verdict and evidence.")
+            print("[Steps] Verify: 1) run acceptance commands 2) check the form 3) --accept 4) full check")
     elif not is_holder:
-        print("【结论】等待：名下无任务。每次收到消息先重跑 --whoami，别造任务。")
-
+        print("[Conclusion] Waiting: no task bound. Rerun --whoami on every message; never invent tasks.")
     return 0
 
 
-# ---------------------------------------------------------------- 写命令
 
 def cmd_log(root, cfg, opts, pos):
     if len(pos) < 3:
-        raise Fail("用法：--log <ID> <阶段> <说明>")
-    ident, stage, note = pos[0], pos[1], " ".join(pos[2:])
+        raise Fail("Usage: --log <ID> <stage> <note>")
+    ident, stage, note = pos[0], STAGE_ALIAS.get(pos[1], pos[1]), " ".join(pos[2:])
     if stage not in STAGES:
-        raise Fail(f"阶段必须是：{' / '.join(STAGES)}", 1)
+        raise Fail(f"Stage must be one of: {' / '.join(STAGES)}", 1)
     tasks = scan_tasks(root)
     _, active = find_bound(tasks, ident)
     if not active:
-        raise Fail(f"{ident} 名下没有进行中的任务，无法记日志（先 --whoami 看绑定）", 1)
+        raise Fail(f"{ident} has no active task; cannot log (run --whoami to see the binding)", 1)
     if len(active) > 1:
-        raise Fail(f"{ident} 名下有多个任务：{', '.join(t['id'] for t in active)}；请用 --state / --accept 指定任务", 1)
+        raise Fail(f"{ident} has multiple tasks: {', '.join(t['id'] for t in active)}; "
+                   "use --state / --accept to target one", 1)
     t = active[0]
     append_log(t["dir"], t["id"], ident, stage, note)
-    print(f"✓ 已写入 {rel(t['dir'] / 'log.md', root.parent.parent)}：{ident} · {stage}")
+    print(f"OK {rel(t['dir'] / 'log.md', root.parent.parent)}: {ident} · {stage}")
     return 0
 
 
 def cmd_state(root, cfg, opts, pos):
     if len(pos) < 2:
-        raise Fail("用法：--state <任务号> <新状态> --by <ID> [--note <说明>]")
-    tid, new = pos[0], pos[1]
+        raise Fail("Usage: --state <task> <new-state> --by <ID> [--note <text>]")
+    tid, new = pos[0], STATE_ALIAS.get(pos[1], pos[1])
     by = opts.get("by")
     if not by:
-        raise Fail("--state 需要 --by <ID>")
+        raise Fail("--state needs --by <ID>")
     if new not in STATES:
-        raise Fail(f"状态必须是：{' / '.join(STATES)}", 1)
+        raise Fail(f"State must be one of: {' / '.join(STATES)}", 1)
     tasks = scan_tasks(root)
     t = task_by_id(tasks, tid)
     if not t:
-        raise Fail(f"任务不存在：{tid}", 1)
-    old = t["hdr"].get("状态", "?")
-    if new == "已派发":
-        raise Fail("待派发 → 已派发 只能用 --dispatch", 1)
-    if new == "已完成":
-        raise Fail("已完成 只能由验收者用 --accept 推动", 1)
+        raise Fail(f"Task not found: {tid}", 1)
+    old = t["hdr"].get("Status", "?")
+    if new == "Dispatched":
+        raise Fail("Pending -> Dispatched is only allowed via --dispatch", 1)
+    if new == "Done":
+        raise Fail("Done can only be set by the verifier via --accept", 1)
     if new not in LEGAL.get(old, set()):
-        raise Fail(f"非法状态迁移：{old} → {new}", 1)
+        raise Fail(f"Illegal state transition: {old} -> {new}", 1)
     holder = holder_agent(root)
     holder_id = holder["id"] if holder else None
-    executor = t["hdr"].get("执行者ID")
-    verifier = t["hdr"].get("验收者ID")
-    if new == "待验收" and by != executor:
-        raise Fail("待验收 只能由执行者本人推动", 1)
-    if old == "待验收" and new == "进行中" and by != verifier:
-        raise Fail("待验收 → 进行中（退回）只能由验收者推动", 1)
-    if new == "已取消" and by not in (holder_id, executor):
-        raise Fail("已取消 只能由派发权持有者或执行者推动", 1)
-    if new == "阻塞" and by not in (holder_id, executor, verifier):
-        raise Fail("阻塞 只能由派发者 / 执行者 / 验收者推动", 1)
-    note = opts.get("note") or f"{old} → {new}"
-    set_fields(t["path"], {"状态": new})
+    executor = t["hdr"].get("Executor-ID")
+    verifier = t["hdr"].get("Verifier-ID")
+    if new == "Awaiting Review" and by != executor:
+        raise Fail("Only the executor can move their task to Awaiting Review", 1)
+    if old == "Awaiting Review" and new == "In Progress" and by != verifier:
+        raise Fail("Only the verifier can send Awaiting Review back to In Progress", 1)
+    if new == "Cancelled" and by not in (holder_id, executor):
+        raise Fail("Only the dispatch-right holder or the executor can cancel", 1)
+    if new == "Blocked" and by not in (holder_id, executor, verifier):
+        raise Fail("Only the dispatcher / executor / verifier can mark Blocked", 1)
+    note = opts.get("note") or f"{old} -> {new}"
+    set_fields(t["path"], {"Status": new})
     append_log(t["dir"], tid, by, new, note)
-    print(f"✓ {tid}：{old} → {new}（署名 {by}）")
-    if new == "待验收" and not re.search(
-            r"验证|测试|case|typecheck|guard|e2e|probe|检查|命令|退出码", note, re.I):
-        print("[提示] 签单未见验证信息：在 --note 里写清产出物、验证命令 / case、执行时间与结果，"
-              "验收者会沿用，不必重复跑。")
+    print(f"OK {tid}: {old} -> {new} (signed {by})")
+    if new == "Awaiting Review" and not re.search(
+            r"verif|test|case|typecheck|guard|e2e|probe|check|command|exit|smoke|验证|测试|检查|命令|退出码",
+            note, re.I):
+        print("[Hint] No check info in the hand-off: include artifacts, the local smoke check "
+              "(command + result) and leftovers in --note; the verifier runs the acceptance form once.")
     return 0
 
 
 def cmd_dispatch(root, cfg, opts, pos):
     if not pos:
-        raise Fail("用法：--dispatch <任务号> --to <执行者ID> --verify <验收者ID>")
+        raise Fail("Usage: --dispatch <task> --to <executor-ID> --verify <verifier-ID>")
     tid = pos[0]
     to = opts.get("to")
     verify = opts.get("verify")
     if not to or not verify:
-        raise Fail("--dispatch 需要 --to <执行者ID> 与 --verify <验收者ID>")
+        raise Fail("--dispatch needs --to <executor-ID> and --verify <verifier-ID>")
     tasks = scan_tasks(root)
     t = task_by_id(tasks, tid)
     if not t:
-        raise Fail(f"任务不存在：{tid}", 1)
-    state = t["hdr"].get("状态")
-    if state != "待派发":
-        raise Fail(f"{tid} 当前状态是 {state}，只有 待派发 才能派发", 1)
-    missing = [s for s in ("目标", "改动范围", "验收命令", "验收形态")
+        raise Fail(f"Task not found: {tid}", 1)
+    state = t["hdr"].get("Status")
+    if state != "Pending":
+        raise Fail(f"{tid} is {state}; only Pending tasks can be dispatched", 1)
+    missing = [s for s in ("Goal", "Scope", "Acceptance Commands", "Acceptance Form")
                if is_placeholder(section(t["body"], s))]
     if missing:
-        raise Fail(f"任务书缺关键项：{' / '.join(missing)}（草案阶段可先留空，派发前必须写实）", 1)
+        raise Fail(f"Task book is missing key sections: {' / '.join(missing)} "
+                   "(drafts may leave them empty; fill them before dispatch)", 1)
     if role_of(to) is None or not id_chars_ok(to):
-        raise Fail(f"--to 的 ID 无效：{to}（格式：角色缩写-标识，标识可用中文 / 字母 / 数字，如 dev-01、ux-小李）", 1)
+        raise Fail(f"Invalid --to ID: {to} (format: role-name, letters / digits / Chinese, e.g. dev-xiaozhu)", 1)
     if verify != "user" and (role_of(verify) is None or not id_chars_ok(verify)):
-        raise Fail(f"--verify 的 ID 无效：{verify}（同上；或用 user 交给用户验收）", 1)
+        raise Fail(f"Invalid --verify ID: {verify} (same format; or 'user' for human acceptance)", 1)
     holder = holder_agent(root)
     if not holder:
-        raise Fail("没有派发权持有者（agents/*.md 里恰好要有一个 派发权=持有）", 1)
+        raise Fail("No dispatch-right holder (exactly one agent must have Dispatch-Right=Holder)", 1)
     by = opts.get("by") or holder["id"]
     if by != holder["id"]:
-        raise Fail(f"派发权在 {holder['id']} 手里，--by {by} 无权派发", 1)
+        raise Fail(f"Dispatch right belongs to {holder['id']}; --by {by} is not allowed", 1)
     if to == verify:
-        raise Fail("执行者 = 验收者（不得自验）", 1)
+        raise Fail("Executor = verifier (self-verification is not allowed)", 1)
     if to == holder["id"] or verify == holder["id"]:
-        raise Fail("派发者不得兼任执行者 / 验收者", 1)
-    workspace = opts.get("workspace") or t["hdr"].get("工作区") or "-"
-    set_fields(t["path"], {"执行者ID": to, "验收者ID": verify,
-                           "工作区": workspace, "状态": "已派发"})
-    append_log(t["dir"], tid, by, "已派发", f"派发给 {to}，验收者 {verify}")
-    print(f"✓ {tid} 已派发：执行者 {to}，验收者 {verify}（署名 {by}）")
-    print(f"  下一步：/iam-worker init {to}")
+        raise Fail("The dispatcher cannot also be executor / verifier", 1)
+    workspace = opts.get("workspace") or t["hdr"].get("Workspace") or "-"
+    set_fields(t["path"], {"Executor-ID": to, "Verifier-ID": verify,
+                           "Workspace": workspace, "Status": "Dispatched"})
+    append_log(t["dir"], tid, by, "Dispatched", f"Dispatched to {to}, verifier {verify}")
+    print(f"OK {tid} dispatched: executor {to}, verifier {verify} (signed {by})")
+    print(f"  Next: /iam-worker init {to}")
     return 0
 
 
 def cmd_accept(root, cfg, opts, pos):
     if not pos:
-        raise Fail("用法：--accept <任务号> --by <验收者ID> --verdict <通过|不通过>")
+        raise Fail("Usage: --accept <task> --by <verifier-ID> --verdict <pass|fail>")
     tid = pos[0]
     by = opts.get("by")
-    verdict = opts.get("verdict")
-    if not by or verdict not in ("通过", "不通过"):
-        raise Fail("--accept 需要 --by <验收者ID> 与 --verdict <通过|不通过>")
+    verdict = {"通过": "pass", "不通过": "fail"}.get(opts.get("verdict"), opts.get("verdict"))
+    if not by or verdict not in ("pass", "fail"):
+        raise Fail("--accept needs --by <verifier-ID> and --verdict <pass|fail>")
     tasks = scan_tasks(root)
     t = task_by_id(tasks, tid)
     if not t:
-        raise Fail(f"任务不存在：{tid}", 1)
-    state = t["hdr"].get("状态")
-    if state != "待验收":
-        raise Fail(f"{tid} 当前状态是 {state}，只有 待验收 才能验收", 1)
-    verifier = t["hdr"].get("验收者ID")
-    executor = t["hdr"].get("执行者ID")
+        raise Fail(f"Task not found: {tid}", 1)
+    state = t["hdr"].get("Status")
+    if state != "Awaiting Review":
+        raise Fail(f"{tid} is {state}; only Awaiting Review tasks can be accepted", 1)
+    verifier = t["hdr"].get("Verifier-ID")
+    executor = t["hdr"].get("Executor-ID")
     if by != verifier:
-        raise Fail(f"验收者ID 是 {verifier}，{by} 不能验收（不得自验 / 替他人署名）", 1)
+        raise Fail(f"Verifier-ID is {verifier}; {by} cannot accept (no self-verification / signing for others)", 1)
     if by == executor:
-        raise Fail("验收者 = 执行者（不得自验）", 1)
-    form = section(t["body"], "验收形态").strip().splitlines()
+        raise Fail("Verifier = executor (self-verification is not allowed)", 1)
+    form = section(t["body"], "Acceptance Form").strip().splitlines()
     form = form[0].lstrip("- ").strip() if form else "-"
     evidence = " ".join((opts.get("evidence") or "-").split())
-    leftover = " ".join((opts.get("leftover") or "无").split())
+    leftover = " ".join((opts.get("leftover") or "none").split())
     apath = t["dir"] / "acceptance.md"
     if not apath.exists():
-        write_lines(apath, [f"# 验收 · {tid}"])
-    block = ["", f"### {tid} {t['hdr'].get('标题', '')}", "",
-             f"- 验收形态：{form}", f"- 结论：{verdict}",
-             f"- 证据：{evidence}", f"- 遗留项：{leftover}", "",
-             f"完成者 / 实施者:{by}"]
+        write_lines(apath, [f"# Acceptance · {tid}"])
+    block = ["", f"### {tid} {t['hdr'].get('Title', '')}", "",
+             f"- Acceptance form: {form}", f"- Verdict: {verdict}",
+             f"- Evidence: {evidence}", f"- Leftovers: {leftover}", "",
+             f"{SIGN_LABEL}:{by}"]
     with apath.open("a", encoding="utf-8") as f:
         f.write("\n".join(block) + "\n")
-    new_state = "已完成" if verdict == "通过" else "进行中"
-    set_fields(t["path"], {"状态": new_state})
+    new_state = "Done" if verdict == "pass" else "In Progress"
+    set_fields(t["path"], {"Status": new_state})
     append_log(t["dir"], tid, by, new_state,
-               f"验收{verdict}" + (f"：{evidence}" if evidence != "-" else ""))
-    print(f"✓ {tid} 验收{verdict} → {new_state}（署名 {by}）")
+               f"Acceptance {verdict}" + (f": {evidence}" if evidence != "-" else ""))
+    print(f"OK {tid} acceptance {verdict} -> {new_state} (signed {by})")
     if evidence in ("-", ""):
-        print("[提示] 验收证据为空：写明「沿用（不重跑）」与「补跑 / 抽查」的 case 及结果。")
-    if verdict == "通过":
-        print(f"  收口后由主管归档：--archive {tid}")
+        print("[Hint] Acceptance evidence is empty: list the command + result per item, plus failed / "
+              "doubtful items.")
+    if verdict == "pass":
+        print(f"  After close-out, the lead archives it: --archive {tid}")
     return 0
 
 
 def cmd_archive(root, cfg, opts, pos):
     if not pos:
-        raise Fail("用法：--archive <任务号>")
+        raise Fail("Usage: --archive <task>")
     tid = pos[0]
     tasks = scan_tasks(root)
     t = task_by_id(tasks, tid)
     if not t:
-        raise Fail(f"任务不存在：{tid}", 1)
-    state = t["hdr"].get("状态")
+        raise Fail(f"Task not found: {tid}", 1)
+    state = t["hdr"].get("Status")
     if state not in TERMINAL:
-        raise Fail(f"{tid} 状态是 {state}，只有 已完成 / 已取消 才能归档", 1)
+        raise Fail(f"{tid} is {state}; only Done / Cancelled tasks can be archived", 1)
     by = opts.get("by") or (holder_agent(root) or {}).get("id") or "-"
     dest = root / "archive" / this_month() / tid
     if dest.exists():
-        raise Fail(f"归档目标已存在：{dest}", 1)
-    append_log(t["dir"], tid, by, "备注", f"归档到 {rel(dest, root.parent.parent)}")
+        raise Fail(f"Archive target exists: {dest}", 1)
+    append_log(t["dir"], tid, by, "Note", f"Archived to {rel(dest, root.parent.parent)}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(t["dir"]), str(dest))
-    print(f"✓ {tid} 已归档：{rel(dest, root.parent.parent)}")
+    print(f"OK {tid} archived: {rel(dest, root.parent.parent)}")
     return 0
 
 
@@ -882,13 +951,22 @@ def decisions_file(root, user=None):
     files = sorted(d.glob("*.md"))
     if len(files) == 1:
         return files[0]
-    raise Fail("decisions/ 下用户文件不是恰好一个；用 --user <用户名> 指定", 1)
+    raise Fail("decisions/ must contain exactly one user file; select it with --user <name>", 1)
+
+
+TABLE_HEADERS = {
+    "Authorizations": "| Date | Item | Authorizer | Effective | Sign |",
+    "Handover": "| Date | From | To | Authorizer | Note | Sign |",
+    "Pending Attestation": "| Item | Decider | Time | Basis | Status | Sign |",
+}
 
 
 def append_table_row(path, heading, row):
+    header = TABLE_HEADERS.get(heading, "| Date | Item | Authorizer | Effective | Sign |")
+    sep = "|" + "---|" * (header.count("|") - 1)
     if not path.exists():
-        write_lines(path, [f"# 用户裁决簿 · {path.stem}", "", f"## {heading}", "",
-                           "| 日期 | 事项 | 授权人 | 生效时间 | 署名 |", "|---|---|---|---|---|"])
+        write_lines(path, [f"# User decision book · {path.stem}", "", f"## {heading}", "",
+                           header, sep])
     lines = read_lines(path)
     hi = None
     for i, l in enumerate(lines):
@@ -896,8 +974,8 @@ def append_table_row(path, heading, row):
             hi = i
             break
     if hi is None:
-        lines += ["", f"## {heading}", "", "|---|---|"]
-        hi = len(lines) - 4
+        lines += ["", f"## {heading}", "", header, sep]
+        hi = len(lines) - 5
     last = None
     for j in range(hi + 1, len(lines)):
         s = lines[j].strip()
@@ -907,7 +985,7 @@ def append_table_row(path, heading, row):
             last = j
     if last is None:
         last = hi + 1
-        lines.insert(last + 1, "|---|---|")
+        lines.insert(last + 1, sep)
         last += 1
     lines.insert(last + 1, row)
     write_lines(path, lines)
@@ -917,32 +995,31 @@ def cmd_handover(root, cfg, opts, pos):
     frm = opts.get("from")
     to = opts.get("to")
     if not frm or not to:
-        raise Fail("用法：--handover --from <原ID> --to <新ID> [--user <用户名>] [--note <说明>]")
+        raise Fail("Usage: --handover --from <old-ID> --to <new-ID> [--user <name>] [--note <text>]")
     af = root / "agents" / f"{frm}.md"
     at = root / "agents" / f"{to}.md"
     if not af.is_file() or not at.is_file():
-        raise Fail("交接双方都必须在 agents/ 里已注册", 1)
+        raise Fail("Both sides must already be registered in agents/", 1)
     ff, _, ef = read_agent(af)
     ft, _, et = read_agent(at)
-    if ff.get("派发权") != "持有":
-        raise Fail(f"{frm} 当前不持有派发权", 1)
+    if ff.get("Dispatch-Right") != "Holder":
+        raise Fail(f"{frm} does not hold the dispatch right", 1)
     by = opts.get("by") or frm
-    note = " ".join((opts.get("note") or "派发权交接").split())
-    ff["派发权"] = "无"
-    ft["派发权"] = "持有"
+    note = " ".join((opts.get("note") or "dispatch-right handover").split())
+    ff["Dispatch-Right"] = "None"
+    ft["Dispatch-Right"] = "Holder"
     write_agent(af, ff, ef)
     write_agent(at, ft, et)
-    append_agent_event(af, f"派发权交接：{frm} → {to}（{note}）", by)
-    append_agent_event(at, f"派发权交接：{frm} → {to}（{note}）", by)
+    append_agent_event(af, f"Dispatch-right handover: {frm} -> {to} ({note})", by)
+    append_agent_event(at, f"Dispatch-right handover: {frm} -> {to} ({note})", by)
     user = opts.get("user")
     dpath = decisions_file(root, user)
-    append_table_row(dpath, "派发权交接",
-                     f"| {today()} | {frm} | {to} | {user or '-'} | {note} | 完成者 / 实施者:{by} |")
-    print(f"✓ 派发权：{frm} → {to}（署名 {by}）；已记入 {rel(dpath, root.parent.parent)}")
+    append_table_row(dpath, "Handover",
+                     f"| {today()} | {frm} | {to} | {user or '-'} | {note} | {SIGN_LABEL}:{by} |")
+    print(f"OK dispatch right: {frm} -> {to} (signed {by}); recorded in {rel(dpath, root.parent.parent)}")
     return 0
 
 
-# ---------------------------------------------------------------- 检查
 
 class Findings:
     def __init__(self):
@@ -957,10 +1034,10 @@ class Findings:
 
     def report(self):
         for m in self.red:
-            print(f"[红]   {m}")
+            print(f"[RED]  {m}")
         for m in self.warn:
-            print(f"[提示] {m}")
-        print(f"\n红 {len(self.red)} ｜ 提示 {len(self.warn)}")
+            print(f"[Hint] {m}")
+        print(f"\nRED {len(self.red)} | Hint {len(self.warn)}")
         return 1 if self.red else 0
 
 
@@ -977,85 +1054,86 @@ def cmd_check(root, cfg, opts, pos):
         tasks = [t for t in tasks if t["id"] == scope] or tasks
         agents = [a for a in agents if a["id"] == scope] or agents
 
-    # 清单
+    # manifest
     if "PROTOCOL_VERSION" not in cfg:
-        f.bad(f"清单缺 PROTOCOL_VERSION：{root.parent / 'tools' / 'collab-files.txt'}")
+        f.bad(f"Manifest is missing PROTOCOL_VERSION: {root.parent / 'tools' / 'collab-files.txt'}")
 
-    # 必读
+    # required reading
     proj = root.parent.parent
     for p in cfg["MUST_READ"]:
         if not (proj / p).exists():
-            f.bad(f"必读文件不存在：{p}")
+            f.bad(f"Required reading is missing: {p}")
 
-    # 人文件
+    # agent files
     for a in agents:
         if not a["fields"]:
-            f.bad(f"人文件缺机器行：{rel(a['path'], root)}")
+            f.bad(f"Agent file has no machine line: {rel(a['path'], root)}")
             continue
         if not machine_ok(a["fields"], a["order"]):
-            f.bad(f"人文件机器行字段缺失或顺序不对：{rel(a['path'], root)}（要求 {'｜'.join(AGENT_KEYS)}）")
+            f.bad(f"Agent machine line is missing fields or out of order: {rel(a['path'], root)} "
+                  f"(expected {' | '.join(AGENT_KEYS)})")
         if a["fields"].get("ID") != a["id"]:
-            f.bad(f"人文件 ID 与文件名不一致：{rel(a['path'], root)}（ID={a['fields'].get('ID')}）")
-        if a["fields"].get("派发权") not in ("持有", "无"):
-            f.bad(f"派发权取值非法：{rel(a['path'], root)}")
-        if a["fields"].get("在岗") not in ("进行中", "待命"):
-            f.bad(f"在岗取值非法：{rel(a['path'], root)}")
+            f.bad(f"Agent ID does not match the file name: {rel(a['path'], root)} (ID={a['fields'].get('ID')})")
+        if a["fields"].get("Dispatch-Right") not in ("Holder", "None"):
+            f.bad(f"Invalid Dispatch-Right value: {rel(a['path'], root)}")
+        if a["fields"].get("Duty") not in ("Active", "Standby"):
+            f.bad(f"Invalid Duty value: {rel(a['path'], root)}")
         for e in a["events"]:
-            if not sign_re(cfg).search(e["sign"]):
-                f.bad(f"人文件事件缺署名：{rel(a['path'], root)}「{e['text']}」")
+            if not sign_ok(cfg, e["sign"]):
+                f.bad(f"Agent event is unsigned: {rel(a['path'], root)} \"{e['text']}\"")
 
-    holders = [a for a in all_agents(root) if a["fields"].get("派发权") == "持有"]
+    holders = [a for a in all_agents(root) if a["fields"].get("Dispatch-Right") == "Holder"]
     if len(holders) > 1:
-        f.bad(f"派发权持有者不唯一：{', '.join(a['id'] for a in holders)}")
+        f.bad(f"More than one dispatch-right holder: {', '.join(a['id'] for a in holders)}")
     elif not holders:
-        f.hint("没有派发权持有者（冷启动应有一人 派发权=持有）")
+        f.hint("No dispatch-right holder (a cold-start ledger should have exactly one Dispatch-Right=Holder)")
     holder_id = holders[0]["id"] if len(holders) == 1 else None
 
-    # 任务
+    # tasks
     for t in tasks:
         h = t["hdr"]
         for k in HEADER_KEYS:
             if k not in h:
-                f.bad(f"任务书缺头信息字段：{t['id']} 缺 {k}")
-        if h.get("任务号") != t["id"]:
-            f.bad(f"任务书任务号与目录名不一致：{t['id']} vs {h.get('任务号')}")
-        state = h.get("状态")
+                f.bad(f"Task book is missing header field: {t['id']} lacks {k}")
+        if h.get("Task-ID") != t["id"]:
+            f.bad(f"Task-ID does not match the directory name: {t['id']} vs {h.get('Task-ID')}")
+        state = h.get("Status")
         if state not in STATES:
-            f.bad(f"任务状态非法：{t['id']} → {state}")
-        ex, ve = h.get("执行者ID", "none"), h.get("验收者ID", "none")
-        if state in ("已派发", "进行中", "待验收"):
+            f.bad(f"Illegal task status: {t['id']} -> {state}")
+        ex, ve = h.get("Executor-ID", "none"), h.get("Verifier-ID", "none")
+        if state in ("Dispatched", "In Progress", "Awaiting Review"):
             if ex in ("none", "", None) or ve in ("none", "", None):
-                f.bad(f"{state} 的任务必须有执行者与验收者：{t['id']}")
+                f.bad(f"{state} tasks need both executor and verifier: {t['id']}")
         if ex not in ("none", "", None) and ve not in ("none", "", None):
             if ex == ve:
-                f.bad(f"执行者 = 验收者：{t['id']}")
+                f.bad(f"Executor = verifier: {t['id']}")
             if holder_id and holder_id in (ex, ve):
-                f.bad(f"派发者兼任执行者 / 验收者：{t['id']}（{holder_id}）")
+                f.bad(f"Dispatcher also acts as executor / verifier: {t['id']} ({holder_id})")
 
-        # 日志
+        # log
         lp = t["dir"] / "log.md"
         if not lp.exists():
-            (f.hint if state == "待派发" else f.bad)(
-                f"缺任务日志：{rel(t['dir'], root)}/log.md")
+            (f.hint if state == "Pending" else f.bad)(
+                f"Missing task log: {rel(t['dir'], root)}/log.md")
             rows = []
         else:
             rows, err = parse_log(lp)
             if err:
-                f.bad(f"{rel(lp, root)}：{err}")
+                f.bad(f"{rel(lp, root)}: {err}")
             for r in rows:
                 if r["stage"] not in STAGES:
-                    f.bad(f"日志阶段非法：{rel(lp, root)}「{r['stage']}」")
-                if not sign_re(cfg).search(r["sign"]):
-                    f.bad(f"日志行缺署名：{rel(lp, root)} {r['time']} {r['id']}")
+                    f.bad(f"Illegal log stage: {rel(lp, root)} \"{r['stage']}\"")
+                if not sign_ok(cfg, r["sign"]):
+                    f.bad(f"Log row is unsigned: {rel(lp, root)} {r['time']} {r['id']}")
             times = [r["time"] for r in rows]
             if times != sorted(times):
-                f.hint(f"日志时间戳倒退（并发交错？）：{rel(lp, root)}")
+                f.hint(f"Log timestamps go backwards (interleaved writes?): {rel(lp, root)}")
 
-        # 验收
+        # acceptance
         ap = t["dir"] / "acceptance.md"
-        if state == "已完成":
+        if state == "Done":
             if not ap.exists():
-                f.bad(f"已完成但没有验收表：{rel(t['dir'], root)}/acceptance.md")
+                f.bad(f"Done but no acceptance record: {rel(t['dir'], root)}/acceptance.md")
             else:
                 blocks = []
                 cur = None
@@ -1066,55 +1144,59 @@ def cmd_check(root, cfg, opts, pos):
                     elif cur is not None:
                         cur.append(l)
                 for b in blocks or [[]]:
-                    text = "\n".join(b)
-                    if not sign_re(cfg).search(text):
-                        f.bad(f"验收小节缺署名：{rel(ap, root)}")
-                last_done = [r for r in rows if r["stage"] == "已完成"]
+                    body = "\n".join(b)
+                    if not sign_ok(cfg, body):
+                        f.bad(f"Acceptance block is unsigned: {rel(ap, root)}")
+                last_done = [r for r in rows if r["stage"] == "Done"]
                 if last_done:
-                    m = re.search(r"完成者 */ *实施者: *([A-Za-z0-9_.-]+)", last_done[-1]["sign"])
+                    m = re.search(SIGN_ID_RE, last_done[-1]["sign"])
                     if not m or m.group(1) != ve:
-                        f.bad(f"已完成日志的署名不是验收者：{rel(lp, root)}（验收者 {ve}）")
+                        f.bad(f"Done log row is not signed by the verifier: {rel(lp, root)} (verifier {ve})")
                 else:
-                    f.bad(f"任务已完成但日志没有 已完成 行：{rel(lp, root)}")
+                    f.bad(f"Task is Done but the log has no Done row: {rel(lp, root)}")
         elif ap.exists():
-            f.hint(f"未完成的任务已有验收表（复核记录？）：{rel(ap, root)}")
+            f.hint(f"Unfinished task already has an acceptance record (review notes?): {rel(ap, root)}")
 
-        # brief（非判据）
+        # brief (not a criterion)
         bp = t["dir"] / "brief.md"
         if not bp.exists():
-            f.hint(f"缺派发上下文（不阻塞开工）：{rel(t['dir'], root)}/brief.md")
+            f.hint(f"Missing dispatch context (does not block work): {rel(t['dir'], root)}/brief.md")
         else:
             btext = read_text(bp)
-            m = re.search(r"任务书指纹: cksum=(\d+) size=(\d+)", btext)
+            m = re.search(r"(?:Task book fingerprint|任务书指纹): cksum=(\d+) size=(\d+)", btext)
             if m:
                 crc, size = cksum(t["path"].read_bytes())
                 if int(m.group(1)) != crc or int(m.group(2)) != size:
-                    f.hint(f"brief 指纹过期（任务书改过，需派发者复核）：{rel(bp, root)}"
-                           f"（brief cksum={m.group(1)} size={m.group(2)}；现 cksum={crc} size={size}）")
+                    f.hint(f"brief fingerprint is stale (task book changed; dispatcher should re-check): "
+                           f"{rel(bp, root)} (brief cksum={m.group(1)} size={m.group(2)}; "
+                           f"now cksum={crc} size={size})")
             else:
-                f.hint(f"brief 缺任务书指纹：{rel(bp, root)}")
-            for w in ("必须", "不得", "禁止"):
+                f.hint(f"brief has no task-book fingerprint: {rel(bp, root)}")
+            for w in ("必须", "不得", "禁止", "MUST", "MUST NOT", "PROHIBITED"):
                 if w in btext:
-                    f.hint(f"brief 出现判据词「{w}」（判据只放任务书）：{rel(bp, root)}")
+                    f.hint(f"brief contains a criterion word \"{w}\" (criteria belong in the task book): "
+                           f"{rel(bp, root)}")
 
-    # 人文件缓存指针（已完成任务可能已归档）
+    # agent cache pointers (finished tasks may be archived)
     for a in agents:
-        cur = a["fields"].get("当前任务")
+        cur = a["fields"].get("Current-Task")
         if cur and cur != "none":
             tt = task_by_id(scan_tasks(root), cur)
             if not tt:
                 archived = sorted((root / "archive").glob(f"*/{cur}/task.md"))
                 if archived:
-                    f.hint(f"当前任务已归档（下次 --whoami 会按等待处理）：{rel(a['path'], root)} → {cur}")
+                    f.hint(f"Current task is archived (next --whoami treats it as waiting): "
+                           f"{rel(a['path'], root)} -> {cur}")
                 else:
-                    f.bad(f"当前任务指向不存在的任务：{rel(a['path'], root)} → {cur}")
-            elif tt["hdr"].get("状态") in TERMINAL:
-                f.hint(f"当前任务已收口（下次 --whoami 会按等待处理）：{rel(a['path'], root)} → {cur}")
+                    f.bad(f"Current task points to a nonexistent task: {rel(a['path'], root)} -> {cur}")
+            elif tt["hdr"].get("Status") in TERMINAL:
+                f.hint(f"Current task is closed (next --whoami treats it as waiting): "
+                       f"{rel(a['path'], root)} -> {cur}")
 
-    # 裁决簿
+    # decision book
     ddir = root / "decisions"
     if not ddir.is_dir():
-        f.bad("缺 decisions/ 目录（用户裁决簿）")
+        f.bad("Missing decisions/ directory (user decision book)")
     else:
         for fpath in sorted(ddir.glob("*.md")):
             on = False
@@ -1125,12 +1207,13 @@ def cmd_check(root, cfg, opts, pos):
                     continue
                 if on and s.startswith("|"):
                     cells = [c.strip() for c in s.strip("|").split("|")]
-                    if all(set(c) <= set("-: ") for c in cells) or cells[0] in ("日期", "事项"):
+                    if all(set(c) <= set("-: ") for c in cells) \
+                            or cells[0] in ("Date", "Item", "日期", "事项"):
                         continue
-                    if not sign_re(cfg).search(cells[-1]):
-                        f.bad(f"裁决簿行缺署名：{rel(fpath, root)}「{cells[0]}」")
+                    if not sign_ok(cfg, cells[-1]):
+                        f.bad(f"Decision row is unsigned: {rel(fpath, root)} \"{cells[0]}\"")
 
-    # 副本禁令（协作根外不得有 agents/ tasks/）
+    # copy ban (no agents/ or tasks/ outside the collab root)
     for dirpath, dirnames, filenames in os.walk(proj):
         dirnames[:] = [d for d in dirnames if d not in (".git", "node_modules", "dist")]
         cur = Path(dirpath)
@@ -1138,12 +1221,12 @@ def cmd_check(root, cfg, opts, pos):
             continue
         for d in list(dirnames):
             if d in ("agents", "tasks"):
-                f.bad(f"协作根外出现 {d}/ 目录（副本禁令）：{rel(cur / d, proj)}")
+                f.bad(f"Found {d}/ outside the collab root (copy ban): {rel(cur / d, proj)}")
         for fn in filenames:
             if fn in ("plan.md", "dispatch.md", "status.log") and not re.search(r"web/docs", rel(cur, proj)):
-                f.hint(f"v1 账本残留（迁移后应不存在）：{rel(cur / fn, proj)}")
+                f.hint(f"v1 ledger residue (should be gone after migration): {rel(cur / fn, proj)}")
 
-    # 体积
+    # size
     max_lines = int(cfg.get("MAX_LINES") or 300)
     for p in sorted(root.rglob("*.md")):
         if any(x in p.parts for x in ("archive",)):
@@ -1153,35 +1236,36 @@ def cmd_check(root, cfg, opts, pos):
         except OSError:
             continue
         if n > max_lines:
-            f.hint(f"文件过长（>{max_lines} 行），考虑归档或外置证据：{rel(p, root)}（{n} 行）")
+            f.hint(f"File too long (>{max_lines} lines); archive or externalize evidence: "
+                   f"{rel(p, root)} ({n} lines)")
 
-    # 冷区（可选）
+    # cold zone (optional)
     if opts.get("archive_check"):
         for ad in sorted((root / "archive").glob("*/*")) if (root / "archive").is_dir() else []:
             if not (ad / "task.md").is_file():
-                f.hint(f"归档目录缺 task.md：{rel(ad, root)}")
+                f.hint(f"Archived directory has no task.md: {rel(ad, root)}")
 
-    print(f"项目根：{proj}")
-    print(f"协作根：{root}")
+    print(f"Project root: {proj}")
+    print(f"Collab root:  {root}")
     return f.report()
 
 
-# ---------------------------------------------------------------- 初始化
+# ---------------------------------------------------------------- Init
 
 def cmd_init(opts, pos):
     proj = Path(opts.get("project_root") or os.getcwd()).resolve()
     if not proj.is_dir():
-        raise Fail(f"项目根不存在：{proj}")
+        raise Fail(f"Project root does not exist: {proj}")
     mpath = proj / "tools" / "collab-files.txt"
     if mpath.exists():
-        raise Fail(f"已存在，拒绝覆盖：{mpath}", 1)
+        raise Fail(f"Already exists, refusing to overwrite: {mpath}", 1)
     coord = opts.get("coord") or "GM-01"
     authorizer = opts.get("authorizer")
     if not authorizer:
-        raise Fail("--init 需要 --authorizer <名字>（授权人，写进用户裁决簿）")
+        raise Fail("--init needs --authorizer <name> (recorded in the user decision book)")
     role = role_of(coord)
     if role is None:
-        raise Fail(f"--coord 的 ID 无效：{coord}", 1)
+        raise Fail(f"Invalid --coord ID: {coord}", 1)
     tpl = Path(__file__).resolve().parent.parent / "templates" / "collab-files.txt"
     manifest = read_text(tpl) if tpl.is_file() else DEFAULT_MANIFEST
     mpath.parent.mkdir(parents=True, exist_ok=True)
@@ -1193,72 +1277,204 @@ def cmd_init(opts, pos):
     userfile = root / "decisions" / f"{authorizer}.md"
     if not userfile.exists():
         write_lines(userfile, [
-            f"# 用户裁决簿 · {authorizer}", "",
-            "## 授权", "",
-            "| 日期 | 事项 | 授权人 | 生效时间 | 署名 |", "|---|---|---|---|---|",
-            f"| {today()} | 冷启动：授权 {coord} 为首个派发者 | {authorizer} | {today()} | 完成者 / 实施者:{coord} |",
-            "", "## 派发权交接", "",
-            "| 日期 | 原持有者 | 新持有者 | 授权人 | 说明 | 署名 |", "|---|---|---|---|---|---|",
-            "", "## 待追认", "",
-            "| 事项 | 裁决人 | 时间 | 依据 | 状态 | 署名 |", "|---|---|---|---|---|---|"])
+            f"# User decision book · {authorizer}", "",
+            "## Authorizations", "",
+            "| Date | Item | Authorizer | Effective | Sign |", "|---|---|---|---|---|",
+            f"| {today()} | Cold start: authorizes {coord} as the first dispatcher | {authorizer} | "
+            f"{today()} | {SIGN_LABEL}:{coord} |",
+            "", "## Handover", "",
+            "| Date | From | To | Authorizer | Note | Sign |", "|---|---|---|---|---|---|",
+            "", "## Pending Attestation", "",
+            "| Item | Decider | Time | Basis | Status | Sign |", "|---|---|---|---|---|---|"])
     apath = root / "agents" / f"{coord}.md"
     if not apath.exists():
         write_agent(apath, {
-            "角色": role, "ID": coord, "在岗": "待命",
-            "工作区": opts.get("workspace") or "-",
-            "绑定": opts.get("binding") or "待填（工具·模型·会话）",
-            "派发权": "持有", "当前任务": "none", "任务书": "-",
-            "前置": "就绪", "收尾命令": rel_cmd(),
-        }, [dict(date=today(), text=f"冷启动：{authorizer} 授权为首个派发者",
-                 sign=f"完成者 / 实施者:{coord}")])
-    print(f"✓ 冷启动完成：{proj}")
-    print(f"  清单：{rel(mpath, proj)}")
-    print(f"  协作根：{rel(root, proj)}（agents/ tasks/ decisions/ archive/）")
-    print(f"  派发者：{coord}（{role}），派发权=持有")
-    print(f"  裁决簿：{rel(userfile, proj)}")
+            "Role": role, "ID": coord, "Duty": "Standby",
+            "Workspace": opts.get("workspace") or "-",
+            "Binding": opts.get("binding") or "TBD (tool · model · session)",
+            "Dispatch-Right": "Holder", "Current-Task": "none", "Task-File": "-",
+            "Prereq": "Ready", "Close-Command": rel_cmd(),
+        }, [dict(date=today(), text=f"Cold start: authorized by {authorizer} as the first dispatcher",
+                 sign=f"{SIGN_LABEL}:{coord}")])
+    print(f"OK cold start complete: {proj}")
+    print(f"  Manifest:     {rel(mpath, proj)}")
+    print(f"  Collab root:  {rel(root, proj)} (agents/ tasks/ decisions/ archive/)")
+    print(f"  Dispatcher:   {coord} ({role}), Dispatch-Right=Holder")
+    print(f"  Decision book: {rel(userfile, proj)}")
     return 0
 
 
-# ---------------------------------------------------------------- 自测
+# ---------------------------------------------------------------- Selftest
 
 def selftest():
     tmp = Path(tempfile.mkdtemp(prefix="collab-v2-"))
     proj = tmp / "proj"
     (proj / "tools").mkdir(parents=True)
-    (proj / "AGENTS.md").write_text("# 自测项目\n", encoding="utf-8")
+    (proj / "AGENTS.md").write_text("# selftest project\n", encoding="utf-8")
     me = str(Path(__file__).resolve())
     results = []
 
-    def run(*args, expect=0):
-        p = subprocess.run([sys.executable, me, "--project-root", str(proj), *args],
+    def run(*args, expect=0, base=None):
+        p = subprocess.run([sys.executable, me, "--project-root", str(base or proj), *args],
                            capture_output=True, text=True)
         ok = p.returncode == expect
         results.append((ok, " ".join(args), expect, p.returncode,
                         (p.stdout + p.stderr)[-800:]))
         return p
 
-    def task_text(tid, state="待派发", accept="echo ok"):
-        return f"""任务号:     {tid}
-标题:       自测任务
-执行者ID:   none
+    def task_text(tid, state="Pending", accept="echo ok"):
+        return f"""Task-ID:      {tid}
+Title:        selftest task
+Executor-ID:  none
+Role:         Developer
+Verifier-ID:  none
+Workspace:    selftest
+Depends-On:   none
+Due:          none
+Status:       {state}
+Protocol-Version: 0.2
+
+---
+
+## Goal
+
+Selftest fixture
+
+## Scope
+
+- In scope: none
+- Out of scope: none
+
+## Red Lines
+
+- none
+
+## Required Reading
+
+- AGENTS.md
+
+## Acceptance Commands
+
+```
+{accept}
+```
+
+## Acceptance Form
+
+- Mechanical: exit code 0
+
+## Handover Notes
+
+- none
+"""
+
+    run("--init", "--coord", "GM-01", "--authorizer", "tester-user")
+    root = proj / "docs" / "collab"
+    assert (root / "agents" / "GM-01.md").is_file()
+    assert (root / "decisions" / "tester-user.md").is_file()
+    run("--check")
+    run("--status")
+
+    # ID format: role prefix + identifier; missing prefix or spaces still rejected
+    run("--whoami", "ux-小李")
+    run("--whoami", "dev-小猪")
+    run("--whoami", "小猪", expect=1)
+    run("--whoami", "dev-小 猪", expect=1)
+
+    tid = "T-20261208-01"
+    tdir = root / "tasks" / tid
+    tdir.mkdir(parents=True)
+    # 1) placeholder acceptance command -> dispatch refuses
+    (tdir / "task.md").write_text(task_text(tid, accept="<acceptance command>"), encoding="utf-8")
+    p = run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-01", expect=1)
+    assert "missing key sections" in (p.stdout + p.stderr)
+    # 2) real content -> dispatch succeeds
+    (tdir / "task.md").write_text(task_text(tid), encoding="utf-8")
+    run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-01")
+    # 3) self-discovery: --wait sees the task; no task -> exit 3
+    p = run("--wait", "dev-01", "--interval", "1", "--timeout", "5")
+    assert "selftest task" in p.stdout, p.stdout
+    run("--wait", "dev-03", "--timeout", "0", expect=3)
+    run("--whoami", "dev-01")
+    run("--whoami", "dev-01", "--register", "--binding", "Qoder·selftest·-")
+    # 4) state progression (Chinese input alias accepted); self-verify refused
+    run("--state", tid, "进行中", "--by", "dev-01")
+    run("--state", tid, "Awaiting Review", "--by", "dev-01")
+    # executor --wait is not actionable at Awaiting Review; verifier's is
+    run("--wait", "dev-01", "--timeout", "0", expect=3)
+    p = run("--wait", "verify-01", "--timeout", "0")
+    assert tid in p.stdout, p.stdout
+    run("--accept", tid, "--by", "dev-01", "--verdict", "pass", expect=1)
+    run("--whoami", "verify-01", "--register")
+    run("--accept", tid, "--by", "verify-01", "--verdict", "pass", "--evidence", "selftest")
+    # 5) Done task cannot be dispatched again
+    run("--dispatch", tid, "--to", "dev-02", "--verify", "verify-01", expect=1)
+    # 6) brief fingerprint (hint only, never red)
+    (tdir / "brief.md").write_text(
+        f"Task-ID: {tid}\nTask book: tasks/{tid}/task.md\n"
+        f"Task book fingerprint: cksum=1 size=1\nAuthor: GM-01\n",
+        encoding="utf-8")
+    p = run("--check")
+    assert "fingerprint is stale" in (p.stdout + p.stderr)
+    # 7) bad log stage -> red
+    lp = tdir / "log.md"
+    saved = read_text(lp)
+    with lp.open("a", encoding="utf-8") as fh:
+        fh.write("| 2026-12-08T00:00:00+08:00 | dev-01 | bogus | x | "
+                 "Implementer / Verifier:dev-01 |\n")
+    run("--check", expect=1)
+    lp.write_text(saved, encoding="utf-8")
+    # 8) archive -> moved into archive/, check stays green
+    run("--archive", tid)
+    assert (root / "archive" / this_month() / tid / "task.md").is_file()
+    run("--check")
+    # 9) second dispatch-right holder -> red
+    (root / "agents" / "GM-02.md").write_text(
+        "# GM-02 (Project Manager)\n\n"
+        "角色=项目经理｜ID=GM-02｜在岗=待命｜工作区=-｜绑定=-｜派发权=持有｜"
+        "当前任务=none｜任务书=-｜前置=就绪｜收尾命令=-\n",
+        encoding="utf-8")
+    run("--check", expect=1)
+    (root / "agents" / "GM-02.md").unlink()
+    # 10) dispatch-right handover
+    (root / "agents" / "GM-02.md").write_text(
+        "# GM-02 (Project Manager)\n\n"
+        "Role=Project Manager｜ID=GM-02｜Duty=Standby｜Workspace=-｜Binding=-｜"
+        "Dispatch-Right=None｜Current-Task=none｜Task-File=-｜Prereq=Ready｜Close-Command=-\n\n"
+        "## Events\n\n| Date | Entry | Sign |\n|---|---|---|\n",
+        encoding="utf-8")
+    run("--handover", "--from", "GM-01", "--to", "GM-02", "--user", "tester-user", "--note", "selftest handover")
+    run("--check")
+
+    # 11) legacy Chinese ledger still reads green (bilingual parse, Chinese write untouched)
+    p2 = tmp / "legacy"
+    (p2 / "tools").mkdir(parents=True)
+    (p2 / "AGENTS.md").write_text("# legacy project\n", encoding="utf-8")
+    run("--init", "--coord", "GM-old", "--authorizer", "legacy-user", base=p2)
+    r2 = p2 / "docs" / "collab"
+    ltid = "T-20260101-01"
+    ltdir = r2 / "tasks" / ltid
+    ltdir.mkdir(parents=True)
+    (ltdir / "task.md").write_text(f"""任务号:     {ltid}
+标题:       旧账本任务
+执行者ID:   dev-old
 角色:       开发者
-验收者ID:   none
-工作区:     自测
+验收者ID:   verify-old
+工作区:     旧窝
 前置依赖:   none
 截止时间:   none
-状态:       {state}
+状态:       已完成
 协议版本:   0.2
 
 ---
 
 ## 目标
 
-自测用任务
+旧账本
 
 ## 改动范围
 
 - 允许改：无
-- 不在范围：无
 
 ## 红线
 
@@ -1271,100 +1487,43 @@ def selftest():
 ## 验收命令
 
 ```
-{accept}
+echo ok
 ```
 
 ## 验收形态
 
-- 机械型：退出码 0
+- 机械型
 
 ## 交接注意事项
 
 - 无
-"""
-
-    run("--init", "--coord", "GM-01", "--authorizer", "测试用户")
-    root = proj / "docs" / "collab"
-    assert (root / "agents" / "GM-01.md").is_file()
-    assert (root / "decisions" / "测试用户.md").is_file()
-    run("--check")
-    run("--status")
-
-    # ID 格式：角色前缀 + 中文 / 字母 / 数字标识；缺前缀或出现空格等字符仍拒绝
-    run("--whoami", "ux-小李")
-    run("--whoami", "dev-小猪")
-    run("--whoami", "小猪", expect=1)
-    run("--whoami", "dev-小 猪", expect=1)
-
-    tid = "T-20261208-01"
-    tdir = root / "tasks" / tid
-    tdir.mkdir(parents=True)
-    # 1) 空壳：验收命令留占位 → 派发拒绝
-    (tdir / "task.md").write_text(task_text(tid, accept="<验收命令>"), encoding="utf-8")
-    p = run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-01", expect=1)
-    assert "缺关键项" in (p.stdout + p.stderr)
-    # 2) 写实 → 派发成功
-    (tdir / "task.md").write_text(task_text(tid), encoding="utf-8")
-    run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-01")
-    # 3) 自发现：--wait 立刻看到已派发任务；无任务时到点退出码 3
-    p = run("--wait", "dev-01", "--interval", "1", "--timeout", "5")
-    assert "自测任务" in p.stdout, p.stdout
-    run("--wait", "dev-03", "--timeout", "0", expect=3)
-    # 3) 未注册 ID 自发现 + 自注册
-    run("--whoami", "dev-01")
-    run("--whoami", "dev-01", "--register", "--binding", "Qoder·自测·-")
-    # 4) 状态推进；自验被拒
-    run("--state", tid, "进行中", "--by", "dev-01")
-    run("--state", tid, "待验收", "--by", "dev-01")
-    # 4) 待验收：执行者的 --wait 不算新任务；验收者的 --wait 立即返回
-    run("--wait", "dev-01", "--timeout", "0", expect=3)
-    p = run("--wait", "verify-01", "--timeout", "0")
-    assert tid in p.stdout, p.stdout
-    run("--accept", tid, "--by", "dev-01", "--verdict", "通过", expect=1)
-    run("--whoami", "verify-01", "--register")
-    run("--accept", tid, "--by", "verify-01", "--verdict", "通过", "--evidence", "自测")
-    # 5) 已完成不能再派发
-    run("--dispatch", tid, "--to", "dev-02", "--verify", "verify-01", expect=1)
-    # 6) brief 指纹（可提示不判红）
-    (tdir / "brief.md").write_text(
-        f"任务号: {tid}\n任务书: tasks/{tid}/task.md\n任务书指纹: cksum=1 size=1\n撰写者: GM-01\n",
+""", encoding="utf-8")
+    (ltdir / "log.md").write_text(
+        "# 日志 · " + ltid + "\n\n| 时间 | ID | 阶段 | 备注 | 署名 |\n|---|---|---|---|---|\n"
+        "| 2026-01-01T00:00:00+08:00 | GM-old | 已派发 | 派发 | 完成者 / 实施者:GM-old |\n"
+        "| 2026-01-01T01:00:00+08:00 | verify-old | 已完成 | 验收通过 | 完成者 / 实施者:verify-old |\n",
         encoding="utf-8")
-    p = run("--check")
-    assert "指纹过期" in (p.stdout + p.stderr)
-    # 7) 坏日志阶段 → 红
-    lp = tdir / "log.md"
-    saved = read_text(lp)
-    with lp.open("a", encoding="utf-8") as fh:
-        fh.write("| 2026-12-08T00:00:00+08:00 | dev-01 | 瞎写 | x | 完成者 / 实施者:dev-01 |\n")
-    run("--check", expect=1)
-    lp.write_text(saved, encoding="utf-8")
-    # 8) 归档 → 目录搬进 archive，检查仍绿
-    run("--archive", tid)
-    assert (root / "archive" / this_month() / tid / "task.md").is_file()
-    run("--check")
-    # 9) 第二个派发权 → 红
-    (root / "agents" / "GM-02.md").write_text(
-        f"# GM-02（项目经理）\n\n角色=项目经理｜ID=GM-02｜在岗=待命｜工作区=-｜绑定=-｜派发权=持有｜当前任务=none｜任务书=-｜前置=就绪｜收尾命令=-\n\n## 事件\n\n| 日期 | 内容 | 署名 |\n|---|---|---|\n",
-        encoding="utf-8")
-    run("--check", expect=1)
-    (root / "agents" / "GM-02.md").unlink()
-    # 10) 派发权交接
-    (root / "agents" / "GM-02.md").write_text(
-        f"# GM-02（项目经理）\n\n角色=项目经理｜ID=GM-02｜在岗=待命｜工作区=-｜绑定=-｜派发权=无｜当前任务=none｜任务书=-｜前置=就绪｜收尾命令=-\n\n## 事件\n\n| 日期 | 内容 | 署名 |\n|---|---|---|\n",
-        encoding="utf-8")
-    run("--handover", "--from", "GM-01", "--to", "GM-02", "--user", "测试用户", "--note", "自测交接")
-    run("--check")
+    (ltdir / "acceptance.md").write_text(
+        f"# 验收 · {ltid}\n\n### {ltid} 旧账本任务\n\n- 验收形态：机械型\n- 结论：通过\n"
+        "- 证据：自测\n- 遗留项：无\n\n完成者 / 实施者:verify-old\n", encoding="utf-8")
+    for aid, duty, right in (("dev-old", "进行中", "无"), ("verify-old", "待命", "无")):
+        (r2 / "agents" / f"{aid}.md").write_text(
+            f"# {aid}（开发者）\n\n角色=开发者｜ID={aid}｜在岗={duty}｜工作区=-｜绑定=-｜"
+            f"派发权={right}｜当前任务=none｜任务书=-｜前置=就绪｜收尾命令=-\n\n"
+            "## 事件\n\n| 日期 | 内容 | 署名 |\n|---|---|---|\n"
+            f"| 2026-01-01 | 冷启动 | 完成者 / 实施者:{aid} |\n", encoding="utf-8")
+    run("--check", base=p2)
 
     total = len(results)
     passed = sum(1 for r in results if r[0])
     for ok, cmd, exp, got, out in results:
         if not ok:
-            print(f"[FAIL] {cmd}\n  期望退出码 {exp}，实际 {got}\n{out}")
-    print(f"\n自测：{passed}/{total} 通过")
+            print(f"[FAIL] {cmd}\n  expected exit {exp}, got {got}\n{out}")
+    print(f"\nselftest: {passed}/{total} passed")
     return 0 if passed == total else 1
 
 
-# ---------------------------------------------------------------- 入口
+# ---------------------------------------------------------------- Entry
 
 def main(argv):
     try:
@@ -1377,7 +1536,8 @@ def main(argv):
         if opts.get("selftest"):
             return selftest()
         if opts.get("migrate"):
-            raise Fail("--migrate（v1 → v2 账本迁移）尚未实现：下一批随真实协作根切换一起交付")
+            raise Fail("--migrate (v1 -> v2 ledger migration) is not implemented yet; "
+                       "it ships with the real collab-root cutover")
         proj, cfg, root = load_ctx(opts)
         if opts.get("whoami"):
             return cmd_whoami(root, cfg, opts, pos)
@@ -1399,9 +1559,10 @@ def main(argv):
             return run_status(root, cfg, opts)
         if opts.get("check"):
             return cmd_check(root, cfg, opts, pos)
-        raise Fail("没有指定模式（--init / --whoami / --wait / --log / --state / --dispatch / --accept / --archive / --handover / --status / --check / --selftest）")
+        raise Fail("No mode selected (--init / --whoami / --wait / --log / --state / --dispatch / "
+                   "--accept / --archive / --handover / --status / --check / --selftest)")
     except Fail as e:
-        print(f"✗ {e}")
+        print(f"X {e}")
         return e.code
 
 

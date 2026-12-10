@@ -1,70 +1,80 @@
-# 任务书模板（协议 v0.2）
+# Task book template (protocol v0.2)
 
-> 复制到 `<协作根>/tasks/<任务号>/task.md` 后逐字段填写。
-> **头信息字段名一字不改**（检查器按字段名读）；正文自由书写。
-> 所有任务都必须落成任务书文件，**口头派发不算派发**。
-> 状态只写在这里（唯一来源）；「派发记录」「阻塞受理」这类表已取消，事件记在该任务的 `log.md`。
+> Copy to `<collab-root>/tasks/<task-id>/task.md` and fill every field.
+> **Do not rename the header keys** (the checker reads them by name); the body is free-form.
+> Every task must exist as a task-book file — **a verbal dispatch is not a dispatch**.
+> Status lives only here (single source of truth); tables such as "dispatch log" or "blocker intake"
+> are gone — events go into the task's `log.md`.
 
 ```
-任务号:     T-<日期>-<序号>
-标题:       <一句话>
-执行者ID:   <名册里的 ID，草案阶段写 none>
-角色:       <ROLES.md 里的角色名>
-验收者ID:   <名册里的 ID，或 user，草案阶段写 none>
-工作区:     <仓库 / 目录 / 分支 / dev 端口>
-前置依赖:   <任务号列表，无则 none>
-截止时间:   <ISO 时间，或 none>
-状态:       待派发
-协议版本:   0.2
+Task-ID:     T-<date>-<seq>
+Title:       <one line>
+Executor-ID: <ID from the roster; "none" while drafting>
+Role:        <role name from ROLES.md>
+Verifier-ID: <ID from the roster, or "user"; "none" while drafting>
+Workspace:   <repo / dir / branch / dev port>
+Depends-On:  <task-id list, or "none">
+Due:         <ISO time, or "none">
+Status:      Pending
+Protocol-Version: 0.2
 ```
 
-> 角色 = 运维部署 时，头信息额外要求三行（缺一即红）：
-> `发布环境: <环境名>` / `发布窗口: <ISO 时间段>` / `回滚方式: <命令或步骤>`
+> If Role = Ops / Deployment, three more header lines are required (missing any one = red):
+> `Release-Env: <env>` / `Release-Window: <ISO range>` / `Rollback: <command or steps>`
 >
-> 状态取值：`待派发 | 已派发 | 进行中 | 待验收 | 已完成 | 阻塞 | 已取消`。
-> **状态只存在任务书头信息里**，由 `--dispatch` / `--state` / `--accept` 改，每次改自动在该任务 `log.md` 追加署名行。
-> 署名要求是全局常量（见 `tools/collab-files.txt` 的 SIGN 声明），不再写进头信息。
+> Status values: `Pending | Dispatched | In Progress | Awaiting Review | Done | Blocked | Cancelled`.
+> **Status exists only in the task-book header**; change it via `--dispatch` / `--state` / `--accept`,
+> each of which appends a signed row to the task's `log.md`.
+> Signature requirements are global constants (see the SIGN declarations in `tools/collab-files.txt`),
+> not part of the header.
 
 ---
 
-## 目标
+## Goal
 
-<这次要达成什么，一句话 + 可判定的完成态>
+<What this must achieve: one line + a decidable done-state>
 
-## 改动范围
+## Scope
 
-- 允许改：<文件 / 目录>
-- 不在范围：<明确排除项>
+- In scope: <files / dirs>
+- Out of scope: <explicit exclusions>
 
-## 红线
+## Red Lines
 
-- <不得做的事；与机制硬纪律冲突时按协议正文的优先级裁决，署名区除外>
+- <what must not be done; conflicts with the protocol's hard rules are resolved by the protocol text,
+  except the signature block>
 
-## 必读文件
+## Required Reading
 
-- <相对项目根的路径；检查器断言这些文件必须存在>
+- <path relative to the project root; the checker asserts these files exist>
 
-## 来源（可选，回填定位用）
+## Source (optional, for back-filling pointers)
 
-来源: <来源文档路径>#<条目 / 章节>（立稿时点快照，以现场为准）
+Source: <source doc path>#<entry / section> (snapshot at authoring time; the live state wins)
 
-> 有这一行时，任务 `已完成` / `已取消` 后由派发者在来源表对应条目回填任务号指针（`✅ 已完成 T-号` / `已取消 T-号`）；
-> 回填非判据、检查器不判，来源表与账本冲突以任务书为准。
+> When this line is present, after the task is `Done` / `Cancelled` the dispatcher back-fills the
+> task-id pointer into the source table (`✅ Done T-…` / `Cancelled T-…`). Back-filling is not a
+> criterion and the checker ignores it; if the source table and the ledger disagree, the task book wins.
 
-## 验收命令
+## Acceptance Commands
 
 ```
-<可执行命令；机械型验收填这里>
+<executable command; mechanical acceptance goes here>
 ```
 
-## 验收形态
+> These commands are run **once by the verifier**. The executor does **not** rerun them; it only runs a
+> local smoke check of the touched path. Only a `fail` sends the task back for a targeted second check.
 
-二选一：
+## Acceptance Form
 
-- **机械型**：上面的验收命令 + 通过判据（退出码 0 / 指标阈值）。
-- **清单型**（设计 / 文档 / 产品 / 评审类）：逐条可核对的检查项 + 证据要求；验收者逐条勾选并署名，
-  **不得写「看着还行」这类无据结论**。
+Pick one:
 
-## 交接注意事项
+- **Mechanical**: the acceptance command above + pass criteria (exit code 0 / metric threshold).
+- **Checklist** (design / docs / product / review work): item-by-item checks + evidence requirements;
+  the verifier ticks each item and signs. **No evidence-free verdicts like "looks fine".** The
+  executor's own checks are context for the verifier, never a pre-signed item.
 
-<给接手者 / 验收者的坑与未决项；中断前必须在该任务 `log.md` 留「已完成部分 / 未完成部分 / 下一步」>
+## Handover Notes
+
+<Pitfalls and open items for the next owner / verifier; before any interruption, leave
+"done part / not-done part / next step" in the task's `log.md`>

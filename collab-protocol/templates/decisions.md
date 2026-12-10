@@ -1,25 +1,25 @@
-# 用户裁决簿模板（协议 v0.2）
+# User decision-book template (protocol v0.2)
 
-> 复制到 `<协作根>/decisions/<用户名>.md`。**一个用户一个文件**，文件名 = 冷启动
-> `--authorizer <名字>` 里的那个名字。三张表只追加，**每行必含署名**。
-> agent 一般不读它；要追认或查授权时按需读。
+> Copy to `<collab-root>/decisions/<user>.md`. **One file per user**, named after the cold-start
+> `--authorizer <name>`. The three tables are append-only and **every row must be signed**.
+> Agents generally do not read it; read on demand for attestation or authorization checks.
 
 ---
 
-## 授权
+## Authorizations
 
-| 日期 | 事项 | 授权人 | 生效时间 | 署名 |
+| Date | Item | Authorizer | Effective | Sign |
 |---|---|---|---|---|
-| <YYYY-MM-DD> | <授权了什么> | <用户名> | <YYYY-MM-DD> | 完成者 / 实施者:<记录人 ID> |
+| <YYYY-MM-DD> | <what was authorized> | <user> | <YYYY-MM-DD> | Implementer / Verifier:<recorder ID> |
 
-## 派发权交接
+## Handover
 
-| 日期 | 原持有者 | 新持有者 | 授权人 | 说明 | 署名 |
+| Date | From | To | Authorizer | Note | Sign |
 |---|---|---|---|---|---|
-| <YYYY-MM-DD> | <原 ID> | <新 ID> | <用户名> | <为什么换> | 完成者 / 实施者:<记录人 ID> |
+| <YYYY-MM-DD> | <old ID> | <new ID> | <user> | <why the switch> | Implementer / Verifier:<recorder ID> |
 
-## 待追认
+## Pending Attestation
 
-| 事项 | 裁决人 | 时间 | 依据 | 状态 | 署名 |
+| Item | Decider | Time | Basis | Status | Sign |
 |---|---|---|---|---|---|
-| <主管代行的事项> | <用户名> | <YYYY-MM-DD> | <依据出处> | 待追认 / 已追认 / 否决 | 完成者 / 实施者:<记录人 ID> |
+| <item the lead acted on> | <user> | <YYYY-MM-DD> | <source> | Pending / Attested / Rejected | Implementer / Verifier:<recorder ID> |

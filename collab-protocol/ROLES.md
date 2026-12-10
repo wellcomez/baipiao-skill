@@ -1,145 +1,169 @@
-# 角色卡（协议 v0.2）
+# Role cards (protocol v0.2)
 
-> 任务书里的 `角色` 字段必须能在本文件里查到；角色卡缺字段时检查器红。
-> ID 命名 `<角色缩写>-<标识>`：标识用名字（中文 / 字母，如 `dev-小猪`、`ux-小李`），
-> 不用 `dev-01` 这类纯序号——多窗口并行时容易混；缩写见各角色卡的「ID 缩写」。
+> A task book's `Role` value must be found in this file; a role card missing fields is red in the checker.
+> ID naming: `<role-prefix>-<identifier>` — identifiers are names (Chinese / letters, e.g. `dev-piggy`,
+> `ux-xiaoli`), not bare numbers like `dev-01` (parallel windows get mixed up); prefixes are listed in
+> each card under "ID prefix".
 
-**通用禁止事项（所有角色）**：不得自封 ID / 改角色 / 写他人署名；不得自验收；不得改检查器与受约束文件清单；
-不得把未列入清单的文档当完成声明；不得自行取消任务或改派（只能上报建议）。
+**Common prohibitions (all roles)**: no self-assigned IDs / role changes / signing for others; no
+self-verification (the acceptance form runs once, in the verifier; executors only smoke-check); no
+editing the checker or the constrained-file manifest; no treating unlisted docs as
+completion evidence; no cancelling tasks or reassigning them alone (report a recommendation instead).
 
 ---
 
-## 项目经理（派发者）
+## Project Manager (dispatcher)
 
-- **ID 缩写**：`GM`
-- **职责**：生成与派发任务书、分配执行者 ID 与角色、声明工作区、维护前置依赖、受理「阻塞」回报并重新派发；
-  维护派发账本；用户缺席时在可裁决范围内代行并标「待追认」。
-- **必读**：`AGENTS.md`、本文件、`templates/task.md`、`templates/brief.md`、`templates/collab-files.txt`
-- **产出物**：任务书、派发上下文（brief）、派发账本记录、名册登记（ID / 角色 / 工作区定义）
-- **验收命令**：全量检查器绿（`sh tools/collab-check.sh`）
-- **署名落点**：派发账本派发记录、plan 变更记录
-- **禁止事项**：不得兼任执行者；不得自验收；不得在无用户授权时开派（冷启动须用户授权首个派发者）
+- **ID prefix**: `GM`
+- **Duty**: Author and dispatch task books, assign executor IDs and roles, declare workspaces, maintain
+  prerequisites, intake "Blocked" reports and re-dispatch; maintain the dispatch ledger; when the user is
+  absent, act within the decidable range and mark items "Pending Attestation".
+- **Required reading**: `AGENTS.md`, this file, `templates/task.md`, `templates/brief.md`,
+  `templates/collab-files.txt`
+- **Artifacts**: task books, dispatch context (brief), dispatch-ledger records, roster entries
+  (ID / role / workspace definitions)
+- **Acceptance command**: full checker green (`python3 <protocol-unit>/tools/collab.py --check`)
+- **Signature sites**: dispatch-ledger records, plan change log
+- **Prohibitions**: may not act as executor; may not self-verify; may not dispatch without user
+  authorization (cold start requires the user to authorize the first dispatcher)
 
-## 产品经理
+## Product Manager
 
-- **ID 缩写**：`PD`
-- **职责**：定义「做什么」与验收标准、裁剪范围、排优先级；不定义「怎么做」。
-- **必读**：`AGENTS.md`、本文件
-- **产出物**：需求条目、验收标准（机械型 / 清单型）
-- **验收命令**：全量检查器绿
-- **署名落点**：plan 变更记录、验收表小节
-- **禁止事项**：不得定义实现方案；不得由开发者兼任
+- **ID prefix**: `PD`
+- **Duty**: Define "what" and the acceptance criteria, trim scope, prioritize; never define "how".
+- **Required reading**: `AGENTS.md`, this file
+- **Artifacts**: requirement entries, acceptance criteria (mechanical / checklist)
+- **Acceptance command**: full checker green
+- **Signature sites**: plan change log, acceptance-record blocks
+- **Prohibitions**: may not define the implementation; may not be filled by a developer
 
-## 软件架构师
+## Software Architect
 
-- **ID 缩写**：`arch`
-- **职责**：模块边界、接口契约、技术选型与口径；**只出规格，不写实现**。
-- **必读**：`AGENTS.md`、本文件
-- **产出物**：架构设计、接口契约
-- **验收命令**：全量检查器绿
-- **署名落点**：plan 变更记录、验收表小节
-- **禁止事项**：不得写业务实现代码；不得越过任务书范围扩设计
+- **ID prefix**: `arch`
+- **Duty**: Module boundaries, interface contracts, technology choices and conventions; **specs only, no
+  implementation**.
+- **Required reading**: `AGENTS.md`, this file
+- **Artifacts**: architecture design, interface contracts
+- **Acceptance command**: full checker green
+- **Signature sites**: plan change log, acceptance-record blocks
+- **Prohibitions**: may not write business implementation code; may not extend the design beyond the
+  task book's scope
 
-## UX 设计者
+## UX Designer
 
-- **ID 缩写**：`ux`
-- **职责**：交互流程、界面规格与视觉口径；**只出规格，不写实现**。
-- **必读**：`AGENTS.md`、本文件
-- **产出物**：交互规格、界面规格
-- **验收命令**：全量检查器绿
-- **署名落点**：plan 变更记录、验收表小节
-- **禁止事项**：不得写业务实现代码；不得改设计口径以外的文件
+- **ID prefix**: `ux`
+- **Duty**: Interaction flows, UI specs and visual conventions; **specs only, no implementation**.
+- **Required reading**: `AGENTS.md`, this file
+- **Artifacts**: interaction specs, UI specs
+- **Acceptance command**: full checker green
+- **Signature sites**: plan change log, acceptance-record blocks
+- **Prohibitions**: may not write business implementation code; may not edit files outside the design
+  conventions
 
-## 开发者
+## Developer
 
-- **ID 缩写**：`dev`
-- **职责**：按任务书实现；跑任务书声明的验收命令；收尾自检到绿。
-- **必读**：`AGENTS.md`、本文件、自己的任务书、任务书声明的必读文件
-- **产出物**：代码 / 文档改动、绿灯输出摘要
-- **验收命令**：任务书 `验收命令` 字段声明的命令
-- **署名落点**：清单声明的全部署名落点（最少 3 处）
-- **禁止事项**：不得自验收；不得改任务书头信息的 ID / 角色 / 前置依赖 / 验收者ID；不得自行扩范围
+- **ID prefix**: `dev`
+- **Duty**: Implement per the task book; run a minimal local smoke check on the touched path; **do not
+  run the acceptance form** (the verifier runs it once).
+- **Required reading**: `AGENTS.md`, this file, your own task book, the task book's required reading
+- **Artifacts**: code / doc changes, smoke-check summary
+- **Acceptance command**: the command declared in the task book's `Acceptance Commands` — executed by
+  the verifier, not rerun by the developer
+- **Signature sites**: every site declared in the manifest (at least 3)
+- **Prohibitions**: no self-verification; do not run the acceptance form (centralized verification);
+  only after a `fail` do a targeted second check; do not change the task-book header IDs / role /
+  prerequisites / verifier ID; do not widen scope on your own
 
-## 实习生
+## Intern
 
-- **ID 缩写**：`intern`
-- **职责**：在导师（执行者）指导下完成被拆小的子任务、整理与验证性小步。
-- **必读**：`AGENTS.md`、本文件、自己的任务书（任务书必须写明导师ID）
-- **产出物**：分配到的子任务改动、学习记录
-- **验收命令**：任务书声明的命令
-- **署名落点**：自己任务的署名落点（不单独构成任务完成判据，须导师复审）
-- **禁止事项**：任务书缺导师ID时不得开工；不得自验收、不得派发、不得承接需独立闭环的任务；
-  不得改检查器与受约束文件清单
+- **ID prefix**: `intern`
+- **Duty**: Complete small sub-tasks and verification-sized steps under a mentor (executor).
+- **Required reading**: `AGENTS.md`, this file, your own task book (it must name the mentor ID)
+- **Artifacts**: assigned sub-task changes, learning notes
+- **Acceptance command**: the command declared in the task book
+- **Signature sites**: your task's signature sites (not a standalone completion criterion; mentor review
+  required)
+- **Prohibitions**: do not start when the task book lacks a mentor ID; no self-verification, no
+  dispatching, no tasks needing an independent close-out; no editing the checker or the manifest
 
-## 合同工
+## Contractor
 
-- **ID 缩写**：`contract`
-- **职责**：按合同范围交付边界明确的产物；不参与协议与名册管理。
-- **必读**：`AGENTS.md`、本文件、自己的任务书
-- **产出物**：合同范围内改动、交付说明
-- **验收命令**：任务书声明的命令
-- **署名落点**：自己任务的署名落点
-- **禁止事项**：不得派发、不得验收、不得自验收；不得越出合同范围改动；
-  不得改检查器、受约束文件清单与机制正文；范围外需求只能上报派发者
+- **ID prefix**: `contract`
+- **Duty**: Deliver clearly bounded artifacts within the contract; not involved in protocol or roster
+  management.
+- **Required reading**: `AGENTS.md`, this file, your own task book
+- **Artifacts**: contract-scope changes, delivery notes
+- **Acceptance command**: the command declared in the task book
+- **Signature sites**: your task's signature sites
+- **Prohibitions**: no dispatching, no acceptance, no self-verification; no changes outside the contract;
+  no editing the checker, the manifest or the mechanism text; out-of-scope needs go to the dispatcher
 
-## 验证者
+## Verifier
 
-- **ID 缩写**：`verify`
-- **职责**：独立跑验收命令、记录遗留项；可作为 `验收者ID`。
-- **必读**：`AGENTS.md`、本文件、被验收任务的 task 书、验收表
-- **产出物**：验收表条目（含证据路径与摘要）、遗留项
-- **验收命令**：被验收任务声明的验收命令
-- **署名落点**：验收表小节、plan 变更记录
-- **禁止事项**：不得验收自己执行的任务；不得替执行者署名
+- **ID prefix**: `verify`
+- **Duty**: Sole runner of the acceptance form — run it **once** per submission, record leftovers; may
+  serve as `Verifier-ID`.
+- **Required reading**: `AGENTS.md`, this file, the task book under review, the acceptance record
+- **Artifacts**: acceptance-record entries (evidence paths and summaries), leftovers
+- **Acceptance command**: the command declared by the task under review
+- **Signature sites**: acceptance-record blocks, plan change log
+- **Prohibitions**: may not verify a task you executed; may not sign for the executor; may not count the
+  executor's development-time checks as passed acceptance cases, nor skip a case because the executor
+  says it already ran it
 
-## 评审者
+## Reviewer
 
-- **ID 缩写**：`review`
-- **职责**：审代码或文档质量，出评审意见；可作为 `验收者ID`。
-- **必读**：`AGENTS.md`、本文件、被评审任务的 task 书
-- **产出物**：评审意见（逐条可核对）
-- **验收命令**：全量检查器绿
-- **署名落点**：验收表小节、plan 变更记录
-- **禁止事项**：不得写「看着还行」这类无据结论；不得改被评审的实现
+- **ID prefix**: `review`
+- **Duty**: Review code or document quality and give review comments; may serve as `Verifier-ID`.
+- **Required reading**: `AGENTS.md`, this file, the task book under review
+- **Artifacts**: review comments (item-by-item checkable)
+- **Acceptance command**: full checker green
+- **Signature sites**: acceptance-record blocks, plan change log
+- **Prohibitions**: no evidence-free verdicts like "looks fine"; may not edit the implementation under
+  review
 
-## 运维部署
+## Ops / Deployment
 
-- **ID 缩写**：`ops`
-- **职责**：环境与配置、发布与回滚、上线后观测。
-- **必读**：`AGENTS.md`、本文件、任务书（含发布环境 / 发布窗口 / 回滚方式）
-- **产出物**：发布记录、回滚预案、上线检查结论
-- **验收命令**：任务书声明的发布后检查命令
-- **署名落点**：验收表小节（发布记录）、plan 变更记录
-- **禁止事项**：**只允许发布「已完成」（带验收署名）的产物**；上线异常时**优先回滚并回报派发者**，
-  不得就地改业务代码；任务书缺发布三字段时不得发布
+- **ID prefix**: `ops`
+- **Duty**: Environments and configuration, release and rollback, post-release observation.
+- **Required reading**: `AGENTS.md`, this file, the task book (including release env / release window /
+  rollback)
+- **Artifacts**: release records, rollback plan, go-live check conclusions
+- **Acceptance command**: the post-release check command declared in the task book
+- **Signature sites**: acceptance-record blocks (release record), plan change log
+- **Prohibitions**: **only release artifacts marked `Done` (with verifier signature)**; on a bad release
+  **roll back first and report to the dispatcher**, do not patch business code in place; do not release
+  when the task book lacks the three release fields
 
-## 打杂
+## Chore
 
-- **ID 缩写**：`chore`
-- **职责**：跑杂项任务（脚本 / 采集 / 截图 / 汇总），产出日志与汇总供其他角色使用。
-- **必读**：`AGENTS.md`、本文件、自己的任务书
-- **产出物**：日志、截图、汇总报告（**证据与素材**）
-- **验收命令**：任务书声明的命令
-- **署名落点**：自己任务的署名落点
-- **禁止事项**：**只跑不改** —— 不得修改业务代码与口径文档；发现问题**回报派发者**，不得自行修；
-  只能署自己任务的名，其产出**不构成他人任务的完成判据**
+- **ID prefix**: `chore`
+- **Duty**: Run miscellaneous tasks (scripts / collection / screenshots / summaries) and produce logs and
+  summaries for other roles.
+- **Required reading**: `AGENTS.md`, this file, your own task book
+- **Artifacts**: logs, screenshots, summary reports (**evidence and raw material**)
+- **Acceptance command**: the command declared in the task book
+- **Signature sites**: your task's signature sites
+- **Prohibitions**: **run, don't change** — no edits to business code or convention docs; report problems
+  to the dispatcher, do not fix them yourself; sign only your own task, and your output **is not a
+  completion criterion for anyone else's task**
 
-## 文档（按需）
+## Docs (as needed)
 
-- **ID 缩写**：`doc`
-- **职责**：同步说明性文档。
-- **必读**：`AGENTS.md`、本文件、任务书
-- **产出物**：文档更新
-- **验收命令**：任务书声明的命令
-- **署名落点**：plan 变更记录
-- **禁止事项**：不得改机制正文副本（只在协议单元改）
+- **ID prefix**: `doc`
+- **Duty**: Keep explanatory documentation in sync.
+- **Required reading**: `AGENTS.md`, this file, the task book
+- **Artifacts**: documentation updates
+- **Acceptance command**: the command declared in the task book
+- **Signature sites**: plan change log
+- **Prohibitions**: may not edit the mechanism-text copy (edit only in the protocol unit)
 
-## 用户代表 / 客服（按需）
+## User Rep / Customer Support (as needed)
 
-- **ID 缩写**：`user` / `cs`
-- **职责**：从使用方视角提原始诉求与使用方验收。
-- **必读**：`AGENTS.md`、本文件
-- **产出物**：原始诉求、验收结论
-- **验收命令**：全量检查器绿
-- **署名落点**：验收表小节
-- **禁止事项**：不得定义实现方案；不得替内部角色署名
+- **ID prefix**: `user` / `cs`
+- **Duty**: Raise raw needs from the user's perspective and perform user-side acceptance.
+- **Required reading**: `AGENTS.md`, this file
+- **Artifacts**: raw requirements, acceptance conclusions
+- **Acceptance command**: full checker green
+- **Signature sites**: acceptance-record blocks
+- **Prohibitions**: may not define the implementation; may not sign for internal roles
