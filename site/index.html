@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iam — 让几个 AI Agent 像小团队一样干活</title>
+<meta name="description" content="iam 是一套轻量的多智能体协作协议：不用 MCP、不用服务器、不用数据库，只要仓库里的几个 Markdown 和 Python 3 标准库，就能让贵的 Agent 指挥、便宜的 Agent 干活、独立的 Agent 验收。">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark">iam</span><span class="brand-sub">multi-agent protocol</span></a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#why">为什么</a>
+      <a href="#roles">角色</a>
+      <a href="#install">安装</a>
+      <a href="#deploy">部署</a>
+      <a href="#usage">怎么用</a>
+      <a href="#workflow">工作流</a>
+      <a href="#clients">客户端</a>
+    </nav>
+    <a class="lang-switch" href="en/index.html" hreflang="en">EN</a>
+    <a class="nav-gh" href="https://github.com/wellcomez/baipiao-skill" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">Agent Skills · 协议 0.2 · Apache-2.0</div>
+        <h1>让几个 AI Agent<br><span class="accent">像小团队一样干活</span></h1>
+        <p class="lede">一个 Agent 负责指挥，其他 Agent 负责干活，再有一个 Agent 负责验收。</p>
+        <p class="hero-note">不用 MCP、不用服务器、不用数据库，也不用装任何依赖。在你的仓库里放几个 Markdown 文件，再加 Python 3 自带的标准库，就能跑起来。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#install">开始安装 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="https://github.com/wellcomez/baipiao-skill" target="_blank" rel="noopener">看源码 ↗</a>
+        </div>
+        <div class="hero-chips">
+          <span>无依赖</span><span>无服务端</span><span>记录进 Git</span><span>换窗口接得上</span>
+        </div>
+      </div>
+      <div class="hero-terminal" aria-label="使用示例">
+        <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">在项目里，直接说话</span></div>
+        <pre class="term-body"><span class="c-dim"># 窗口一 · 调度者</span>
+<span class="c-user">你</span>  /iam-gm
+<span class="c-user">你</span>  我们要给登录页加双因素认证，
+     验收命令是 npm run test:auth
+<span class="c-ai">调度者</span> 任务书写好了：T-20261211-01
+
+<span class="c-user">你</span>  /iam-kickoff dev-01
+<span class="c-dim"># 窗口二 · 执行者</span>
+<span class="c-user">你</span>  /iam-worker init dev-01
+<span class="c-ai">执行者</span> 照任务书干完了，等验收
+
+<span class="c-dim"># 窗口三 · 验收者</span>
+<span class="c-user">你</span>  /iam-review T-20261211-01
+<span class="c-ok">验收者</span> 通过，签字完成 ✓</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why" class="section">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">01</span><h2>为什么用它：让贵的 Agent 只动嘴</h2></div>
+      <p class="sec-lede">贵的、聪明的 Agent 拿来当指挥，把你的需求拆成一张张任务书；活儿派给便宜的、甚至还有免费额度的 Agent 去做。这个项目本来就是冲着<strong>白嫖</strong>来的。</p>
+      <p>敢这么干，是因为活儿干得对不对，不听干活的人自己说：</p>
+      <div class="rule-grid">
+        <div class="rule-card"><span class="rule-no">01</span><h3>任务书说了算</h3><p>执行者不能自己加需求，也不能改任务本身。</p></div>
+        <div class="rule-card"><span class="rule-no">02</span><h3>进展由工具签字</h3><p>每一步都由工具存档，不能手改。</p></div>
+        <div class="rule-card"><span class="rule-no">03</span><h3>验收只有一个</h3><p>只做一遍；执行者不能自己验收自己。</p></div>
+        <div class="rule-card"><span class="rule-no">04</span><h3>自检不过不算完</h3><p>红的不许报完成，提示不阻塞。</p></div>
+      </div>
+      <p class="callout">所以「谁干活」和「干得对不对」是两回事：便宜的 Agent 干活，规矩替你把关。</p>
+      <div class="benefit-row">
+        <div><strong>大家看同一份记录</strong><span>任务书、验收结果都在仓库的 <code>docs/collab/</code>，换个窗口、换台机器都接得上。</span></div>
+        <div><strong>没人既当运动员又当裁判</strong><span>指挥的不干活，验收的不是干活的。</span></div>
+        <div><strong>只拿自己那部分</strong><span>每个 Agent 开工时只拿到任务、红线、必读、验收命令，不用读完整个规则。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section id="roles" class="section section-alt">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">02</span><h2>有哪些角色</h2></div>
+      <p class="sec-lede">最少三个角色就能转起来。每个窗口用自己的编号，别撞号。</p>
+      <div class="role-trio">
+        <div class="role-card"><div class="role-id">GM-01</div><div class="role-name">调度者</div><p>写任务书、派活、指定谁干活谁验收</p><span class="role-tag">指挥</span></div>
+        <div class="role-card"><div class="role-id">dev-01</div><div class="role-name">执行者</div><p>照任务书把活干完</p><span class="role-tag">干活</span></div>
+        <div class="role-card"><div class="role-id">verify-01</div><div class="role-name">验收者</div><p>跑一遍验收命令，签字通过或不通过</p><span class="role-tag">把关</span></div>
+      </div>
+      <p class="sub-note">另外还有这些角色，需要时再认领（详细说明见仓库里的 <code>ROLES.md</code>）：</p>
+      <div class="prefix-list">
+        <span><code>PD</code> 产品</span><span><code>arch</code> 架构</span><span><code>ux</code> 交互 / 视觉</span>
+        <span><code>intern</code> 实习生</span><span><code>contract</code> 外包</span><span><code>review</code> 评审</span>
+        <span><code>ops</code> 运维</span><span><code>chore</code> 杂务</span><span><code>doc</code> 文档</span>
+        <span><code>user</code> / <code>cs</code> 用户代表 / 客服</span>
+      </div>
+      <div class="need-box"><strong>需要什么</strong><span>一个支持 Agent Skills 的 AI 编程 Agent · 一个 git 仓库 · Python 3（安装时用一次，之后不用再管）</span></div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section id="install" class="section">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">03</span><h2>怎么装</h2></div>
+      <p class="sec-lede">三种方式，按你的习惯挑一个。想最省事、覆盖最多客户端，用方式 A。</p>
+
+      <article class="method method-featured">
+        <div class="method-head"><span class="badge badge-rec">推荐</span><h3>方式 A · 纯提示词（任何 Agent 都能用）</h3></div>
+        <p>完全不用安装，也不挑你用哪个 Agent、哪个 IDE。把 <a href="https://github.com/wellcomez/baipiao-skill/blob/master/PROMPT.md" target="_blank" rel="noopener">PROMPT.md</a> 整段复制，贴给项目里打开的任意 Agent 即可——它会自己探测 git/gh、必要时克隆协议、部署进项目、给每个 Agent 接好入口，没有占位符要填，做完还会自查报告。</p>
+        <ul class="ticks">
+          <li>先问你要支持哪些 Agent，并提供「全部支持」；你当前正在用的那个 Agent 一定会被勾上。</li>
+          <li>只给选中的 Agent 建目录、写入口、建链接，不会凭空造一堆目录把项目弄脏。</li>
+          <li>想要最广泛的 Agent 支持，或不想在本机全局装东西时，用这个。</li>
+        </ul>
+      </article>
+
+      <div class="method-grid">
+        <article class="method">
+          <div class="method-head"><span class="badge">最快</span><h3>方式 B · GitHub CLI</h3></div>
+          <div class="code-block"><button class="copy-btn" type="button" aria-label="复制命令">复制</button><pre><code>gh skill install wellcomez/baipiao-skill iam --agent claude-code --scope user</code></pre></div>
+          <p><code>--agent</code> 填你用的客户端（<code>claude-code</code>、<code>cursor</code>、<code>codex</code>、<code>gemini-cli</code>、<code>opencode</code>、<code>qoder</code>、<code>trae</code>、<code>universal</code> …）；<code>--scope user</code> 表示所有项目都能用（不加就只装进当前仓库）。装完重启一次 Agent。</p>
+          <p class="muted">这个方式只装技能入口，账本工具和 <code>/iam-*</code> 命令不包含在内。要完整的一套，用方式 C。</p>
+        </article>
+        <article class="method">
+          <div class="method-head"><span class="badge">完整</span><h3>方式 C · 跑安装器</h3></div>
+          <div class="code-block"><button class="copy-btn" type="button" aria-label="复制命令">复制</button><pre><code>git clone https://github.com/wellcomez/baipiao-skill.git
+cd baipiao-skill
+python3 tools/install.py</code></pre></div>
+          <p>它会在本机放一份，再给你机器上每个客户端都接上入口。更新加 <code>--update</code>，卸载加 <code>--uninstall</code>（只删它自己装的）。装完重启一次 Agent。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPLOY -->
+  <section id="deploy" class="section section-alt">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">04</span><h2>在项目里启用：项目级部署</h2></div>
+      <p>上面的安装器是<strong>用户级</strong>安装：本机放一份 <code>~/.iam/protocol</code>，链到写死的 6 个客户端目录，而且明确「不碰项目目录」。所以它不认识的 Agent（WorkBuddy、Trae、CodeBuddy 或任何新客户端）就用不上。</p>
+      <p>正解是<strong>项目级部署</strong>：把协议自包含地放进目标项目，并在<strong>项目根 <code>AGENTS.md</code></strong> 加一段受管指针——这是几乎所有编程 Agent 都会读的唯一公约数。从这里出发，任何 Agent 都能用；各 Agent 原生的 skills / commands 只是额外增强。</p>
+
+      <div class="table-wrap"><table>
+        <thead><tr><th>路径</th><th>你怎么操作</th><th>前提</th><th>入口</th></tr></thead>
+        <tbody>
+          <tr><td><strong>① 纯提示词</strong></td><td>复制一段提示词给目标项目里的任意 Agent，它全程自己干</td><td>Agent 能读写文件（会跑命令更好）</td><td><code>PROMPT.md</code></td></tr>
+          <tr><td><strong>② Skill</strong></td><td>对已识别 iam skill 的 Agent 说「在这个项目里启用 iam」</td><td>已加载 iam skill</td><td><code>/iam-init-project</code></td></tr>
+        </tbody>
+      </table></div>
+      <div class="two-col">
+        <div><strong>路径一最通用</strong><p>复制 <code>PROMPT.md</code> 整段、不用填占位符。Agent 自己探测 git/gh、必要时 clone 仓库、部署协议单元、给各 skills 目录建指向唯一副本的符号链接、按语义把入口写进各家指令文件，最后自查报告。</p></div>
+        <div><strong>路径二最省事</strong><p>装了技能后说「在这个项目里启用 iam」，Agent 进入 Project Init。<code>SKILL.md</code> 的 step 0 默认禁止建账本，Project Init 是唯一例外。</p></div>
+      </div>
+      <div class="callout callout-soft"><strong><code>tools/deploy.py</code> 是可选辅助工具，不是部署的必经之路。</strong>它不可替代的用途是：精确卸载（靠 manifest 记账，只删自己建的）、状态查询、确定性脚本 / CI（<code>--dry-run</code>、<code>--json</code>、<code>--force</code>、<code>--status</code>、<code>--uninstall</code>）。它也能一条命令完成整个部署（在项目根跑 <code>python3 &lt;仓库&gt;/tools/deploy.py</code>）。</div>
+      <p class="muted">两条主路径都会留下 <code>docs/agent-collab/</code>（自包含单元）、<code>tools/collab-files.txt</code> + <code>docs/collab/</code>（账本），以及项目根 <code>AGENTS.md</code> 里的入口。各 Agent 的 skills 入口都是<strong>指向唯一副本的符号链接</strong>，不复制多份。</p>
+    </div>
+  </section>
+
+  <!-- USAGE -->
+  <section id="usage" class="section">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">05</span><h2>怎么用：说人话就行</h2></div>
+      <p class="sec-lede">装好之后就不用碰命令行了：打开项目，直接跟 Agent 说话。第一次用，跟它说「在这个项目里启用 iam 协作」，或者直接敲 <code>/iam-gm</code>；它会先问你要不要授权第一个调度者，然后在你仓库里建好 <code>docs/collab/</code>。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>你说 / 你敲</th><th>Agent 会做什么</th><th>命令</th></tr></thead>
+        <tbody>
+          <tr><td>「我们要做 X」</td><td>调度者写任务书，告诉你任务号</td><td><code>/iam-gm &lt;需求&gt;</code></td></tr>
+          <tr><td>「派给 dev-01」</td><td>记下谁干活、谁验收</td><td><code>/iam-kickoff &lt;执行者ID&gt;</code></td></tr>
+          <tr><td>「你是 dev-01」</td><td>执行者去看自己的任务书，开工或等着</td><td><code>/iam-worker init &lt;执行者ID&gt;</code></td></tr>
+          <tr><td>「验收一下」</td><td>验收者跑验收命令，签字通过或不通过</td><td><code>/iam-review [任务号]</code></td></tr>
+          <tr><td>「现在什么情况」</td><td>只读看一眼进度和卡住的地方</td><td><code>/iam-status</code></td></tr>
+          <tr><td>「清理死任务」</td><td>取消、归档、交接派活权</td><td><code>/iam-config</code></td></tr>
+          <tr><td>「这份计划表没做完的，交给别人做」</td><td>调度者拆成任务、指派，自己不动手</td><td><code>/iam-gm</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted">两种输入方式效果一样：<strong>说人话</strong>时 Agent 听到「我们要做 X」「派给某某」「验收一下」会自己进入对应角色；<strong>敲命令</strong>用于明确指定角色或任务号，命令后面的话会原样交给 Agent。</p>
+    </div>
+  </section>
+
+  <!-- WORKFLOW -->
+  <section id="workflow" class="section section-alt">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">06</span><h2>工作流：三个窗口同时开着</h2></div>
+      <p class="sec-lede">这几个窗口可以同时开着——它们读的是仓库里同一份记录，所以不怕各干各的。你只需要敲 / 说下面那些话，剩下的它们自己走。</p>
+
+      <div class="window-grid">
+        <div class="window-card"><div class="win-head"><span class="win-no">窗口 1</span><h3>调度者 PM</h3></div><ol>
+          <li>先把这个窗口定成调度者：敲 <code>/iam-gm</code></li>
+          <li>直接说需求，例如「我们要给登录页加双因素认证。验收命令是 <code>npm run test:auth</code>。做完之后在登录页能扫码登录；注册流程不要动。」它会跟你来回确认，写出任务书、告诉你任务号，然后停下来等你。</li>
+          <li>觉得没问题就派活：敲 <code>/iam-kickoff dev-01</code>。它会记下谁干活、谁验收（默认 <code>verify-01</code>）。</li>
+        </ol><p class="muted">派完之后，PM 窗口还负责看进度（<code>/iam-status</code>）和清理死任务（<code>/iam-config</code>）。</p></div>
+        <div class="window-card"><div class="win-head"><span class="win-no">窗口 2</span><h3>执行者</h3></div><ol>
+          <li>敲 <code>/iam-worker init dev-01</code> 认领身份。名下有任务，它就直接开工。</li>
+          <li>它说「暂无任务」的时候，说明活还没派过来。直接问它「看看有没有新任务」，它会再查一次；默认也会在后台等着。</li>
+        </ol></div>
+        <div class="window-card"><div class="win-head"><span class="win-no">窗口 3</span><h3>验收者</h3></div><ol>
+          <li>敲 <code>/iam-review T-012</code>，或者直接说「验收一下」。</li>
+          <li>它跑一遍验收命令：通过就签字完成，不通过就退回执行者改，改完再交。</li>
+        </ol></div>
+      </div>
+
+      <div class="flow-title">一个任务怎么走完</div>
+      <ol class="flow-steps">
+        <li><span class="step-n">1</span><div><strong>你 → 调度者</strong><span><code>/iam-gm</code>，把窗口定为调度者</span></div></li>
+        <li><span class="step-n">2</span><div><strong>你 → 调度者</strong><span>说需求，调度者写任务书、返回任务号 <code>T-012</code></span></div></li>
+        <li><span class="step-n">3</span><div><strong>你 → 调度者 → 执行者</strong><span><code>/iam-kickoff dev-01</code>，活派下去</span></div></li>
+        <li><span class="step-n">4</span><div><strong>你 → 执行者</strong><span>另一个窗口 <code>/iam-worker init dev-01</code>，照任务书干完、等验收</span></div></li>
+        <li><span class="step-n">5</span><div><strong>你 → 验收者</strong><span>第三个窗口 <code>/iam-review T-012</code>，跑验收命令</span></div></li>
+        <li><span class="step-n">6</span><div><strong>验收者 → 全员</strong><span>通过则签字完成；不通过退回执行者改</span></div></li>
+      </ol>
+      <div class="state-line"><span class="state-label">状态机</span><span class="pill">待派发</span><i>→</i><span class="pill">已派发</span><i>→</i><span class="pill">进行中</span><i>→</i><span class="pill">待验收</span><i>→</i><span class="pill pill-done">已完成</span></div>
+      <p class="callout">任务书里写清四件事：<strong>要做什么、做到哪算完、什么不能碰、怎么验收</strong>。每个角色都可以放在不同的窗口、用不同的 Agent——贵的指挥，便宜的干活。它们读写的是仓库里同一份记录。</p>
+    </div>
+  </section>
+
+  <!-- CLIENTS + INVITE LINKS -->
+  <section id="clients" class="section">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">07</span><h2>支持哪些客户端</h2></div>
+      <p class="sec-lede">装一次，所有客户端都指向同一份，不用每个项目各拷一份。没有斜杠命令的客户端，说人话也能用，步骤一样。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>客户端</th><th>技能入口</th><th>斜杠命令</th></tr></thead>
+        <tbody>
+          <tr><td>共享 <code>.agents</code> 根（Qoder、Codex 兼容宿主、GitHub Copilot、Cursor …）</td><td><code>~/.agents/skills/iam</code></td><td>–</td></tr>
+          <tr><td>Claude Code</td><td><code>~/.claude/skills/iam</code></td><td><code>~/.claude/commands/iam-*.md</code></td></tr>
+          <tr><td>Zcode</td><td><code>~/.zcode/skills/iam</code></td><td>–</td></tr>
+          <tr><td>Gemini CLI</td><td><code>~/.gemini/skills/iam</code></td><td><code>~/.gemini/commands/iam-*.toml</code></td></tr>
+          <tr><td>OpenCode</td><td><code>~/.config/opencode/skills/iam</code></td><td><code>~/.config/opencode/commands/iam-*.md</code></td></tr>
+          <tr><td>Codex CLI</td><td><code>~/.codex/AGENTS.md</code> 里的指针</td><td>–</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="invite-block">
+        <div class="invite-head"><h3>从这些客户端开始</h3><p>都支持 AI 编程 / Agent 能力，正好配 iam 的「贵的指挥、便宜的干活」。下面是邀请 / 活动链接，点开即可参与。</p></div>
+        <div class="invite-grid">
+          <a class="invite-card" href="https://www.workbuddy.cn/events/invite?inviteCode=xb7zjj4yd" target="_blank" rel="noopener">
+            <span class="invite-logo logo-wb">W</span>
+            <div class="invite-body"><div class="invite-name">WorkBuddy <span class="invite-arrow">↗</span></div><div class="invite-type">邀请活动 · inviteCode=xb7zjj4yd</div><p>强大的 AI 编程助手，可加载 Skill 并参与多智能体协作。</p></div>
+            <span class="invite-cta">前往活动 →</span>
+          </a>
+          <a class="invite-card" href="https://qoder.cn/activities?referral_code=Vmg5U7yW6Y2rNTG5ZMfsqwXizV5oodyr" target="_blank" rel="noopener">
+            <span class="invite-logo logo-qd">Q</span>
+            <div class="invite-body"><div class="invite-name">Qoder <span class="invite-arrow">↗</span></div><div class="invite-type">推荐活动 · referral_code</div><p>面向工程的 AI 编程客户端，兼容共享 <code>.agents</code> 技能根。</p></div>
+            <span class="invite-cta">前往活动 →</span>
+          </a>
+          <a class="invite-card" href="https://www.trae.cn/events/code-fission/3XU5FP3F6F2B?utm_source=copy_link&amp;utm_medium=code_fission" target="_blank" rel="noopener">
+            <span class="invite-logo logo-tr">T</span>
+            <div class="invite-body"><div class="invite-name">Trae <span class="invite-arrow">↗</span></div><div class="invite-type">Code Fission 活动</div><p>AI IDE，支持 Agent 能力；用户级安装器也覆盖 trae 客户端。</p></div>
+            <span class="invite-cta">前往活动 →</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPO -->
+  <section id="repo" class="section section-alt">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">08</span><h2>仓库里有什么</h2></div>
+      <div class="repo-grid">
+        <div class="code-block code-static"><pre><code>iam/SKILL.md        Agent 读到的入口
+AGENTS.md           规则正文，只有这一份
+ROLES.md            角色卡：能做什么、不能做什么
+templates/          任务书等模板
+tools/              账本工具和安装器
+commands/           七个 /iam-* 命令（含 /iam-init-project）
+docs/               需求和设计文档</code></pre></div>
+        <div class="deep"><h3>想深入看</h3><ul>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a> —— 完整规则</li>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/ROLES.md" target="_blank" rel="noopener">ROLES.md</a> —— 角色卡</li>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/DEPLOY-README.md" target="_blank" rel="noopener">DEPLOY-README.md</a> —— 在任意项目启用 iam（两条路径 + 可选工具）</li>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/PROMPT.md" target="_blank" rel="noopener">PROMPT.md</a> —— 纯提示词模式可直接复制的提示词</li>
+          <li><code>docs/需求.md</code> · <code>docs/冷启动流程设计.md</code></li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div><span class="brand-mark">iam</span> <span class="muted">让贵的 Agent 只动嘴，规矩替你把关。</span></div>
+    <div class="footer-links"><a href="https://github.com/wellcomez/baipiao-skill" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/wellcomez/baipiao-skill/blob/master/LICENSE" target="_blank" rel="noopener">Apache-2.0</a><a href="#top">回到顶部 ↑</a></div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iam — make a few AI agents work like a small team</title>
+<meta name="description" content="iam is a lightweight multi-agent collaboration protocol: no MCP, no server, no database, nothing to install. A few Markdown files plus Python 3's standard library let an expensive agent direct, cheap agents build, and an independent agent verify.">
+<link rel="alternate" hreflang="zh-CN" href="../index.html">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark">iam</span><span class="brand-sub">multi-agent protocol</span></a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="#why">Why</a>
+      <a href="#roles">Roles</a>
+      <a href="#install">Install</a>
+      <a href="#deploy">Deploy</a>
+      <a href="#usage">Usage</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#clients">Clients</a>
+    </nav>
+    <a class="lang-switch" href="../index.html" hreflang="zh-CN">中文</a>
+    <a class="nav-gh" href="https://github.com/wellcomez/baipiao-skill" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">Agent Skills · protocol 0.2 · Apache-2.0</div>
+        <h1>Make a few AI agents<br><span class="accent">work like a small team</span></h1>
+        <p class="lede">One agent directs, others do the work, and one more checks the result.</p>
+        <p class="hero-note">No MCP, no server, no database, nothing to install. A few Markdown files in your repository plus Python 3's standard library are enough to run it.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#install">Get started <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="https://github.com/wellcomez/baipiao-skill" target="_blank" rel="noopener">View source ↗</a>
+        </div>
+        <div class="hero-chips">
+          <span>No deps</span><span>No server</span><span>Records in Git</span><span>Pick up anywhere</span>
+        </div>
+      </div>
+      <div class="hero-terminal" aria-label="Example session">
+        <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">In your project, just talk</span></div>
+        <pre class="term-body"><span class="c-dim"># window 1 · dispatcher</span>
+<span class="c-user">you</span>  /iam-gm
+<span class="c-user">you</span>  we need two-factor auth on the login page,
+     acceptance command is npm run test:auth
+<span class="c-ai">dispatcher</span> task sheet ready: T-20261211-01
+
+<span class="c-user">you</span>  /iam-kickoff dev-01
+<span class="c-dim"># window 2 · executor</span>
+<span class="c-user">you</span>  /iam-worker init dev-01
+<span class="c-ai">executor</span> built it, ready for review
+
+<span class="c-dim"># window 3 · verifier</span>
+<span class="c-user">you</span>  /iam-review T-20261211-01
+<span class="c-ok">verifier</span> pass, signed Done ✓</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why" class="section">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">01</span><h2>Why use it: keep the expensive agent talking, not typing</h2></div>
+      <p class="sec-lede">Let the smart, expensive agent be the dispatcher and turn what you want into task sheets. Hand the actual work to the cheap agents — or the ones that still have free quota. That is the whole point of this project: <strong>get the work done on free capacity</strong>.</p>
+      <p>This is safe because whether the work is right never depends on the worker's own say-so:</p>
+      <div class="rule-grid">
+        <div class="rule-card"><span class="rule-no">01</span><h3>The task sheet rules</h3><p>A worker cannot add requirements or rewrite the task.</p></div>
+        <div class="rule-card"><span class="rule-no">02</span><h3>Signed, never hand-edited</h3><p>Every step forward is signed and saved by the tool.</p></div>
+        <div class="rule-card"><span class="rule-no">03</span><h3>One verifier, once</h3><p>Verification happens once; workers cannot verify themselves.</p></div>
+        <div class="rule-card"><span class="rule-no">04</span><h3>Red is not done</h3><p>If the checker is red, it is not done; hints do not block.</p></div>
+      </div>
+      <p class="callout">So "who does the work" and "is the work right" are separate questions: cheap agents build, the rules hold the line.</p>
+      <div class="benefit-row">
+        <div><strong>Everyone reads the same records</strong><span>Task sheets and verdicts live in <code>docs/collab/</code>, so another window or another machine picks up where you left off.</span></div>
+        <div><strong>Nobody referees their own game</strong><span>The dispatcher does not build, and the verifier is not the builder.</span></div>
+        <div><strong>Only your own slice</strong><span>Each agent gets just its task, red lines, required reading and acceptance command — not the whole rulebook.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section id="roles" class="section section-alt">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">02</span><h2>The roles</h2></div>
+      <p class="sec-lede">Three roles are enough to run. Give each window its own number and don't reuse them.</p>
+      <div class="role-trio">
+        <div class="role-card"><div class="role-id">GM-01</div><div class="role-name">Dispatcher</div><p>Writes the task sheet, hands it out, names who builds and who verifies</p><span class="role-tag">directs</span></div>
+        <div class="role-card"><div class="role-id">dev-01</div><div class="role-name">Executor</div><p>Builds what the task sheet says</p><span class="role-tag">builds</span></div>
+        <div class="role-card"><div class="role-id">verify-01</div><div class="role-name">Verifier</div><p>Runs the acceptance command once and signs pass or fail</p><span class="role-tag">checks</span></div>
+      </div>
+      <p class="sub-note">These roles can be added when you need them (details in <code>ROLES.md</code>):</p>
+      <div class="prefix-list">
+        <span><code>PD</code> Product</span><span><code>arch</code> Architect</span><span><code>ux</code> UX / Visual</span>
+        <span><code>intern</code> Intern</span><span><code>contract</code> Contractor</span><span><code>review</code> Reviewer</span>
+        <span><code>ops</code> Ops</span><span><code>chore</code> Chore</span><span><code>doc</code> Docs</span>
+        <span><code>user</code> / <code>cs</code> User rep / Support</span>
+      </div>
+      <div class="need-box"><strong>What you need</strong><span>An AI coding agent that supports Agent Skills · a git repository · Python 3 (used once by the installer, never again)</span></div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section id="install" class="section">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">03</span><h2>Install</h2></div>
+      <p class="sec-lede">Three ways — pick what suits you. For the widest coverage with the least ceremony, use Option A.</p>
+
+      <article class="method method-featured">
+        <div class="method-head"><span class="badge badge-rec">Recommended</span><h3>Option A · Plain prompt (works with any agent)</h3></div>
+        <p>No install at all, and no assumption about which agent or IDE you use. Copy the whole <a href="https://github.com/wellcomez/baipiao-skill/blob/master/PROMPT.md" target="_blank" rel="noopener">PROMPT.md</a> and paste it into any agent opened in your project — it finds or clones the protocol, deploys it into the project, and wires up every agent. Nothing to fill in, and it reports back.</p>
+        <ul class="ticks">
+          <li>Asks which agents you want, with an "all agents" option; the one you are using right now is always selected.</li>
+          <li>Only sets up the agents you pick — no pile of unused directories to clutter the project.</li>
+          <li>Use it for the widest agent support, or if you would rather not install anything globally.</li>
+        </ul>
+      </article>
+
+      <div class="method-grid">
+        <article class="method">
+          <div class="method-head"><span class="badge">Quickest</span><h3>Option B · GitHub CLI</h3></div>
+          <div class="code-block"><button class="copy-btn" type="button" aria-label="Copy command">Copy</button><pre><code>gh skill install wellcomez/baipiao-skill iam --agent claude-code --scope user</code></pre></div>
+          <p><code>--agent</code> is your client (<code>claude-code</code>, <code>cursor</code>, <code>codex</code>, <code>gemini-cli</code>, <code>opencode</code>, <code>qoder</code>, <code>trae</code>, <code>universal</code>, …); <code>--scope user</code> makes it available in every project (without it, it goes into the current repo only). Restart the agent once.</p>
+          <p class="muted">This installs the skill entry only — no ledger tool, no <code>/iam-*</code> commands. For the full set, use Option C.</p>
+        </article>
+        <article class="method">
+          <div class="method-head"><span class="badge">Full set</span><h3>Option C · Run the installer</h3></div>
+          <div class="code-block"><button class="copy-btn" type="button" aria-label="Copy command">Copy</button><pre><code>git clone https://github.com/wellcomez/baipiao-skill.git
+cd baipiao-skill
+python3 tools/install.py</code></pre></div>
+          <p>It keeps one copy on your machine and hooks an entry into every client it finds. Add <code>--update</code> to refresh, <code>--uninstall</code> to remove (it deletes only what it created). Restart the agent once.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPLOY -->
+  <section id="deploy" class="section section-alt">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">04</span><h2>Enable it in a project: project-level deployment</h2></div>
+      <p>The installer above is a <strong>user-level</strong> install: one copy in <code>~/.iam/protocol</code>, linked into six hard-coded client dirs, and it never touches the project. So agents it does not know (WorkBuddy, Trae, CodeBuddy, new hosts) get nothing.</p>
+      <p>The fix is <strong>project-level deployment</strong>: put a self-contained copy of the protocol in the target project and add a managed pointer to the project-root <code>AGENTS.md</code> — the one file almost every coding agent reads. From there any agent can use it; each agent's native skills / commands are an optional bonus.</p>
+
+      <div class="table-wrap"><table>
+        <thead><tr><th>Path</th><th>What you do</th><th>Needs</th><th>Entry</th></tr></thead>
+        <tbody>
+          <tr><td><strong>① Plain prompt</strong></td><td>Paste one prompt into any agent in the target project; it does the rest</td><td>An agent that can read/write files (running commands helps)</td><td><code>PROMPT.md</code></td></tr>
+          <tr><td><strong>② Skill</strong></td><td>Tell an agent that already knows the iam skill "set up iam in this project"</td><td>iam skill already loaded</td><td><code>/iam-init-project</code></td></tr>
+        </tbody>
+      </table></div>
+      <div class="two-col">
+        <div><strong>Path 1 is the most universal</strong><p>Copy <code>PROMPT.md</code> verbatim — no placeholders. The agent probes for git/gh, clones the repo if needed, deploys the unit, builds symlinks to the single copy, writes the entries into each instruction file, and self-checks.</p></div>
+        <div><strong>Path 2 is the tidiest</strong><p>Once the skill is installed, say "enable iam in this project" and the agent enters Project Init. <code>SKILL.md</code> step 0 forbids creating a ledger, with Project Init as the single exception.</p></div>
+      </div>
+      <div class="callout callout-soft"><strong><code>tools/deploy.py</code> is an optional helper, not a required deployment path.</strong> Its irreplaceable uses: precise uninstall (it tracks exactly what it created via a manifest), status queries, and deterministic scripting / CI (<code>--dry-run</code>, <code>--json</code>, <code>--force</code>, <code>--status</code>, <code>--uninstall</code>). It can also do a full deployment in one shot (<code>python3 &lt;repo&gt;/tools/deploy.py</code> from the project root).</div>
+      <p class="muted">Both main paths leave <code>docs/agent-collab/</code> (the self-contained unit), <code>tools/collab-files.txt</code> + <code>docs/collab/</code> (the ledger), and an entry in the project-root <code>AGENTS.md</code>. Each agent's skills entry is a <strong>symlink to the single copy</strong> — never duplicated.</p>
+    </div>
+  </section>
+
+  <!-- USAGE -->
+  <section id="usage" class="section">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">05</span><h2>How to use: just talk</h2></div>
+      <p class="sec-lede">After installing you never touch the command line: open your project and talk to the agent. The first time, say "set up iam collaboration in this project", or just type <code>/iam-gm</code>. It asks you to authorize the first dispatcher, then creates <code>docs/collab/</code> in your repo.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>You say / type</th><th>What the agent does</th><th>Command</th></tr></thead>
+        <tbody>
+          <tr><td>"We need to build X"</td><td>The dispatcher writes the task sheet and tells you the task ID</td><td><code>/iam-gm &lt;what you want&gt;</code></td></tr>
+          <tr><td>"Give it to dev-01"</td><td>Records who builds and who verifies</td><td><code>/iam-kickoff &lt;executor-ID&gt;</code></td></tr>
+          <tr><td>"You are dev-01"</td><td>The executor reads its task sheet, then starts or waits</td><td><code>/iam-worker init &lt;executor-ID&gt;</code></td></tr>
+          <tr><td>"Accept it"</td><td>The verifier runs the acceptance command and signs pass or fail</td><td><code>/iam-review [task-id]</code></td></tr>
+          <tr><td>"What's the status?"</td><td>Read-only look at progress and blockers</td><td><code>/iam-status</code></td></tr>
+          <tr><td>"Clean up dead tasks"</td><td>Cancel, archive, hand over the dispatch right</td><td><code>/iam-config</code></td></tr>
+          <tr><td>"Hand the unfinished parts of this plan to someone else"</td><td>The dispatcher splits it into tasks and assigns them, without building</td><td><code>/iam-gm</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted">Both input styles work the same: <strong>talk</strong> and the agent steps into the right role on its own; <strong>use commands</strong> when you want to pin a role or task ID — whatever you type after the command goes to the agent as-is.</p>
+    </div>
+  </section>
+
+  <!-- WORKFLOW -->
+  <section id="workflow" class="section section-alt">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">06</span><h2>Workflow: three windows, side by side</h2></div>
+      <p class="sec-lede">Keep these windows open at the same time — they all read the same records in the repo, so they cannot drift apart. All you do is type or say the lines below; they take it from there.</p>
+
+      <div class="window-grid">
+        <div class="window-card"><div class="win-head"><span class="win-no">Window 1</span><h3>Dispatcher (PM)</h3></div><ol>
+          <li>Make this window the dispatcher: type <code>/iam-gm</code></li>
+          <li>Say what you want, e.g. "We need two-factor auth on the login page. The acceptance command is <code>npm run test:auth</code>. When it's done you can log in by scanning a code on the login page; don't touch the sign-up flow." It talks it through, writes the task sheet, tells you the ID, then stops.</li>
+          <li>Happy with it? Hand the work out: type <code>/iam-kickoff dev-01</code>. It records who builds and who verifies (default <code>verify-01</code>).</li>
+        </ol><p class="muted">After that, this window is where you watch progress (<code>/iam-status</code>) and clean up dead tasks (<code>/iam-config</code>).</p></div>
+        <div class="window-card"><div class="win-head"><span class="win-no">Window 2</span><h3>Executor</h3></div><ol>
+          <li>Type <code>/iam-worker init dev-01</code> to claim the identity. If a task is waiting for it, it starts building.</li>
+          <li>When it says "no task", the work hasn't been handed out yet. Just ask it "check whether there's a new task for you"; it looks again, and by default it also waits in the background.</li>
+        </ol></div>
+        <div class="window-card"><div class="win-head"><span class="win-no">Window 3</span><h3>Verifier</h3></div><ol>
+          <li>Type <code>/iam-review T-012</code>, or just say "accept it".</li>
+          <li>It runs the acceptance command once: pass → signed done; fail → sent back to the executor to fix.</li>
+        </ol></div>
+      </div>
+
+      <div class="flow-title">How one task goes through</div>
+      <ol class="flow-steps">
+        <li><span class="step-n">1</span><div><strong>You → Dispatcher</strong><span><code>/iam-gm</code>, make this window the dispatcher</span></div></li>
+        <li><span class="step-n">2</span><div><strong>You → Dispatcher</strong><span>state what you want; it writes the task sheet and returns an ID like <code>T-012</code></span></div></li>
+        <li><span class="step-n">3</span><div><strong>You → Dispatcher → Executor</strong><span><code>/iam-kickoff dev-01</code>, the work is handed out</span></div></li>
+        <li><span class="step-n">4</span><div><strong>You → Executor</strong><span>another window: <code>/iam-worker init dev-01</code>, built and ready for review</span></div></li>
+        <li><span class="step-n">5</span><div><strong>You → Verifier</strong><span>a third window: <code>/iam-review T-012</code>, runs the acceptance command</span></div></li>
+        <li><span class="step-n">6</span><div><strong>Verifier → everyone</strong><span>pass → signed done; fail → sent back to the executor to fix</span></div></li>
+      </ol>
+      <div class="state-line"><span class="state-label">States</span><span class="pill">Pending</span><i>→</i><span class="pill">Dispatched</span><i>→</i><span class="pill">In Progress</span><i>→</i><span class="pill">Awaiting Review</span><i>→</i><span class="pill pill-done">Done</span></div>
+      <p class="callout">The task sheet spells out four things: <strong>what to do, what "done" means, what not to touch, how to verify</strong>. Each role can live in its own window with a different agent — the expensive one directs, the cheap ones build. They all read and write the same records.</p>
+    </div>
+  </section>
+
+  <!-- CLIENTS + INVITE LINKS -->
+  <section id="clients" class="section">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">07</span><h2>Which clients it supports</h2></div>
+      <p class="sec-lede">Install once; every client points at the same copy — no per-project copies to keep in sync. Clients without slash commands work the same way — just talk.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Client</th><th>Skill entry</th><th>Slash commands</th></tr></thead>
+        <tbody>
+          <tr><td>Shared <code>.agents</code> root (Qoder, Codex-compatible hosts, GitHub Copilot, Cursor, …)</td><td><code>~/.agents/skills/iam</code></td><td>–</td></tr>
+          <tr><td>Claude Code</td><td><code>~/.claude/skills/iam</code></td><td><code>~/.claude/commands/iam-*.md</code></td></tr>
+          <tr><td>Zcode</td><td><code>~/.zcode/skills/iam</code></td><td>–</td></tr>
+          <tr><td>Gemini CLI</td><td><code>~/.gemini/skills/iam</code></td><td><code>~/.gemini/commands/iam-*.toml</code></td></tr>
+          <tr><td>OpenCode</td><td><code>~/.config/opencode/skills/iam</code></td><td><code>~/.config/opencode/commands/iam-*.md</code></td></tr>
+          <tr><td>Codex CLI</td><td>pointer in <code>~/.codex/AGENTS.md</code></td><td>–</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="invite-block">
+        <div class="invite-head"><h3>Start from these clients</h3><p>All of them support AI coding / agent capabilities — a natural fit for iam's "expensive directs, cheap builds". The links below are invite / campaign links.</p></div>
+        <div class="invite-grid">
+          <a class="invite-card" href="https://www.workbuddy.cn/events/invite?inviteCode=xb7zjj4yd" target="_blank" rel="noopener">
+            <span class="invite-logo logo-wb">W</span>
+            <div class="invite-body"><div class="invite-name">WorkBuddy <span class="invite-arrow">↗</span></div><div class="invite-type">Invite campaign · inviteCode=xb7zjj4yd</div><p>A powerful AI coding assistant that can load Skills and join multi-agent work.</p></div>
+            <span class="invite-cta">Open campaign →</span>
+          </a>
+          <a class="invite-card" href="https://qoder.cn/activities?referral_code=Vmg5U7yW6Y2rNTG5ZMfsqwXizV5oodyr" target="_blank" rel="noopener">
+            <span class="invite-logo logo-qd">Q</span>
+            <div class="invite-body"><div class="invite-name">Qoder <span class="invite-arrow">↗</span></div><div class="invite-type">Referral campaign · referral_code</div><p>An engineering-focused AI coding client, compatible with the shared <code>.agents</code> skill root.</p></div>
+            <span class="invite-cta">Open campaign →</span>
+          </a>
+          <a class="invite-card" href="https://www.trae.cn/events/code-fission/3XU5FP3F6F2B?utm_source=copy_link&amp;utm_medium=code_fission" target="_blank" rel="noopener">
+            <span class="invite-logo logo-tr">T</span>
+            <div class="invite-body"><div class="invite-name">Trae <span class="invite-arrow">↗</span></div><div class="invite-type">Code Fission campaign</div><p>An AI IDE with agent capabilities; the user-level installer also covers the trae client.</p></div>
+            <span class="invite-cta">Open campaign →</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPO -->
+  <section id="repo" class="section section-alt">
+    <div class="wrap">
+      <div class="sec-head"><span class="sec-num">08</span><h2>What's in the repo</h2></div>
+      <div class="repo-grid">
+        <div class="code-block code-static"><pre><code>iam/SKILL.md        entry the agent reads
+AGENTS.md           the rules, in one place
+ROLES.md            role cards: what each role may do
+templates/          task sheet and other templates
+tools/              ledger tool and installer
+commands/           the seven /iam-* commands (incl. /iam-init-project)
+docs/               requirements and design notes</code></pre></div>
+        <div class="deep"><h3>Go deeper</h3><ul>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a> — the full rules</li>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/ROLES.md" target="_blank" rel="noopener">ROLES.md</a> — the role cards</li>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/DEPLOY-README.md" target="_blank" rel="noopener">DEPLOY-README.md</a> — enable iam in any project (two paths + optional tool)</li>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/PROMPT.md" target="_blank" rel="noopener">PROMPT.md</a> — the copy-paste prompt for plain-prompt mode</li>
+          <li><code>docs/需求.md</code> · <code>docs/冷启动流程设计.md</code></li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div><span class="brand-mark">iam</span> <span class="muted">Keep the expensive agent talking; the rules hold the line.</span></div>
+    <div class="footer-links"><a href="https://github.com/wellcomez/baipiao-skill" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/wellcomez/baipiao-skill/blob/master/LICENSE" target="_blank" rel="noopener">Apache-2.0</a><a href="#top">Back to top ↑</a></div>
+  </div>
+</footer>
+
+<script src="../app.js"></script>
+</body>
+</html>
