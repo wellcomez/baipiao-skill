@@ -62,7 +62,13 @@
 
 ## 怎么装
 
-### 方式 A：用 GitHub CLI（最快）
+### 方式 A：纯提示词（推荐，任何 Agent 都能用）
+
+完全不用安装，也不挑你用哪个 Agent、哪个 IDE。把 [PROMPT.md](./PROMPT.md) 整段复制，贴给项目里
+打开的任意 Agent 即可——它会自己探测 git/gh、必要时克隆协议、部署进项目、给每个 Agent 接好入口，
+没有占位符要填，做完还会自查报告。想要最广泛的 Agent 支持，或不想在本机全局装东西时，用这个。
+
+### 方式 B：用 GitHub CLI（最快）
 
 ```sh
 gh skill install wellcomez/baipiao-skill iam --agent claude-code --scope user
@@ -71,9 +77,9 @@ gh skill install wellcomez/baipiao-skill iam --agent claude-code --scope user
 `--agent` 填你用的客户端（`claude-code`、`cursor`、`codex`、`gemini-cli`、`opencode`、`qoder`、`trae`、
 `universal` …）；`--scope user` 表示所有项目都能用（不加就只装进当前仓库）。装完重启一次 Agent。
 
-这个方式只装技能入口，账本工具和 `/iam-*` 命令不包含在内。要完整的一套，用方式 B。
+这个方式只装技能入口，账本工具和 `/iam-*` 命令不包含在内。要完整的一套，用方式 C。
 
-### 方式 B：跑安装器（完整）
+### 方式 C：跑安装器（完整）
 
 ```sh
 git clone https://github.com/wellcomez/baipiao-skill.git
@@ -84,36 +90,33 @@ python3 tools/install.py
 它会在本机放一份，再给你机器上每个客户端都接上入口。更新加 `--update`，卸载加 `--uninstall`
 （只删它自己装的）。装完重启一次 Agent。
 
-## 在项目里启用 iam —— 三种工作模式
+## 在项目里启用 iam —— 两条主路径 + 一个可选工具
 
 上面的安装器是**用户级**安装：本机放一份 `~/.iam/protocol`，链到写死的 6 个客户端目录，
 而且明确"不碰项目目录"。所以它不认识的 Agent（WorkBuddy、Trae、CodeBuddy 或任何新客户端）就用不上。
 
 正解是**项目级部署**：把协议自包含地放进目标项目，并在**项目根 `AGENTS.md`** 加一段受管指针——
 这是几乎所有编程 Agent 都会读的唯一公约数。从这里出发，任何 Agent 都能用；各 Agent 原生的
-skills / commands 只是额外增强。三种方式任选，结果相同：
+skills / commands 只是额外增强。部署由 Agent 主导，两条主路径任选，结果相同：
 
-| 模式 | 你怎么操作 | 前提 | 入口 |
+| 路径 | 你怎么操作 | 前提 | 入口 |
 |---|---|---|---|
-| ① 纯提示词 | 复制一段提示词给目标项目里的任意 Agent，它全程自己干 | Agent 能跑 Python 3、会改文件 | [PROMPT.md](./PROMPT.md) |
+| ① 纯提示词 | 复制一段提示词给目标项目里的任意 Agent，它全程自己干 | Agent 能读写文件（会跑命令更好） | [PROMPT.md](./PROMPT.md) |
 | ② Skill | 对已识别 iam skill 的 Agent 说「在这个项目里启用 iam」 | 已加载 iam skill | `/iam-init-project` |
-| ③ 命令行 | 自己跑一条 `deploy.py` 命令 | 有 Python 3 | `python3 <仓库>/tools/deploy.py` |
 
-```sh
-# 模式三：一条命令，全自动（在目标项目根目录执行）
-python3 <仓库>/tools/deploy.py
-```
-
-- **模式一**最通用：复制 [PROMPT.md](./PROMPT.md) 整段、填三处占位符；或用 `deploy.py --prompt`
-  让工具生成一份带现场信息的定制提示词。
-- **模式二**最省事：装了技能后说「在这个项目里启用 iam」，Agent 进入 Project Init。
+- **路径一**最通用：复制 [PROMPT.md](./PROMPT.md) 整段、**不用填占位符**。Agent 自己探测 git/gh、
+  必要时 clone 仓库、部署协议单元、给各 skills 目录建指向唯一副本的符号链接、按语义把入口写进
+  各家指令文件，最后自查报告。
+- **路径二**最省事：装了技能后说「在这个项目里启用 iam」，Agent 进入 Project Init。
   `SKILL.md` 的 step 0 默认禁止建账本，Project Init 是唯一例外。
-- **模式三**确定、可脚本化：`--dry-run`、`--status`、`--uninstall`、`--json`、
-  `--no-pointer`、`--no-native`。
 
-三种模式都会留下 `docs/agent-collab/`（自包含单元）、`tools/collab-files.txt` + `docs/collab/`
-（账本），以及项目根 `AGENTS.md` 里的入口。确定性的复制交给工具，配置文件的改写交给 Agent
-按语义判断位置，避免脚本硬插错位。完整说明见 [DEPLOY-README.md](./DEPLOY-README.md)。
+**`tools/deploy.py` 是可选辅助工具，不是部署的必经之路。** 它不可替代的用途是：精确卸载
+（靠 manifest 记账，只删自己建的）、状态查询、确定性脚本 / CI（`--dry-run`、`--json`、`--force`、
+`--status`、`--uninstall`）。它也能一条命令完成整个部署（在项目根跑 `python3 <仓库>/tools/deploy.py`）。
+
+两条主路径都会留下 `docs/agent-collab/`（自包含单元）、`tools/collab-files.txt` + `docs/collab/`
+（账本），以及项目根 `AGENTS.md` 里的入口。各 Agent 的 skills 入口都是指向唯一副本的符号链接，
+不复制多份。完整说明见 [DEPLOY-README.md](./DEPLOY-README.md)。
 
 ## 怎么用
 
@@ -243,7 +246,7 @@ docs/               需求和设计文档
 
 - `AGENTS.md` —— 完整规则。
 - `ROLES.md` —— 角色卡。
-- `DEPLOY-README.md` —— 在任意项目启用 iam（三种方式）及区别。
+- `DEPLOY-README.md` —— 在任意项目启用 iam（两条路径 + 可选工具）及区别。
 - `PROMPT.md` —— 纯提示词模式可直接复制的提示词。
 - `docs/需求.md` —— 需求和条款。
 - `docs/冷启动流程设计.md` —— 从零开始的完整流程。
