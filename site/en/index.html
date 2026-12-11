@@ -79,7 +79,7 @@
       </div>
       <p class="callout">So stop asking which model is strongest: strength depends on what you give it to do — strong models define and gate, adequate ones build, and the rules hold the line.</p>
       <div class="benefit-row">
-        <div><strong>Everyone reads the same records</strong><span>Task sheets and verdicts live in <code>docs/collab/</code>, so another window or another machine picks up where you left off.</span></div>
+        <div><strong>Everyone reads the same records</strong><span>Task sheets and verdicts live in the ledger root <code>&lt;root&gt;</code> (default <code>.collab/</code> at the project root), so another window or another machine picks up where you left off.</span></div>
         <div><strong>Nobody referees their own game</strong><span>The dispatcher does not build, and the verifier is not the builder.</span></div>
         <div><strong>Only your own slice</strong><span>Each agent gets just its task, red lines, required reading and acceptance command — not the whole rulebook.</span></div>
       </div>
@@ -160,7 +160,7 @@ python3 tools/install.py</code></pre></div>
         <div><strong>Path 2 is the tidiest</strong><p>Once the skill is installed, say "enable iam in this project" and the agent enters Project Init. <code>SKILL.md</code> step 0 forbids creating a ledger, with Project Init as the single exception.</p></div>
       </div>
       <div class="callout callout-soft"><strong><code>tools/deploy.py</code> is an optional helper, not a required deployment path.</strong> Its irreplaceable uses: precise uninstall (it tracks exactly what it created via a manifest), status queries, and deterministic scripting / CI (<code>--dry-run</code>, <code>--json</code>, <code>--force</code>, <code>--status</code>, <code>--uninstall</code>). It can also do a full deployment in one shot (<code>python3 &lt;repo&gt;/tools/deploy.py</code> from the project root).</div>
-      <p class="muted">Both main paths leave <code>docs/agent-collab/</code> (the self-contained unit), <code>tools/collab-files.txt</code> + <code>docs/collab/</code> (the ledger), and an entry in the project-root <code>AGENTS.md</code>. Each agent's skills entry is a <strong>symlink to the single copy</strong> — never duplicated.</p>
+      <p class="muted">Both main paths leave <code>docs/agent-collab/</code> (the self-contained unit), <code>tools/collab-files.txt</code> + the ledger root <code>&lt;root&gt;</code> (default <code>.collab/</code>), and an entry in the project-root <code>AGENTS.md</code>. Each agent's skills entry is a <strong>symlink to the single copy</strong> — never duplicated.</p>
     </div>
   </section>
 
@@ -168,7 +168,7 @@ python3 tools/install.py</code></pre></div>
   <section id="usage" class="section">
     <div class="wrap">
       <div class="sec-head"><span class="sec-num">05</span><h2>How to use: just talk</h2></div>
-      <p class="sec-lede">After installing you never touch the command line: open your project and talk to the agent. The first time, say "set up iam collaboration in this project", or just type <code>/iam-gm</code>. It asks you to authorize the first dispatcher, then creates <code>docs/collab/</code> in your repo.</p>
+      <p class="sec-lede">After installing you never touch the command line: open your project and talk to the agent. The first time, say "set up iam collaboration in this project", or just type <code>/iam-gm</code>. It asks you to authorize the first dispatcher, then creates the ledger root <code>&lt;root&gt;</code> (default <code>.collab/</code>) in your repo.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>You say / type</th><th>What the agent does</th><th>Command</th></tr></thead>
         <tbody>
