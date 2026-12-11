@@ -89,6 +89,41 @@ python3 tools/install.py
 It keeps one copy on your machine and hooks an entry into every client it finds. Add `--update` to
 refresh, `--uninstall` to remove (it deletes only what it created). Restart the agent once.
 
+## Enable it in a project — three ways
+
+The installer above is a **user-level** install: one copy in `~/.iam/protocol`, linked into six
+hard-coded host config dirs. It never touches the project, so agents it does not know (WorkBuddy,
+Trae, CodeBuddy, new hosts) get nothing.
+
+The fix is **project-level deployment**: put a self-contained copy of the protocol in the target
+project and add a managed pointer to the project-root `AGENTS.md` — the one file almost every coding
+agent reads. From there any agent can use it; each agent's native skills / commands are an optional
+bonus. Three interchangeable ways, same result:
+
+| Mode | You do | Needs | Entry |
+|---|---|---|---|
+| ① Plain prompt | Paste one prompt into any agent in the target project; it does the rest | An agent that runs Python 3 and edits files | [PROMPT.md](./PROMPT.md) |
+| ② Skill | Tell an agent that already knows the iam skill "set up iam in this project" | iam skill already loaded | `/iam-init-project` |
+| ③ Command line | Run one `deploy.py` command yourself | Python 3 | `python3 <repo>/tools/deploy.py` |
+
+```sh
+# Mode 3 — one command, fully automatic (run from the target project root)
+python3 <repo>/tools/deploy.py
+```
+
+- **Mode 1** is the most universal: copy the whole prompt in [PROMPT.md](./PROMPT.md) and fill three
+  placeholders, or let the tool write a site-tailored prompt with `deploy.py --prompt`.
+- **Mode 2** is the tidiest once the skill is installed: say "enable iam in this project" and the agent
+  enters Project Init. `SKILL.md` step 0 forbids creating a ledger, with Project Init as the single
+  exception.
+- **Mode 3** is deterministic and scriptable: `--dry-run`, `--status`, `--uninstall`, `--json`,
+  `--no-pointer`, `--no-native`.
+
+All three leave `docs/agent-collab/` (the self-contained unit), `tools/collab-files.txt` + `docs/collab/`
+(the ledger), and an entry in the project-root `AGENTS.md`. Deterministic copying is done by the tool;
+editing instruction files is left to the agent so it can place the text sensibly instead of a script
+appending it in the wrong spot. Full details: [DEPLOY-README.md](./DEPLOY-README.md).
+
 ## How to use it
 
 After installing you never touch the command line: open your project and talk to the agent.
@@ -221,7 +256,7 @@ AGENTS.md           the rules, in one place
 ROLES.md            role cards: what each role may and may not do
 templates/          task sheet and other templates
 tools/              ledger tool and installer
-commands/           the six /iam-* commands
+commands/           the seven /iam-* commands (incl. /iam-init-project)
 docs/               requirements and design notes
 ```
 
@@ -229,6 +264,8 @@ docs/               requirements and design notes
 
 - `AGENTS.md` — the full rules.
 - `ROLES.md` — the role cards.
+- `DEPLOY-README.md` — enable iam in any project (three ways) and how they differ.
+- `PROMPT.md` — the copy-paste prompt for the plain-prompt mode.
 - `docs/需求.md` — requirements and clauses.
 - `docs/冷启动流程设计.md` — the end-to-end flow from a cold start.
 

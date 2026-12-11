@@ -84,6 +84,37 @@ python3 tools/install.py
 它会在本机放一份，再给你机器上每个客户端都接上入口。更新加 `--update`，卸载加 `--uninstall`
 （只删它自己装的）。装完重启一次 Agent。
 
+## 在项目里启用 iam —— 三种工作模式
+
+上面的安装器是**用户级**安装：本机放一份 `~/.iam/protocol`，链到写死的 6 个客户端目录，
+而且明确"不碰项目目录"。所以它不认识的 Agent（WorkBuddy、Trae、CodeBuddy 或任何新客户端）就用不上。
+
+正解是**项目级部署**：把协议自包含地放进目标项目，并在**项目根 `AGENTS.md`** 加一段受管指针——
+这是几乎所有编程 Agent 都会读的唯一公约数。从这里出发，任何 Agent 都能用；各 Agent 原生的
+skills / commands 只是额外增强。三种方式任选，结果相同：
+
+| 模式 | 你怎么操作 | 前提 | 入口 |
+|---|---|---|---|
+| ① 纯提示词 | 复制一段提示词给目标项目里的任意 Agent，它全程自己干 | Agent 能跑 Python 3、会改文件 | [PROMPT.md](./PROMPT.md) |
+| ② Skill | 对已识别 iam skill 的 Agent 说「在这个项目里启用 iam」 | 已加载 iam skill | `/iam-init-project` |
+| ③ 命令行 | 自己跑一条 `deploy.py` 命令 | 有 Python 3 | `python3 <仓库>/tools/deploy.py` |
+
+```sh
+# 模式三：一条命令，全自动（在目标项目根目录执行）
+python3 <仓库>/tools/deploy.py
+```
+
+- **模式一**最通用：复制 [PROMPT.md](./PROMPT.md) 整段、填三处占位符；或用 `deploy.py --prompt`
+  让工具生成一份带现场信息的定制提示词。
+- **模式二**最省事：装了技能后说「在这个项目里启用 iam」，Agent 进入 Project Init。
+  `SKILL.md` 的 step 0 默认禁止建账本，Project Init 是唯一例外。
+- **模式三**确定、可脚本化：`--dry-run`、`--status`、`--uninstall`、`--json`、
+  `--no-pointer`、`--no-native`。
+
+三种模式都会留下 `docs/agent-collab/`（自包含单元）、`tools/collab-files.txt` + `docs/collab/`
+（账本），以及项目根 `AGENTS.md` 里的入口。确定性的复制交给工具，配置文件的改写交给 Agent
+按语义判断位置，避免脚本硬插错位。完整说明见 [DEPLOY-README.md](./DEPLOY-README.md)。
+
 ## 怎么用
 
 装好之后就不用碰命令行了：打开项目，直接跟 Agent 说话。
@@ -204,7 +235,7 @@ AGENTS.md           规则正文，只有这一份
 ROLES.md            角色卡：每个角色能做什么、不能做什么
 templates/          任务书等模板
 tools/              账本工具和安装器
-commands/           六个 /iam-* 命令
+commands/           七个 /iam-* 命令（含 /iam-init-project）
 docs/               需求和设计文档
 ```
 
@@ -212,6 +243,8 @@ docs/               需求和设计文档
 
 - `AGENTS.md` —— 完整规则。
 - `ROLES.md` —— 角色卡。
+- `DEPLOY-README.md` —— 在任意项目启用 iam（三种方式）及区别。
+- `PROMPT.md` —— 纯提示词模式可直接复制的提示词。
 - `docs/需求.md` —— 需求和条款。
 - `docs/冷启动流程设计.md` —— 从零开始的完整流程。
 
