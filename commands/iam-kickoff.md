@@ -5,7 +5,7 @@ argument-hint: "[executor-ID]"
 
 Enter **Manager · Dispatch** (record only). Argument = executor ID (i.e. `$ARGUMENTS` where the host
 supports placeholders); may be empty (a task ID may be supplied too).
-`U` = the protocol unit — the project copy `docs/agent-collab` if present, otherwise the parent of the `iam/SKILL.md` you loaded (resolve the link; typically `$IAM_HOME/protocol`, default `~/.iam/protocol`); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 ## Steps
 
