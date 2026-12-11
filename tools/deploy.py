@@ -12,6 +12,12 @@ Why this exists (and how it differs from install.py):
   works under any agent, with no host detection. Native skills/commands entries are a
   best-effort bonus for hosts whose config dir already exists in the project.
 
+  Deployment is normally agent-led (see PROMPT.md or the /iam-init-project skill) — an agent
+  probes for git/gh, clones the repo if needed, writes the symlinks and instruction entries
+  semantically. This tool is an OPTIONAL helper, valued mainly for the things an agent does
+  less reliably: precise uninstall (manifest-tracked rollback), status queries, and
+  deterministic scripting / CI. It can still do a full deployment in one shot if wanted.
+
 What it writes into the target project (all reversible, all recorded in a manifest):
   docs/agent-collab/          self-contained protocol unit (a copy of this repo's content)
   AGENTS.md                   a managed pointer block (appended; existing text preserved)
@@ -405,11 +411,23 @@ where they semantically fit. The script only handles deterministic filesystem wo
 
    `--no-pointer` and `--no-native` deliberately skip editing config files — that is your job
    in the next step. If the tool reports "already exists / reused", read the message and adapt;
-   never overwrite project data. If the protocol source is unavailable on this machine, clone
-   `https://github.com/wellcomez/baipiao-skill.git` to a temp dir and use that path instead.
+   never overwrite project data.
+
+   **If this protocol source path is unavailable on the machine, don't stop — bootstrap a local
+   copy.** Probe for `git` / `gh` and for any existing copy already on disk (`~/.iam/protocol`, a
+   cloned `baipiao-skill` repo, any dir with `tools/deploy.py`); use one if found. Otherwise prefer
+   Git: `git clone https://github.com/wellcomez/baipiao-skill.git` to a temp dir (or `gh repo clone
+   wellcomez/baipiao-skill`) and use that as the source. Only fall back to other means (e.g. a
+   downloaded zip) if git/gh are unavailable. Confirm the source has `tools/deploy.py` and
+   `iam/SKILL.md` before continuing.
 
 2. **Semantic part — write the iam entry into this project's instruction files yourself.**
-   For each instruction file listed in the snapshot (and `AGENTS.md` even if absent — create it):
+   The snapshot lists the files detected by name, but your judgement is the real authority: an
+   "instruction file" is ANY file whose purpose is to tell an agent how to work in this project —
+   commonly `AGENTS.md`, `CLAUDE.md` (Claude Code), `GEMINI.md`, `.cursorrules`,
+   `.github/copilot-instructions.md`, `.windsurfrules`, rules under `.cursor/` / `.trae/`, and files
+   inside agent config dirs. Scan the project root and hidden dirs yourself for any others the
+   snapshot may have missed. Include `AGENTS.md` even if absent — create it. For each such file:
 
    - Read the whole file first; understand its structure, tone and existing conventions.
    - Insert a short iam collaboration section at the **semantically right place** (e.g. next to
@@ -435,10 +453,20 @@ where they semantically fit. The script only handles deterministic filesystem wo
      (e.g. `CLAUDE.md`, `GEMINI.md`) containing only the iam section. Do not duplicate the
      project's existing rules.
 
-3. **Optional — native entries for detected config directories.** For the config directories
-   in the snapshot, decide which native form suits each agent (a `skills/iam` pointer or `iam-*`
-   command files). Source command texts live in `{src}/commands/`; the `NATIVE` table in
-   `{src}/tools/deploy.py` lists known layouts. Only add what fits; skip anything you are unsure of.
+3. **Native skill entries for detected config directories — required for agents to actually USE
+   the skill.** A paragraph in an instruction file only tells an agent the protocol exists; it does
+   NOT give it a loadable skill. For EVERY agent config directory found in the snapshot, put an
+   `iam/` skill entry in that host's skills directory so the agent can load iam as a skill — e.g.
+   `.claude/skills/iam/`, `.workbuddy/skills/iam/`, `.gemini/skills/iam/`,
+   `.config/opencode/skills/iam/`, `.agents/skills/iam/`. **Keep a single source of truth: these
+   entries must be relative symlinks (or the host's equivalent pointer) into the one protocol copy
+   at `docs/agent-collab/iam/`, NOT duplicated copies of `iam/`** — copying wastes space and breaks
+   the single-copy rule. Only fall back to a copy if linking is genuinely impossible, and say so in
+   the report. Hosts that use command/prompt entries instead (`.codebuddy/`, `.cursor/`, `.github/`)
+   get the `iam-*` files from `{src}/commands/`; the `NATIVE` table in `{src}/tools/deploy.py` lists
+   each host's exact layout. Skip hosts not present in the project; never overwrite a foreign skill.
+   If step 1's `deploy.py` was run without `--no-native`, it already installed these as symlinks —
+   verify rather than duplicate.
 
 4. **Verify — local smoke only.** Do not create tasks, dispatch, or accept on the user's behalf.
 
