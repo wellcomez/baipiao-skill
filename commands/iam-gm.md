@@ -11,14 +11,14 @@ requirement attached to the command (i.e. `$ARGUMENTS` where the host supports p
 
 1. `C --status` for the current state; identify the dispatch-right holder (below `<lead-ID>`), then
    `C --whoami <lead-ID>` to confirm identity.
-2. Task ID: `T-<YYYYMMDD>-<NN>`, scan `docs/collab/tasks/` and `docs/collab/archive/`, take the highest
+2. Task ID: `T-<YYYYMMDD>-<NN>`, scan `.iamdb/tasks/` and `.iamdb/archive/`, take the highest
    same-day number + 1, zero-padded to two digits; do not ask the user. Echo "Recorded: <task-id>".
-3. Write `docs/collab/tasks/<task-id>/task.md` per `U/templates/task.md`: header keys unchanged,
+3. Write `.iamdb/tasks/<task-id>/task.md` per `U/templates/task.md`: header keys unchanged,
    `Status: Pending`, `Protocol-Version: 0.2`; one task ID per unfinished item.
    - **Packaging mode** (the source is a finished plan / the user says "package as-is"): read only the
      source document and the template, move items verbatim into the task book, and mark line numbers /
      component names "snapshot at authoring time; the live state wins".
-4. Write `docs/collab/tasks/<task-id>/brief.md` in the same directory (per `U/templates/brief.md`):
+4. Write `.iamdb/tasks/<task-id>/brief.md` in the same directory (per `U/templates/brief.md`):
    why / key documents / project-decision index / suggested order / known pitfalls; fill the fingerprint
    from the two numbers of `cksum <task.md>`. The brief explains only; no criteria.
 5. `C --check` to green; report the task ID and **stop**, waiting for the user to say "dispatch it".

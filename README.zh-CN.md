@@ -50,7 +50,7 @@
 
 ## 它帮你解决什么
 
-- 大家看同一份记录：任务书、验收结果都放在仓库的 `docs/collab/` 里，换个窗口、换台机器都接得上。
+- 大家看同一份记录：任务书、验收结果都放在仓库的 `.iamdb/` 里，换个窗口、换台机器都接得上。
 - 指挥的不干活，验收的不是干活的，谁也别既当运动员又当裁判。
 - 每个 Agent 开工时只拿到跟自己有关的那部分（任务、红线、必读、验收命令），不用读完整个规则。
 
@@ -114,7 +114,7 @@ skills / commands 只是额外增强。部署由 Agent 主导，两条主路径�
 （靠 manifest 记账，只删自己建的）、状态查询、确定性脚本 / CI（`--dry-run`、`--json`、`--force`、
 `--status`、`--uninstall`）。它也能一条命令完成整个部署（在项目根跑 `python3 <仓库>/tools/deploy.py`）。
 
-两条主路径都会留下 `docs/agent-collab/`（自包含单元）、`tools/collab-files.txt` + `docs/collab/`
+两条主路径都会留下 `docs/agent-collab/`（自包含单元）、`tools/collab-files.txt` + `.iamdb/`
 （账本），以及项目根 `AGENTS.md` 里的入口。各 Agent 的 skills 入口都是指向唯一副本的符号链接，
 不复制多份。完整说明见 [DEPLOY-README.md](./DEPLOY-README.md)。
 
@@ -123,7 +123,7 @@ skills / commands 只是额外增强。部署由 Agent 主导，两条主路径�
 装好之后就不用碰命令行了：打开项目，直接跟 Agent 说话。
 
 第一次用，跟它说「在这个项目里启用 iam 协作」，或者直接敲 `/iam-gm`。它会先问你要不要授权第一个
-调度者，然后在你仓库里建好 `docs/collab/`。
+调度者，然后在你仓库里建好 `.iamdb/`。
 
 ### 说人话就行，也可以敲命令
 

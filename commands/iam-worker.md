@@ -13,8 +13,8 @@ case, not the normal flow); if the ID is missing, ask the user; never self-assig
 
 1. `C --whoami <ID> --register --binding '<tool·model·session>'` — the output is the constraint (red
    lines / required reading / acceptance commands / acceptance form / steps); follow it item by item.
-   Self-registration = the tool writes that ID's machine line into `docs/collab/agents/<ID>.md`.
-2. With a task: read `docs/collab/tasks/<task-id>/task.md` (sole authority) → `brief.md` (background, no
+   Self-registration = the tool writes that ID's machine line into `.iamdb/agents/<ID>.md`.
+2. With a task: read `.iamdb/tasks/<task-id>/task.md` (sole authority) → `brief.md` (background, no
    criteria; the task book wins on conflict).
 3. Start: `C --state <task-id> "In Progress" --by <ID>`, then build per the task book.
 4. Close-out: `C --state <task-id> "Awaiting Review" --by <ID> --note '<artifacts + smoke check + leftovers>'`

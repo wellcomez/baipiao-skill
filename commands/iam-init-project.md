@@ -23,7 +23,7 @@ project copy `docs/agent-collab` if present, otherwise the installed skill's par
    layout, instruction file only). `--only` limits native entries to those hosts and creates a
    missing config dir for them. Do NOT pass `--no-native`: it skips native entries, which then get
    hand-built as copies instead of symlinks. This copies the protocol into `P/docs/agent-collab/`,
-   creates `P/tools/collab-files.txt` + `P/docs/collab/`, and installs one relative symlink per
+   creates `P/tools/collab-files.txt` + `P/.iamdb/`, and installs one relative symlink per
    selected host. Read the output; if a part is `reused`/`unchanged`, keep it — never overwrite
    project data. After this, the project copy `P/docs/agent-collab` becomes the new `U`.
 

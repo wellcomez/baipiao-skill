@@ -52,7 +52,7 @@ These roles can be added when you need them (details in `ROLES.md`):
 
 ## What it gives you
 
-- Everyone reads the same records: task sheets and verdicts live in `docs/collab/` in your repo, so
+- Everyone reads the same records: task sheets and verdicts live in `.iamdb/` in your repo, so
   another window or another machine picks up where you left off.
 - The dispatcher does not build, and the verifier is not the builder — nobody referees their own game.
 - Each agent is handed only what concerns it (task, red lines, required reading, acceptance command)
@@ -125,7 +125,7 @@ deterministic scripting / CI (`--dry-run`, `--json`, `--force`, `--status`, `--u
 It can also do a full deployment in one shot (`python3 <repo>/tools/deploy.py` from the project root).
 
 Both main paths leave `docs/agent-collab/` (the self-contained unit), `tools/collab-files.txt` +
-`docs/collab/` (the ledger), and an entry in the project-root `AGENTS.md`. The unit's skills entries
+`.iamdb/` (the ledger), and an entry in the project-root `AGENTS.md`. The unit's skills entries
 are symlinks to the single copy — never duplicated. Full details: [DEPLOY-README.md](./DEPLOY-README.md).
 
 ## How to use it
@@ -133,7 +133,7 @@ are symlinks to the single copy — never duplicated. Full details: [DEPLOY-READ
 After installing you never touch the command line: open your project and talk to the agent.
 
 The first time, say "set up iam collaboration in this project", or just type `/iam-gm`. It asks you to
-authorize the first dispatcher, then creates `docs/collab/` in your repo.
+authorize the first dispatcher, then creates `.iamdb/` in your repo.
 
 ### Just talk — or use the commands
 

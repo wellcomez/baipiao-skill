@@ -91,7 +91,7 @@ python3 <协议仓库>/tools/deploy.py
 | `docs/agent-collab/` | 协议单元副本（`iam/`、`tools/`、`templates/`、`commands/`、`AGENTS.md`…） |
 | `AGENTS.md`（追加受管块） | 通用入口：告诉任何 Agent 读 `SKILL.md`、`--whoami`、说人话进状态 |
 | `tools/collab-files.txt` | 项目清单（由协议自带 `collab.py --init` 生成） |
-| `docs/collab/` | 账本骨架（agents / tasks / decisions / archive） |
+| `.iamdb/` | 账本骨架（agents / tasks / decisions / archive） |
 | `.claude/` / `.gemini/` / `.workbuddy/` … | 已存在配置目录的 Agent，生成**指向唯一副本的符号链接** + 原生命令入口 |
 
 常用开关：`--only claude,workbuddy`（只给选中的 Agent 建原生入口，未选中的一律不碰，选中的缺目录也会建）、
@@ -143,5 +143,5 @@ python3 <协议仓库>/tools/deploy.py
 ## 卸载
 
 用可选工具做精确回滚：`python3 <协议仓库>/tools/deploy.py --uninstall --target <项目>`。
-它只删部署器创建的内容（靠 manifest 记账），`docs/collab/` 与 `tools/collab-files.txt`
+它只删部署器创建的内容（靠 manifest 记账），`.iamdb/` 与 `tools/collab-files.txt`
 是项目数据，永不删除。

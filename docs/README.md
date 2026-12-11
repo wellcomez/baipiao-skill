@@ -152,7 +152,7 @@ role names of people stay as written). The tool reads legacy Chinese tokens and 
 - New writes (init / register / state / accept / archive / handover) are English-only.
 - Migrating an existing Chinese ledger: run `python3 tools/migrate_en.py --root <collab-root> --manifest <project>/tools/collab-files.txt`
   (dry run, lists files) → rerun with `--write`, then `--check` and `--selftest`. The script rewrites only
-  schema tokens; prose stays untouched. Back up `docs/collab/` first.
+  schema tokens; prose stays untouched. Back up `.iamdb/` first.
 
 ## Making each tool see it (pointer-style integration)
 

@@ -10,7 +10,7 @@ PROTOCOL_VERSION: 0.2
 
 # Collab root (the single authoritative physical location).
 # Resolution order: env COLLAB_ROOT > this declaration > <git common dir>/collab
-COLLAB_ROOT: docs/collab
+COLLAB_ROOT: .iamdb
 
 # Constrained files (globs expanded by the checker)
 FILE: decisions/*.md

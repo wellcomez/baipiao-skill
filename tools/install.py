@@ -8,7 +8,7 @@ detected agent host gets a single skill entry:
 
 The link is a symlink on POSIX and a directory junction on Windows (copy
 fallback when neither is permitted). No project directory is touched: projects
-only keep their own ledger at docs/collab/.
+only keep their own ledger at .iamdb/.
 
 Hosts without a skills directory get a one-line pointer in their global
 instruction file instead (currently Codex: ~/.codex/AGENTS.md).
@@ -255,7 +255,7 @@ def pointer_block() -> str:
         f"`{PROTOCOL}`. Before dispatching, executing or verifying a task in any project, read "
         f"`{PROTOCOL / 'iam' / 'SKILL.md'}` and run "
         f"`python3 {PROTOCOL / 'tools' / 'collab.py'} --whoami <ID>`. "
-        "Task books and ledgers stay in the project's `docs/collab/`.\n"
+        "Task books and ledgers stay in the project's `.iamdb/`.\n"
         f"{END}"
     )
 

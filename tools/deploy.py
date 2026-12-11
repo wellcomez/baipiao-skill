@@ -22,7 +22,7 @@ What it writes into the target project (all reversible, all recorded in a manife
   docs/agent-collab/          self-contained protocol unit (a copy of this repo's content)
   AGENTS.md                   a managed pointer block (appended; existing text preserved)
   tools/collab-files.txt      project manifest (written by the protocol's own collab.py --init)
-  docs/collab/                ledger skeleton (agents/ tasks/ decisions/ archive/)
+  .iamdb/                     ledger skeleton (agents/ tasks/ decisions/ archive/)
   <host>/skills/iam           native skill entries — relative symlinks into docs/agent-collab/iam
   <host>/commands/iam-*       native slash commands (md / toml / prompt)
 
@@ -105,7 +105,7 @@ def pointer_block(target: Path) -> str:
         f"2. Run `python3 {u}/tools/collab.py --whoami <ID>` with `<ID>` = `<role>-<name>`\n"
         "   (e.g. `GM-01`, `dev-piggy`, `verify-01`). Its output is the authoritative constraint:\n"
         "   identity, task, red lines, required reading, acceptance commands and steps.\n\n"
-        "Task books and the ledger live in `docs/collab/`. No slash command is required — plain\n"
+        "Task books and the ledger live in `.iamdb/`. No slash command is required — plain\n"
         "phrases work: \"we need X / start a task\" → define; \"dispatch it\" → dispatch; \"you are\n"
         "dev-01\" → execute; \"accept it\" → verify; \"what's the status\" → status; \"clean up dead\n"
         "tasks\" → config. Never hand-edit the ledger or `tools/collab-files.txt`; write only via\n"
@@ -121,7 +121,7 @@ def copilot_block(target: Path) -> str:
         "This project uses the iam multi-agent collaboration protocol. Before dispatching,\n"
         f"executing or verifying a task, read `{u}/iam/SKILL.md` and run\n"
         f"`python3 {u}/tools/collab.py --whoami <ID>`. Task books and the ledger are in\n"
-        f"`docs/collab/`. Plain instructions (\"we need X\", \"dispatch it\", \"you are dev-01\",\n"
+        f"`.iamdb/`. Plain instructions (\"we need X\", \"dispatch it\", \"you are dev-01\",\n"
         f"\"accept it\") enter the matching state.\n"
         f"{COPILOT_END}"
     )
@@ -550,7 +550,7 @@ where they semantically fit. The script only handles deterministic filesystem wo
    commands you ran with their exit codes, and anything left over.
 
 ## Boundaries
-- Do not touch business code. Do not hand-edit the ledger (`docs/collab/`) or `tools/collab-files.txt`.
+- Do not touch business code. Do not hand-edit the ledger (`.iamdb/`) or `tools/collab-files.txt`.
 - Do not restate protocol criteria in the instruction files — `--whoami` is the sole source.
 - Do not create tasks, dispatch, or accept work for the user.
 - Every inserted section must carry the `iam:deploy:begin/end` markers above.
@@ -738,7 +738,7 @@ def cmd_uninstall(args) -> int:
         say(f"[{prefix}] {p}")
     if not removed:
         say("nothing to remove")
-    say("[kept] docs/collab/ and tools/collab-files.txt (project data, never deleted)")
+    say("[kept] .iamdb/ and tools/collab-files.txt (project data, never deleted)")
     return 0
 
 

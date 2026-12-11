@@ -11,7 +11,7 @@ supports placeholders); may be empty (a task ID may be supplied too).
 
 1. `C --status`: determine the task ID (argument / context / the only `Pending` task; ask the user only if
    ambiguous) and the dispatch-right holder `<lead-ID>`.
-2. Read `docs/collab/tasks/<task-id>/task.md`; if missing → not a dispatch, go back to `/iam-gm`.
+2. Read `.iamdb/tasks/<task-id>/task.md`; if missing → not a dispatch, go back to `/iam-gm`.
 3. Executor ID: use the argument if given (format `<role-prefix>-<name>`; names in Chinese / letters,
    e.g. `dev-piggy`, `ux-xiaoli`; **never bare numbers like `dev-01`**, parallel windows get mixed up);
    if absent, ask the user or name it from the task context; it must not equal `<lead-ID>` (the
