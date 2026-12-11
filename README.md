@@ -124,7 +124,7 @@ precise uninstall (it tracks exactly what it created via a manifest), status que
 deterministic scripting / CI (`--dry-run`, `--json`, `--force`, `--status`, `--uninstall`).
 It can also do a full deployment in one shot (`python3 <repo>/tools/deploy.py` from the project root).
 
-Both main paths leave `docs/agent-collab/` (the self-contained unit), `tools/collab-files.txt` +
+Both main paths leave `docs/agent-collab/` (the self-contained unit), `.iamdb/collab-files.txt` +
 `.iamdb/` (the ledger), and an entry in the project-root `AGENTS.md`. The unit's skills entries
 are symlinks to the single copy — never duplicated. Full details: [DEPLOY-README.md](./DEPLOY-README.md).
 

@@ -330,7 +330,7 @@ class Checker:
     def load_manifest(self):
         f = self.find
         if not os.path.isfile(self.manifest):
-            f.bad("受约束文件清单不存在：%s（协议要求项目侧 tools/collab-files.txt；模板见 %s）"
+            f.bad("受约束文件清单不存在：%s（协议要求项目侧 .iamdb/collab-files.txt；模板见 %s）"
                   % (self.manifest, os.path.join(PROTO_DIR, "templates", "collab-files.txt")))
             return False
         self.m = parse_manifest(self.manifest)
@@ -438,9 +438,9 @@ class Checker:
         for wt in paths:
             if not wt or os.path.realpath(wt) == os.path.realpath(self.project_root):
                 continue
-            mf = os.path.join(wt, "tools", "collab-files.txt")
+            mf = os.path.join(wt, ".iamdb", "collab-files.txt")
             if not os.path.isfile(mf):
-                self.find.warn("worktree %s 没有 tools/collab-files.txt，无法核对协作根一致性" % wt)
+                self.find.warn("worktree %s 没有 .iamdb/collab-files.txt，无法核对协作根一致性" % wt)
                 continue
             root = parse_manifest(mf)["root"]
             if not root:
@@ -1025,7 +1025,7 @@ def run_selftest():
                 fails += 1
                 continue
         argv = [sys.executable, os.path.abspath(__file__),
-                "--project-root", fx, "--manifest", os.path.join(fx, "tools", "collab-files.txt")]
+                "--project-root", fx, "--manifest", os.path.join(fx, ".iamdb", "collab-files.txt")]
         if args:
             argv += args.split()
         pr = subprocess.run(argv, capture_output=True, text=True)
@@ -1101,7 +1101,7 @@ def main(argv):
             return 2
     project_root = os.path.realpath(project_root)
     if not manifest:
-        manifest = os.path.join(project_root, "tools", "collab-files.txt")
+        manifest = os.path.join(project_root, ".iamdb", "collab-files.txt")
 
     ck = Checker(project_root, manifest, root_override)
     if mode == "whoami":

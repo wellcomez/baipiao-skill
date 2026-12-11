@@ -5,7 +5,7 @@ argument-hint: "[task-id or ID]"
 
 Enter **Manager · Cleanup** (no building, no dispatching, no acceptance).
 Argument = task ID or ID (i.e. `$ARGUMENTS` where the host supports placeholders); may be empty.
-`U` = the protocol unit — the project copy `docs/agent-collab` if present, otherwise the parent of the `iam/SKILL.md` you loaded (resolve the link; typically `$IAM_HOME/protocol`, default `~/.iam/protocol`); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 ## Steps
 
@@ -19,5 +19,5 @@ Argument = task ID or ID (i.e. `$ARGUMENTS` where the host supports placeholders
 ## Boundaries
 
 - Never edit the executor's code, never self-verify, do not touch the checker or
-  `tools/collab-files.txt`; roster entries are maintained by their owners via `--whoami --register`.
+  `.iamdb/collab-files.txt`; roster entries are maintained by their owners via `--whoami --register`.
 <!-- managed by tools/install.py -->

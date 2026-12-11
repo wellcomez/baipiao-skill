@@ -119,7 +119,7 @@ def main(argv):
             return 2
     project_root = os.path.realpath(project_root)
     if not manifest:
-        manifest = os.path.join(project_root, "tools", "collab-files.txt")
+        manifest = os.path.join(project_root, ".iamdb", "collab-files.txt")
 
     abs_root = os.path.join(project_root, root) if not os.path.isabs(root) else root
     if os.path.isdir(abs_root) and os.listdir(abs_root):

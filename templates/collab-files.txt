@@ -1,6 +1,6 @@
 # Constrained-file manifest (project-side instance template, protocol v0.2)
 #
-# Copy to <project-root>/tools/collab-files.txt and adjust the values per project.
+# Copy to <project-root>/.iamdb/collab-files.txt and adjust the values per project.
 # The checker only scans the files declared here; docs outside the manifest are unconstrained
 # and must not be used as completion evidence.
 # Syntax: one `KEY: value` per line; `#` starts a comment; paths are relative to the collab root
@@ -40,7 +40,7 @@ SIGN_RE: (Implementer / Verifier|完成者 / 实施者): *[A-Za-z0-9_.-]+
 
 # Required reading (must exist, relative to the project root)
 MUST_READ: AGENTS.md
-MUST_READ: tools/collab-files.txt
+MUST_READ: .iamdb/collab-files.txt
 
 # Copy-ban exemptions (glob, relative to project root; same-named files allowed outside the collab root)
 # IGNORE_COPY: web/docs/**/plan.md

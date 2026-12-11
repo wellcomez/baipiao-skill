@@ -113,7 +113,7 @@ external distribution is actually needed.
 2. **Create the collab root + manifest + authorize the first dispatcher** from the project root:
    `python3 ~/.iam/protocol/tools/collab.py --init --coord GM-01 --authorizer <name>`
    — creates `<COLLAB_ROOT>/{agents,tasks,decisions,archive}/`, the project-side
-   `tools/collab-files.txt`, the first dispatcher's agent file (`Dispatch-Right=Holder`) and that user's
+   `.iamdb/collab-files.txt`, the first dispatcher's agent file (`Dispatch-Right=Holder`) and that user's
    decision book. (With the legacy layout, run `<protocol-unit>/tools/collab.py` instead.)
 3. **Adjust the manifest**: set `COLLAB_ROOT` / `SIGN` (signature sites) / `SIGN_RE` / `MUST_READ` /
    `MAX_LINES` per project.
@@ -150,7 +150,7 @@ role names of people stay as written). The tool reads legacy Chinese tokens and 
 - Legacy Chinese keys, states, stages, sections and machine-line values are normalized on read, so old
   ledgers keep checking green; `--state`, `--accept --verdict` also accept the Chinese aliases.
 - New writes (init / register / state / accept / archive / handover) are English-only.
-- Migrating an existing Chinese ledger: run `python3 tools/migrate_en.py --root <collab-root> --manifest <project>/tools/collab-files.txt`
+- Migrating an existing Chinese ledger: run `python3 tools/migrate_en.py --root <collab-root> --manifest <project>/.iamdb/collab-files.txt`
   (dry run, lists files) → rerun with `--write`, then `--check` and `--selftest`. The script rewrites only
   schema tokens; prose stays untouched. Back up `.iamdb/` first.
 
@@ -332,7 +332,7 @@ reproduce with the commands above, no extra scripts needed.
 ### Not covered (next cutover batch, not v0.2 acceptance items)
 
 - The other host copies (Qoder / Zcode / WorkBuddy / Trae / Copilot): their 24 command files and skill
-  copies are still v1 — the v2 cutover (merge, ledger migration, `tools/collab-files.txt` switch) happens
+  copies are still v1 — the v2 cutover (merge, ledger migration, `.iamdb/collab-files.txt` switch) happens
   and is tested in one batch.
 - No sh twin: only the python3 implementation exists; cross-implementation output comparison not done.
 - `--migrate` is not implemented: use `tools/migrate_en.py` (dry-run by default; `--write` applies) with

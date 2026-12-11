@@ -5,7 +5,7 @@ argument-hint: "[requirement]"
 
 Enter **Manager · Define** (the dispatcher themselves; no building, no dispatching). Argument = the
 requirement attached to the command (i.e. `$ARGUMENTS` where the host supports placeholders); may be empty.
-`U` = the protocol unit — the project copy `docs/agent-collab` if present, otherwise the parent of the `iam/SKILL.md` you loaded (resolve the link; typically `$IAM_HOME/protocol`, default `~/.iam/protocol`); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 ## Steps
 
@@ -25,7 +25,7 @@ requirement attached to the command (i.e. `$ARGUMENTS` where the host supports p
 
 ## Boundaries
 
-- No business code; do not touch `tools/collab-files.txt` or the checker; no self-assigned IDs.
+- No business code; do not touch `.iamdb/collab-files.txt` or the checker; no self-assigned IDs.
 - Dispatch happens via `/iam-kickoff`, not here; acceptance via `/iam-review`.
 - The source plan only receives task-ID pointer back-fills; never edit its entry text.
 <!-- managed by tools/install.py -->

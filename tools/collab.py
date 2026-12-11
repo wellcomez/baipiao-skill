@@ -2,7 +2,7 @@
 """collab.py — multi-agent collaboration protocol tool (protocol v0.2, v2 storage model).
 
 Zero dependencies: Python 3.8+ standard library. All decisions are driven by
-<project root>/tools/collab-files.txt; no project paths are hardcoded.
+<project root>/.iamdb/collab-files.txt; no project paths are hardcoded.
 
 Usage (run at repo root; --project-root selects another project):
   collab.py --init --coord <ID> --authorizer <name> [--workspace <workspace>]
@@ -125,7 +125,7 @@ SIGN: decisions/*.md#*=rows-all
 SIGN_RE: (Implementer / Verifier|完成者 / 实施者): *[A-Za-z0-9_.-]+
 
 MUST_READ: AGENTS.md
-MUST_READ: tools/collab-files.txt
+MUST_READ: .iamdb/collab-files.txt
 
 MAX_LINES: 300
 """
@@ -227,7 +227,7 @@ def parse_args(argv):
 def find_project_root(start):
     d = Path(start).resolve()
     for p in [d] + list(d.parents):
-        if (p / "tools" / "collab-files.txt").is_file():
+        if (p / ".iamdb" / "collab-files.txt").is_file():
             return p
     return None
 
@@ -268,8 +268,8 @@ def load_ctx(opts):
     start = opts.get("project_root") or os.getcwd()
     proj = find_project_root(start)
     if proj is None:
-        raise Fail(f"Project root not found (no tools/collab-files.txt above {start})")
-    mpath = Path(opts["manifest"]) if opts.get("manifest") else proj / "tools" / "collab-files.txt"
+        raise Fail(f"Project root not found (no .iamdb/collab-files.txt above {start})")
+    mpath = Path(opts["manifest"]) if opts.get("manifest") else proj / ".iamdb" / "collab-files.txt"
     if not mpath.is_file():
         raise Fail(f"Manifest not found: {mpath}")
     cfg = load_manifest(mpath)
@@ -1056,7 +1056,7 @@ def cmd_check(proj, root, cfg, opts, pos):
 
     # manifest
     if "PROTOCOL_VERSION" not in cfg:
-        f.bad(f"Manifest is missing PROTOCOL_VERSION: {proj / 'tools' / 'collab-files.txt'}")
+        f.bad(f"Manifest is missing PROTOCOL_VERSION: {proj / '.iamdb' / 'collab-files.txt'}")
 
     # required reading
     for p in cfg["MUST_READ"]:
@@ -1255,7 +1255,7 @@ def cmd_init(opts, pos):
     proj = Path(opts.get("project_root") or os.getcwd()).resolve()
     if not proj.is_dir():
         raise Fail(f"Project root does not exist: {proj}")
-    mpath = proj / "tools" / "collab-files.txt"
+    mpath = proj / ".iamdb" / "collab-files.txt"
     if mpath.exists():
         raise Fail(f"Already exists, refusing to overwrite: {mpath}", 1)
     coord = opts.get("coord") or "GM-01"

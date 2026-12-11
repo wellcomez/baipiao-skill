@@ -123,7 +123,7 @@ if [ -z "$PROJECT_ROOT" ]; then
   [ -n "$PROJECT_ROOT" ] || { printf '✗ 无法定位项目根（不在 git 仓库内）；请传 --project-root\n' >&2; exit 2; }
 fi
 PROJECT_ROOT=$(CDPATH= cd -- "$PROJECT_ROOT" && pwd -P) || exit 2
-[ -n "$MANIFEST" ] || MANIFEST="$PROJECT_ROOT/tools/collab-files.txt"
+[ -n "$MANIFEST" ] || MANIFEST="$PROJECT_ROOT/.iamdb/collab-files.txt"
 [ -f "$MANIFEST" ] || { printf '✗ 项目清单不存在：%s\n  冷启动：sh %s/tools/collab-init.sh\n' "$MANIFEST" "$PROTO_DIR" >&2; exit 1; }
 
 MVER=$(awk -F: '/^PROTOCOL_VERSION[ \t]*:/{sub(/^[^:]*:[ \t]*/,""); gsub(/[ \t]/,""); print; exit}' "$MANIFEST")
@@ -248,7 +248,7 @@ TITLE_SAFE=$(printf '%s' "$TITLE" | tr '|' '｜' | tr '\n' ' ')
 if [ -s "$TMPD/allow" ]; then ALLOW=$(cat "$TMPD/allow"); else ALLOW="- 待补（派发者未给 --allow）"; fi
 if [ -s "$TMPD/outscope" ]; then OUTSCOPE=$(cat "$TMPD/outscope"); else OUTSCOPE="- 待补（派发者未给 --out-scope）"; fi
 if [ -s "$TMPD/redline" ]; then REDLINE=$(cat "$TMPD/redline")
-else REDLINE="- 不得改任务书头信息的 ID / 角色 / 前置依赖 / 验收者ID；不得自验收；不得改检查器与 tools/collab-files.txt；不得自行扩范围"; fi
+else REDLINE="- 不得改任务书头信息的 ID / 角色 / 前置依赖 / 验收者ID；不得自验收；不得改检查器与 .iamdb/collab-files.txt；不得自行扩范围"; fi
 if [ -s "$TMPD/mustread" ]; then MUSTREAD=$(cat "$TMPD/mustread")
 elif [ -s "$TMPD/manifest-mustread" ]; then MUSTREAD=$(sed 's/^/- /' "$TMPD/manifest-mustread")
 else MUSTREAD="- AGENTS.md"; fi
@@ -269,7 +269,7 @@ fi
   printf '截止时间:   %s\n' "$DUE"
   printf '状态:       已派发\n'
   printf '协议版本:   %s\n' "$MVER"
-  printf '署名要求:   完成者 / 实施者:%s（落点：见 tools/collab-files.txt 的 SIGN 声明）\n' "$DEV"
+  printf '署名要求:   完成者 / 实施者:%s（落点：见 .iamdb/collab-files.txt 的 SIGN 声明）\n' "$DEV"
   if [ "$ROLE" = "运维部署" ]; then
     printf '发布环境:   %s\n' "$DEPLOY_ENV"
     printf '发布窗口:   %s\n' "$DEPLOY_WINDOW"

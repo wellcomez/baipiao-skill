@@ -114,7 +114,7 @@ skills / commands 只是额外增强。部署由 Agent 主导，两条主路径�
 （靠 manifest 记账，只删自己建的）、状态查询、确定性脚本 / CI（`--dry-run`、`--json`、`--force`、
 `--status`、`--uninstall`）。它也能一条命令完成整个部署（在项目根跑 `python3 <仓库>/tools/deploy.py`）。
 
-两条主路径都会留下 `docs/agent-collab/`（自包含单元）、`tools/collab-files.txt` + `.iamdb/`
+两条主路径都会留下 `docs/agent-collab/`（自包含单元）、`.iamdb/collab-files.txt` + `.iamdb/`
 （账本），以及项目根 `AGENTS.md` 里的入口。各 Agent 的 skills 入口都是指向唯一副本的符号链接，
 不复制多份。完整说明见 [DEPLOY-README.md](./DEPLOY-README.md)。
 

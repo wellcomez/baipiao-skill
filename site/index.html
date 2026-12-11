@@ -79,7 +79,7 @@
       </div>
       <p class="callout">所以别纠结哪个模型最强：模型强不强，看它干什么活——定任务、把关要强的，执行交给够用的，规矩替你把关。</p>
       <div class="benefit-row">
-        <div><strong>大家看同一份记录</strong><span>任务书、验收结果都在账本根 <code>&lt;root&gt;</code>（默认项目根的 <code>.collab/</code>），换个窗口、换台机器都接得上。</span></div>
+        <div><strong>大家看同一份记录</strong><span>任务书、验收结果都在账本根 <code>&lt;root&gt;</code>（默认项目根的 <code>.iamdb/</code>），换个窗口、换台机器都接得上。</span></div>
         <div><strong>没人既当运动员又当裁判</strong><span>指挥的不干活，验收的不是干活的。</span></div>
         <div><strong>只拿自己那部分</strong><span>每个 Agent 开工时只拿到任务、红线、必读、验收命令，不用读完整个规则。</span></div>
       </div>
@@ -160,7 +160,7 @@ python3 tools/install.py</code></pre></div>
         <div><strong>路径二最省事</strong><p>装了技能后说「在这个项目里启用 iam」，Agent 进入 Project Init。<code>SKILL.md</code> 的 step 0 默认禁止建账本，Project Init 是唯一例外。</p></div>
       </div>
       <div class="callout callout-soft"><strong><code>tools/deploy.py</code> 是可选辅助工具，不是部署的必经之路。</strong>它不可替代的用途是：精确卸载（靠 manifest 记账，只删自己建的）、状态查询、确定性脚本 / CI（<code>--dry-run</code>、<code>--json</code>、<code>--force</code>、<code>--status</code>、<code>--uninstall</code>）。它也能一条命令完成整个部署（在项目根跑 <code>python3 &lt;仓库&gt;/tools/deploy.py</code>）。</div>
-      <p class="muted">两条主路径都会留下 <code>docs/agent-collab/</code>（自包含单元）、<code>tools/collab-files.txt</code> + 账本根 <code>&lt;root&gt;</code>（默认项目根的 <code>.collab/</code>），以及项目根 <code>AGENTS.md</code> 里的入口。各 Agent 的 skills 入口都是<strong>指向唯一副本的符号链接</strong>，不复制多份。</p>
+      <p class="muted">两条主路径都会留下 <code>docs/agent-collab/</code>（自包含单元）、<code>.iamdb/collab-files.txt</code> + 账本根 <code>&lt;root&gt;</code>（默认项目根的 <code>.iamdb/</code>），以及项目根 <code>AGENTS.md</code> 里的入口。各 Agent 的 skills 入口都是<strong>指向唯一副本的符号链接</strong>，不复制多份。</p>
     </div>
   </section>
 
@@ -168,7 +168,7 @@ python3 tools/install.py</code></pre></div>
   <section id="usage" class="section">
     <div class="wrap">
       <div class="sec-head"><span class="sec-num">05</span><h2>怎么用：说人话就行</h2></div>
-      <p class="sec-lede">装好之后就不用碰命令行了：打开项目，直接跟 Agent 说话。第一次用，跟它说「在这个项目里启用 iam 协作」，或者直接敲 <code>/iam-gm</code>；它会先问你要不要授权第一个调度者，然后在你仓库里建好账本根 <code>&lt;root&gt;</code>（默认 <code>.collab/</code>）。</p>
+      <p class="sec-lede">装好之后就不用碰命令行了：打开项目，直接跟 Agent 说话。第一次用，跟它说「在这个项目里启用 iam 协作」，或者直接敲 <code>/iam-gm</code>；它会先问你要不要授权第一个调度者，然后在你仓库里建好账本根 <code>&lt;root&gt;</code>（默认 <code>.iamdb/</code>）。</p>
       <div class="table-wrap"><table>
         <thead><tr><th>你说 / 你敲</th><th>Agent 会做什么</th><th>命令</th></tr></thead>
         <tbody>

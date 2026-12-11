@@ -53,7 +53,7 @@ if [ -z "$PROJECT_ROOT" ]; then
   [ -n "$PROJECT_ROOT" ] || { printf '✗ 无法定位项目根（不在 git 仓库内）；请传 --project-root\n' >&2; exit 2; }
 fi
 PROJECT_ROOT=$(CDPATH= cd -- "$PROJECT_ROOT" && pwd -P) || exit 2
-[ -n "$MANIFEST" ] || MANIFEST="$PROJECT_ROOT/tools/collab-files.txt"
+[ -n "$MANIFEST" ] || MANIFEST="$PROJECT_ROOT/.iamdb/collab-files.txt"
 [ -f "$MANIFEST" ] || { printf '✗ 清单不存在：%s\n' "$MANIFEST" >&2; exit 2; }
 
 TMP=$(mktemp -d 2>/dev/null) || TMP="${TMPDIR:-/tmp}/collab-board.$$"

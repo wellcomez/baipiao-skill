@@ -10,11 +10,11 @@ set -u
 
 FX=${1:-}
 [ -n "$FX" ] || { printf '用法：sh selftest-fixture.sh <目标目录>\n' >&2; exit 2; }
-mkdir -p "$FX/tools" "$FX/docs/collab/tasks" || exit 2
+mkdir -p "$FX/.iamdb" "$FX/docs/collab/tasks" || exit 2
 
 printf '# fixture AGENTS.md\n' > "$FX/AGENTS.md"
 
-cat > "$FX/tools/collab-files.txt" <<'MF'
+cat > "$FX/.iamdb/collab-files.txt" <<'MF'
 PROTOCOL_VERSION: 1.0.0
 COLLAB_ROOT: docs/collab
 FILE: plan.md
@@ -28,7 +28,7 @@ SIGN: plan.md#变更记录=rows-all
 SIGN: acceptance.md#*=blocks-h3
 SIGN_RE: 完成者 */ *实施者: *[A-Za-z0-9_.-]+
 MUST_READ: AGENTS.md
-MUST_READ: tools/collab-files.txt
+MUST_READ: .iamdb/collab-files.txt
 MAX_LINES: 2000
 MF
 
@@ -103,7 +103,7 @@ cat > "$FX/docs/collab/tasks/T-20261207-01.md" <<'T1'
 截止时间:   none
 状态:       已完成
 协议版本:   1.0.0
-署名要求:   完成者 / 实施者:dev-01（落点：见 tools/collab-files.txt 的 SIGN 声明）
+署名要求:   完成者 / 实施者:dev-01（落点：见 .iamdb/collab-files.txt 的 SIGN 声明）
 
 ## 目标
 
@@ -139,7 +139,7 @@ cat > "$FX/docs/collab/tasks/T-20261207-02.md" <<'T2'
 截止时间:   none
 状态:       进行中
 协议版本:   1.0.0
-署名要求:   完成者 / 实施者:dev-02（落点：见 tools/collab-files.txt 的 SIGN 声明）
+署名要求:   完成者 / 实施者:dev-02（落点：见 .iamdb/collab-files.txt 的 SIGN 声明）
 
 ## 目标
 

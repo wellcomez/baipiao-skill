@@ -7,16 +7,16 @@ license: Apache-2.0
 # Multi-agent collaboration protocol (entry pointer · v0.2)
 
 This file only **puts the agent into the right state**; it contains no criteria.
-**Do not read the mechanism text in full.** `<unit>` = the protocol unit directory — the project copy
-`docs/agent-collab` if present, otherwise the parent of this `iam/SKILL.md` (resolve the link;
-typically `$IAM_HOME/protocol`, default `~/.iam/protocol`).
+**Do not read the mechanism text in full.** `<unit>` = the parent directory of this `iam/SKILL.md`
+(resolve the link) — you already know this path from loading the skill; no fixed location.
 
 ## Opening (any role)
 
-0. If the project has no `tools/collab-files.txt`, the protocol is not enabled here — stop; do not
+0. If the project has no `.iamdb/collab-files.txt`, the protocol is not enabled here — stop; do not
    create a ledger **except** when the user asks to enable/initialize iam in this project: that is
    the **Project Init** state (`/iam-init-project`), the one state allowed to bootstrap a project
-   (deploy the unit + ledger, then write instruction-file entries). After init, resume normal start.
+   (initialize the ledger with the installed skill's tool, then write instruction-file entries).
+   After init, resume normal start.
 1. `python3 <unit>/tools/collab.py --whoami <ID> [--register]`
    — `<ID>` looks like `<role-prefix>-<name>` (e.g. `dev-piggy`, `ux-xiaoli`; never bare numbers);
    the output is the constraint: identity / task / red lines / required reading / acceptance commands /
@@ -41,7 +41,7 @@ typically `$IAM_HOME/protocol`, default `~/.iam/protocol`).
 | "what's the status" (现在什么情况) | Read-only | `/iam-status` |
 | "clean up dead tasks" (清理死任务) | Manager: cancel + release roster entries | `/iam-config [task-id or ID]` |
 | "hand the unfinished parts of this plan to someone else" (这份计划表里没做完的，交给别人做) | Manager: split, create tasks, assign; do not build | `/iam-gm` (packaging mode) |
-| "enable iam in this project / initialize this project" (在这个项目里启用 iam / 初始化项目) | Project Init: deploy unit + ledger, write instruction-file entries | `/iam-init-project` |
+| "enable iam in this project / initialize this project" (在这个项目里启用 iam / 初始化项目) | Project Init: initialize ledger, write instruction-file entries | `/iam-init-project` |
 
 Tools without slash commands enter via the phrases above; detailed steps per state live in the host
 project's command files (byte-identical across the four hosts, e.g. Qoder).
@@ -61,6 +61,6 @@ project's command files (byte-identical across the four hosts, e.g. Qoder).
 
 - No task book, no work; no self-verification; red blocks; never sign for others.
 - The acceptance form has one runner (the verifier); executors do only a local smoke check.
-- Do not edit the checker or the project manifest `tools/collab-files.txt`; records are write-only; no
+- Do not edit the checker or the project manifest `.iamdb/collab-files.txt`; records are write-only; no
   self-assigned IDs, no role changes.
 - This file must not restate or rewrite criteria; the mechanism text is read-only and never copied.

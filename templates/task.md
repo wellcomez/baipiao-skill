@@ -25,7 +25,7 @@ Protocol-Version: 0.2
 > Status values: `Pending | Dispatched | In Progress | Awaiting Review | Done | Blocked | Cancelled`.
 > **Status exists only in the task-book header**; change it via `--dispatch` / `--state` / `--accept`,
 > each of which appends a signed row to the task's `log.md`.
-> Signature requirements are global constants (see the SIGN declarations in `tools/collab-files.txt`),
+> Signature requirements are global constants (see the SIGN declarations in `.iamdb/collab-files.txt`),
 > not part of the header.
 
 ---

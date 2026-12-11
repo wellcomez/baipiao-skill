@@ -171,7 +171,7 @@ def main(argv):
         print(f"X collab root not found: {root}")
         return 2
     mpath = Path(opts["manifest"]) if opts.get("manifest") else \
-        (Path(opts.get("project_root") or ".").resolve() / "tools" / "collab-files.txt")
+        (Path(opts.get("project_root") or ".").resolve() / ".iamdb" / "collab-files.txt")
     jobs = plan(root)
     if mpath.is_file():
         jobs.append((mpath, convert_manifest))

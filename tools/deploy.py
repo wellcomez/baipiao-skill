@@ -21,7 +21,7 @@ Why this exists (and how it differs from install.py):
 What it writes into the target project (all reversible, all recorded in a manifest):
   docs/agent-collab/          self-contained protocol unit (a copy of this repo's content)
   AGENTS.md                   a managed pointer block (appended; existing text preserved)
-  tools/collab-files.txt      project manifest (written by the protocol's own collab.py --init)
+  .iamdb/collab-files.txt     project manifest (written by the protocol's own collab.py --init)
   .iamdb/                     ledger skeleton (agents/ tasks/ decisions/ archive/)
   <host>/skills/iam           native skill entries — relative symlinks into docs/agent-collab/iam
   <host>/commands/iam-*       native slash commands (md / toml / prompt)
@@ -108,7 +108,7 @@ def pointer_block(target: Path) -> str:
         "Task books and the ledger live in `.iamdb/`. No slash command is required — plain\n"
         "phrases work: \"we need X / start a task\" → define; \"dispatch it\" → dispatch; \"you are\n"
         "dev-01\" → execute; \"accept it\" → verify; \"what's the status\" → status; \"clean up dead\n"
-        "tasks\" → config. Never hand-edit the ledger or `tools/collab-files.txt`; write only via\n"
+        "tasks\" → config. Never hand-edit the ledger or `.iamdb/collab-files.txt`; write only via\n"
         "the tool. Do not edit this block (managed by tools/deploy.py).\n"
         f"{END}"
     )
@@ -245,7 +245,7 @@ def inject_agents_md(target: Path) -> dict:
 
 
 def init_ledger(target: Path, coord: str, authorizer: str, workspace: str | None) -> dict:
-    mpath = target / "tools" / "collab-files.txt"
+    mpath = target / ".iamdb" / "collab-files.txt"
     if mpath.is_file():
         return {"state": "reused"}
     if DRY:
@@ -389,7 +389,7 @@ def scan_site(target: Path) -> dict:
         "config_files": [rel for rel, _ in CONFIG_FILES if (target / rel).exists()],
         "host_dirs": [d for d in HOST_DIRS if (target / d).is_dir()],
         "unit_present": (target / UNIT_REL / "iam" / "SKILL.md").is_file(),
-        "ledger_present": (target / "tools" / "collab-files.txt").is_file(),
+        "ledger_present": (target / ".iamdb" / "collab-files.txt").is_file(),
     }
 
 
@@ -550,7 +550,7 @@ where they semantically fit. The script only handles deterministic filesystem wo
    commands you ran with their exit codes, and anything left over.
 
 ## Boundaries
-- Do not touch business code. Do not hand-edit the ledger (`.iamdb/`) or `tools/collab-files.txt`.
+- Do not touch business code. Do not hand-edit the ledger (`.iamdb/`) or `.iamdb/collab-files.txt`.
 - Do not restate protocol criteria in the instruction files — `--whoami` is the sole source.
 - Do not create tasks, dispatch, or accept work for the user.
 - Every inserted section must carry the `iam:deploy:begin/end` markers above.
@@ -645,7 +645,7 @@ def cmd_status(args) -> int:
         "agents_md": {"present": agents_md.is_file(),
                       "pointer": (BEGIN in agents_md.read_text(encoding="utf-8", errors="replace"))
                       if agents_md.is_file() else False},
-        "ledger": {"manifest": (target / "tools" / "collab-files.txt").is_file(),
+        "ledger": {"manifest": (target / ".iamdb" / "collab-files.txt").is_file(),
                    "root": (target / "docs" / "collab").is_dir()},
         "native": {},
     }
@@ -738,7 +738,7 @@ def cmd_uninstall(args) -> int:
         say(f"[{prefix}] {p}")
     if not removed:
         say("nothing to remove")
-    say("[kept] .iamdb/ and tools/collab-files.txt (project data, never deleted)")
+    say("[kept] .iamdb/ (manifest + ledger, project data, never deleted)")
     return 0
 
 

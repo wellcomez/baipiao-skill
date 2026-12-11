@@ -111,7 +111,7 @@ parse_manifest() {
 
 load_manifest() {
   if [ ! -f "$MANIFEST" ]; then
-    f_bad "受约束文件清单不存在：$MANIFEST（协议要求项目侧 tools/collab-files.txt；模板见 $PROTO_DIR/templates/collab-files.txt）"
+    f_bad "受约束文件清单不存在：$MANIFEST（协议要求项目侧 .iamdb/collab-files.txt；模板见 $PROTO_DIR/templates/collab-files.txt）"
     return 1
   fi
   parse_manifest "$MANIFEST" > "$TMP/m.tsv" || return 1
@@ -195,9 +195,9 @@ check_worktrees() {
   while IFS= read -r wt; do
     [ -n "$wt" ] || continue
     [ "$wt" = "$PROJECT_ROOT" ] && continue
-    mf="$wt/tools/collab-files.txt"
+    mf="$wt/.iamdb/collab-files.txt"
     if [ ! -f "$mf" ]; then
-      printf 'WARN%s%s\n' "$TAB" "worktree $wt 没有 tools/collab-files.txt，无法核对协作根一致性" >> "$TMP/wtfind.txt"
+      printf 'WARN%s%s\n' "$TAB" "worktree $wt 没有 .iamdb/collab-files.txt，无法核对协作根一致性" >> "$TMP/wtfind.txt"
       continue
     fi
     r=$(parse_manifest "$mf" | awk -F"$TAB" '$1=="COLLAB_ROOT"{print $2; exit}')
@@ -858,9 +858,9 @@ run_selftest() {
         || { printf '✗ %s：改坏动作执行失败\n' "$name"; fails=$((fails+1)); continue; }
     fi
     if [ -n "${args:-}" ]; then
-      out=$(sh "$PROTO_DIR/tools/collab-check.sh" --project-root "$fx" --manifest "$fx/tools/collab-files.txt" $args 2>&1)
+      out=$(sh "$PROTO_DIR/tools/collab-check.sh" --project-root "$fx" --manifest "$fx/.iamdb/collab-files.txt" $args 2>&1)
     else
-      out=$(sh "$PROTO_DIR/tools/collab-check.sh" --project-root "$fx" --manifest "$fx/tools/collab-files.txt" 2>&1)
+      out=$(sh "$PROTO_DIR/tools/collab-check.sh" --project-root "$fx" --manifest "$fx/.iamdb/collab-files.txt" 2>&1)
     fi
     rc=$?
     okflag=1
@@ -974,7 +974,7 @@ case "$MODE" in
       [ -n "$PROJECT_ROOT" ] || { printf '✗ 无法定位项目根（不在 git 仓库内）；请传 --project-root\n' >&2; exit 2; }
     fi
     PROJECT_ROOT=$(CDPATH= cd -- "$PROJECT_ROOT" && pwd -P) || exit 2
-    [ -n "$MANIFEST" ] || MANIFEST="$PROJECT_ROOT/tools/collab-files.txt"
+    [ -n "$MANIFEST" ] || MANIFEST="$PROJECT_ROOT/.iamdb/collab-files.txt"
     run_ids; exit $? ;;
   whoami|full)
     if [ -z "$PROJECT_ROOT" ]; then
@@ -982,7 +982,7 @@ case "$MODE" in
       [ -n "$PROJECT_ROOT" ] || { printf '✗ 无法定位项目根（不在 git 仓库内）；请传 --project-root\n' >&2; exit 2; }
     fi
     PROJECT_ROOT=$(CDPATH= cd -- "$PROJECT_ROOT" && pwd -P) || exit 2
-    [ -n "$MANIFEST" ] || MANIFEST="$PROJECT_ROOT/tools/collab-files.txt"
+    [ -n "$MANIFEST" ] || MANIFEST="$PROJECT_ROOT/.iamdb/collab-files.txt"
     if [ "$MODE" = "whoami" ]; then run_whoami; exit $?; fi
     run_full; exit $? ;;
 esac

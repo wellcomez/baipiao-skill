@@ -300,7 +300,7 @@ def main(argv):
             return 2
     project_root = os.path.realpath(project_root)
     if not manifest:
-        manifest = os.path.join(project_root, "tools", "collab-files.txt")
+        manifest = os.path.join(project_root, ".iamdb", "collab-files.txt")
     if not os.path.isfile(manifest):
         sys.stderr.write("✗ 项目清单不存在：%s\n  冷启动：python3 %s\n"
                          % (manifest, os.path.join(PROTO_DIR, "tools", "collab-init.py")))
@@ -446,7 +446,7 @@ def main(argv):
     outscope_txt = "\n".join(outscope) if outscope else "- 待补（派发者未给 --out-scope）"
     redline_txt = "\n".join(redline) if redline else (
         "- 不得改任务书头信息的 ID / 角色 / 前置依赖 / 验收者ID；不得自验收；"
-        "不得改检查器与 tools/collab-files.txt；不得自行扩范围")
+        "不得改检查器与 .iamdb/collab-files.txt；不得自行扩范围")
     if mustread:
         mustread_txt = "\n".join(mustread)
     elif manifest_mustread:
@@ -471,7 +471,7 @@ def main(argv):
     body.append("截止时间:   %s" % due)
     body.append("状态:       已派发")
     body.append("协议版本:   %s" % mver)
-    body.append("署名要求:   完成者 / 实施者:%s（落点：见 tools/collab-files.txt 的 SIGN 声明）" % dev)
+    body.append("署名要求:   完成者 / 实施者:%s（落点：见 .iamdb/collab-files.txt 的 SIGN 声明）" % dev)
     if role == "运维部署":
         body.append("发布环境:   %s" % deploy_env)
         body.append("发布窗口:   %s" % deploy_window)
