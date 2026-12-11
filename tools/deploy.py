@@ -23,12 +23,17 @@ What it writes into the target project (all reversible, all recorded in a manife
   AGENTS.md                   a managed pointer block (appended; existing text preserved)
   tools/collab-files.txt      project manifest (written by the protocol's own collab.py --init)
   docs/collab/                ledger skeleton (agents/ tasks/ decisions/ archive/)
-  <host>/skills/iam           native skill entries for hosts present in the project
+  <host>/skills/iam           native skill entries — relative symlinks into docs/agent-collab/iam
   <host>/commands/iam-*       native slash commands (md / toml / prompt)
+
+Skill entries are always symlinks, never copies: one copy of the protocol per project, all
+hosts pointing at it. `--only` scopes native entries to the hosts the user actually chose and
+creates a missing config dir for them, so a limited selection stays a limited footprint.
 
 Examples:
   python3 tools/deploy.py                       # from the project root
   python3 tools/deploy.py --target /path/to/project
+  python3 tools/deploy.py --only claude,workbuddy   # only these hosts get native entries
   python3 tools/deploy.py --dry-run --json --target /path/to/project
   python3 tools/deploy.py --status --target /path/to/project
   python3 tools/deploy.py --uninstall --target /path/to/project
@@ -257,16 +262,33 @@ def init_ledger(target: Path, coord: str, authorizer: str, workspace: str | None
     return {"state": "ok", "coord": coord, "authorizer": authorizer}
 
 
-def install_native(target: Path, force: bool) -> dict:
-    """Best-effort native skill/command entries only where a host config dir already exists."""
+def install_native(target: Path, force: bool, only: set[str] | None = None) -> dict:
+    """Native skill/command entries.
+
+    Without `only`: best-effort, only where a host config dir already exists.
+    With `only`: exactly those hosts; a selected host's config dir is created if missing,
+    and every unselected host is left untouched even when its dir exists.
+    """
     results = {}
     src_skill = target / UNIT_REL / "iam"
     cmd_files = sorted((UNIT / "commands").glob("iam-*.md"))
+    known = {key for key, *_ in NATIVE}
+    if only:
+        for key in sorted(only - known):
+            results[key] = {"state": "no-native-layout"}
     for key, cfg, skill_sub, cmd_dir, fmt, always in NATIVE:
-        cfg_path = target / cfg
-        if not cfg_path.is_dir() and not always:
-            results[key] = {"state": "host-not-present"}
+        if only is not None and key not in only:
+            results[key] = {"state": "not-selected"}
             continue
+        cfg_path = target / cfg
+        if not cfg_path.is_dir():
+            if not (always or only is not None):
+                results[key] = {"state": "host-not-present"}
+                continue
+            if DRY:
+                results[key] = {"state": "planned-mkdir"}
+                continue
+            cfg_path.mkdir(parents=True, exist_ok=True)
         entry = {}
         if skill_sub:
             dst = cfg_path / skill_sub / "iam"
@@ -402,16 +424,50 @@ where they semantically fit. The script only handles deterministic filesystem wo
 
 ## Steps
 
-1. **Deterministic part — hand it to the tool.** It copies the protocol unit and creates the
-   ledger skeleton; doing that by hand is error-prone. Run:
+0. **Scope — ASK THE USER which agents to support, before touching anything.** This is a requirement
+   decision, not a technical detail: present the candidate list and let the user pick. Candidates
+   (the parenthesised key is what you pass to `--only` later): Claude Code (`.claude/` = `claude`),
+   WorkBuddy (`.workbuddy/` = `workbuddy`), Gemini CLI (`.gemini/` = `gemini`), OpenCode
+   (`.config/opencode/` = `opencode`), generic `.agents/` (`shared`), Qoder (`.qoder/` = `qoder`),
+   Zcode (`.zcode/` = `zcode`), CodeBuddy (`.codebuddy/` = `codebuddy`), GitHub Copilot
+   (`.github/` = `copilot`) — plus an **"all agents"** option meaning every one of these keys.
+   Cursor has no skills layout (instruction file only), so it has no key.
+
+   **Hard rule: you yourself are always in.** Determine which agent you are currently running as
+   (you know best which one you are), mark that one selected by default, and do NOT let the user
+   unselect it — the user is using this capability through you, so your agent must work. Everything
+   else is the user's choice.
+
+   **Scope discipline:** create directories, instruction-file entries and skill links ONLY for the
+   agents selected (you + the user's picks). For agents NOT selected, do not modify anything — even
+   if their config directory already exists in the project — and never fabricate a pile of unused
+   directories just to look complete (that makes the project messy). Selected agents get a minimal
+   setup even if their config dir does not exist yet. The site snapshot above is informational;
+   the user's selection is the authority.
+
+1. **Deterministic part — hand it to the tool.** It copies the protocol unit, creates the ledger
+   skeleton, and — this is the important part — installs every native skill entry as a relative
+   **symlink**. Do the linking with the tool, not by hand: hand-built entries tend to end up as
+   copies. Run:
 
    ```
-   python3 {src}/tools/deploy.py --target {dest} --no-pointer --no-native --verify
+   python3 {src}/tools/deploy.py --target {dest} --only <keys> --no-pointer --verify
    ```
 
-   `--no-pointer` and `--no-native` deliberately skip editing config files — that is your job
-   in the next step. If the tool reports "already exists / reused", read the message and adapt;
-   never overwrite project data.
+   `<keys>` = the host keys for the agents selected in step 0, comma-separated: `claude`,
+   `workbuddy`, `gemini`, `opencode`, `shared` (= generic `.agents/`), `qoder`, `zcode`,
+   `codebuddy`, `copilot`. Cursor has no skills layout — its entry is the instruction file only,
+   so it has no key here.
+
+   - `--only` makes the tool touch exactly those hosts: it creates a missing config dir for a
+     selected host and leaves every unselected host untouched even when its dir exists. That is
+     how the user's scope is honoured without leaving a mess.
+   - `--no-pointer` skips AGENTS.md / instruction-file editing — that stays your job in step 2.
+   - Do **NOT** pass `--no-native`: entries must be symlinks, and the tool is the reliable link
+     maker.
+
+   If the tool reports "already exists / reused", read the message and adapt; never overwrite
+   project data.
 
    **If this protocol source path is unavailable on the machine, don't stop — bootstrap a local
    copy.** Probe for `git` / `gh` and for any existing copy already on disk (`~/.iam/protocol`, a
@@ -427,7 +483,9 @@ where they semantically fit. The script only handles deterministic filesystem wo
    commonly `AGENTS.md`, `CLAUDE.md` (Claude Code), `GEMINI.md`, `.cursorrules`,
    `.github/copilot-instructions.md`, `.windsurfrules`, rules under `.cursor/` / `.trae/`, and files
    inside agent config dirs. Scan the project root and hidden dirs yourself for any others the
-   snapshot may have missed. Include `AGENTS.md` even if absent — create it. For each such file:
+   snapshot may have missed. Always include `AGENTS.md` (the universal entry) even if absent —
+   create it. For agent-SPECIFIC instruction files (`CLAUDE.md`, `GEMINI.md`, etc.), only create
+   or edit them for agents selected in step 0. For each file in scope:
 
    - Read the whole file first; understand its structure, tone and existing conventions.
    - Insert a short iam collaboration section at the **semantically right place** (e.g. next to
@@ -453,30 +511,43 @@ where they semantically fit. The script only handles deterministic filesystem wo
      (e.g. `CLAUDE.md`, `GEMINI.md`) containing only the iam section. Do not duplicate the
      project's existing rules.
 
-3. **Native skill entries for detected config directories — required for agents to actually USE
-   the skill.** A paragraph in an instruction file only tells an agent the protocol exists; it does
-   NOT give it a loadable skill. For EVERY agent config directory found in the snapshot, put an
-   `iam/` skill entry in that host's skills directory so the agent can load iam as a skill — e.g.
-   `.claude/skills/iam/`, `.workbuddy/skills/iam/`, `.gemini/skills/iam/`,
-   `.config/opencode/skills/iam/`, `.agents/skills/iam/`. **Keep a single source of truth: these
-   entries must be relative symlinks (or the host's equivalent pointer) into the one protocol copy
-   at `docs/agent-collab/iam/`, NOT duplicated copies of `iam/`** — copying wastes space and breaks
-   the single-copy rule. Only fall back to a copy if linking is genuinely impossible, and say so in
-   the report. Hosts that use command/prompt entries instead (`.codebuddy/`, `.cursor/`, `.github/`)
-   get the `iam-*` files from `{src}/commands/`; the `NATIVE` table in `{src}/tools/deploy.py` lists
-   each host's exact layout. Skip hosts not present in the project; never overwrite a foreign skill.
-   If step 1's `deploy.py` was run without `--no-native`, it already installed these as symlinks —
-   verify rather than duplicate.
+3. **Native skill entries — already installed by the tool in step 1; verify, do not redo.** A
+   paragraph in an instruction file only tells an agent the protocol exists; a loadable entry in
+   the host's skills dir is what actually lets it load iam. Step 1 created one relative symlink
+   per selected host: `.claude/skills/iam/`, `.workbuddy/skills/iam/`, `.gemini/skills/iam/`,
+   `.config/opencode/skills/iam/`, `.agents/skills/iam/`, `.zcode/skills/iam/`.
+
+   Verify with:
+
+   ```
+   python3 {src}/tools/deploy.py --target {dest} --status --json
+   ```
+
+   Every selected host must report `"skill": "symlink"`. If one reports `"missing"`, create it as
+   a **relative symlink** to `docs/agent-collab/iam`. If it reports `"dir"`, it is a COPY — delete
+   it and re-link. **Never copy `iam/` into a host dir.** There is exactly one copy of the
+   protocol per project (`docs/agent-collab/iam/`); every entry is a pointer to it, so a protocol
+   update reaches all agents at once.
+
+   Hosts that use command/prompt entries instead (`.codebuddy/`, `.cursor/`, `.github/`) get the
+   `iam-*` files from `{src}/commands/` — step 1 wrote those too; the `NATIVE` table in
+   `{src}/tools/deploy.py` lists each host's exact layout. Never overwrite a foreign skill.
 
 4. **Verify — local smoke only.** Do not create tasks, dispatch, or accept on the user's behalf.
 
    - `python3 docs/agent-collab/tools/collab.py --selftest` (expect all passed)
    - `python3 docs/agent-collab/tools/collab.py --project-root {dest} --whoami {args.coord}` (expect exit 0)
+   - `python3 {src}/tools/deploy.py --target {dest} --status --json` — every selected host's
+     `"skill"` must be `"symlink"`, never `"dir"` (a dir means it was copied) or `"missing"`.
+     Or check by hand: `find . -maxdepth 4 -type d -name iam -not -path './docs/*'` must print
+     nothing; the same with `-type l` must list each selected entry.
    - Re-read every instruction file you edited: is the section in a reasonable place, and does it
      conflict with existing rules?
 
-5. **Report.** List the paths you created/modified (with the insertion point and why you chose it
-   for each instruction file), the commands you ran with their exit codes, and anything left over.
+5. **Report.** State which agents you ended up supporting (including yourself), which were left
+   out at the user's choice, **the link type of each skill entry (symlink / copy)**, the paths you
+   created/modified (with the insertion point and why you chose it for each instruction file), the
+   commands you ran with their exit codes, and anything left over.
 
 ## Boundaries
 - Do not touch business code. Do not hand-edit the ledger (`docs/collab/`) or `tools/collab-files.txt`.
@@ -519,7 +590,10 @@ def cmd_deploy(args) -> int:
         "ledger": init_ledger(target, args.coord, args.authorizer, args.workspace),
     }
     if not args.no_native:
-        summary["native"] = install_native(target, args.force)
+        only = None
+        if getattr(args, "only", None):
+            only = {k.strip() for k in args.only.split(",") if k.strip()}
+        summary["native"] = install_native(target, args.force, only)
 
     data = {
         "protocol_version": VERSION,
@@ -545,8 +619,8 @@ def cmd_deploy(args) -> int:
         say(f"  AGENTS.md {summary['agents_md'].get('state', '-'):<14} {target / 'AGENTS.md'}")
         say(f"  ledger    {summary['ledger'].get('state', '-'):<14} {target / 'tools' / 'collab-files.txt'}")
         for key, ent in summary.get("native", {}).items():
-            if ent.get("state") == "host-not-present":
-                say(f"  {key:<9} host-not-present (skipped)")
+            if ent.get("state") in ("host-not-present", "not-selected", "no-native-layout"):
+                say(f"  {key:<9} {ent['state']} (skipped)")
             else:
                 bits = " ".join(f"{k}={v if isinstance(v, str) else '...'}" for k, v in ent.items())
                 say(f"  {key:<9} {bits}")
@@ -576,6 +650,9 @@ def cmd_status(args) -> int:
         "native": {},
     }
     for key, cfg, skill_sub, cmd_dir, fmt, always in NATIVE:
+        recorded = (manifest.get("native") or {}).get(key) or {}
+        if recorded.get("state") == "not-selected":
+            continue
         cfg_path = target / cfg
         if not cfg_path.is_dir():
             continue
@@ -625,7 +702,9 @@ def cmd_uninstall(args) -> int:
         cfg_path = target / cfg
         if skill_sub:
             p = cfg_path / skill_sub / "iam"
-            if link_kind(p) in ("symlink", "dir", "file"):
+            # only what this deployer recorded as its own; never a foreign dir/entry
+            if ent.get("skill") in ("symlink", "copy", "planned", "planned-replace") \
+                    and link_kind(p) in ("symlink", "dir"):
                 if link_kind(p) != "symlink" or points_to(p, unit_dir / "iam"):
                     if not DRY:
                         remove_any(p)
@@ -675,6 +754,11 @@ def main(argv=None) -> int:
                         help="ID of the first dispatcher (default: GM-01)")
     parser.add_argument("--workspace", default=None,
                         help="optional workspace string for the dispatcher agent file")
+    parser.add_argument("--only", metavar="KEYS", default=None,
+                        help="comma-separated host keys for native entries (e.g. claude,workbuddy); "
+                             "selected hosts get their config dir created if missing, unselected ones "
+                             "are left untouched. Known keys: "
+                             + ",".join(key for key, *_ in NATIVE))
     parser.add_argument("--no-native", action="store_true",
                         help="skip native skills/commands entries (AGENTS.md still written)")
     parser.add_argument("--no-pointer", action="store_true",
