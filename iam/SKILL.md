@@ -8,7 +8,7 @@ license: Apache-2.0
 
 This file only **puts the agent into the right state**; it contains no criteria.
 **Do not read the mechanism text in full.** `<unit>` = the protocol unit directory — the project copy
-`docs/agent-collab/collab-protocol` if present, otherwise `$IAM_HOME/protocol` (default `~/.iam/protocol`).
+`docs/agent-collab` if present, otherwise `$IAM_HOME/protocol` (default `~/.iam/protocol`).
 
 ## Opening (any role)
 

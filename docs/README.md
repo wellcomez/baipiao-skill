@@ -108,7 +108,7 @@ external distribution is actually needed.
 
 1. **Install the unit once on the machine**: `python3 tools/install.py` (see “Install” above). The project
    tree stays clean — no skill or command copies, no per-project entry file.
-   *(Legacy alternative: vendor the whole tree under `docs/agent-collab/collab-protocol/` and add one
+   *(Legacy alternative: vendor the whole tree under `docs/agent-collab/` and add one
    pointer line in the project-root `AGENTS.md`; only use this when the project must pin its own copy.)*
 2. **Create the collab root + manifest + authorize the first dispatcher** from the project root:
    `python3 ~/.iam/protocol/tools/collab.py --init --coord GM-01 --authorizer <name>`
@@ -255,11 +255,11 @@ Environment: Linux x86_64 | Python 3.12.3 (stdlib only, zero third-party deps) |
 
 ### Manual full loop (copied into an empty project, real path)
 
-Copy this directory wholesale to `docs/agent-collab/collab-protocol/` of an empty project, keep only a
+Copy this directory wholesale to `docs/agent-collab/` of an empty project, keep only a
 one-line pointer in root `AGENTS.md`, then:
 
 ```sh
-C() { python3 docs/agent-collab/collab-protocol/tools/collab.py "$@"; }
+C() { python3 docs/agent-collab/tools/collab.py "$@"; }
 C --init --coord GM-01 --authorizer <name>
 # write tasks/T-20261208-01/task.md by hand (goal / scope / acceptance commands / acceptance form /
 # executor dev-01 / verifier verify-01)

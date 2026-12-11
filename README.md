@@ -1,348 +1,237 @@
-# Collaboration protocol release unit (v0.2)
+# iam — make a few AI agents work like a small team
 
-A cross-tool, cross-language, cross-repo multi-agent collaboration protocol:
-**a task book on disk is the only dispatch, a signature is the only milestone, red blocks**.
-The unit is a self-contained tree: **install it once per machine** (recommended — every agent host links
-to one canonical copy, projects carry only their ledger), or vendor it into a repository (legacy, for
-pinning one project to its own copy).
+> 中文版：[README.zh-CN.md](./README.zh-CN.md)
 
-> There is one copy of the rules: [`AGENTS.md`](./AGENTS.md) (mechanism) | [`ROLES.md`](./ROLES.md)
-> (role cards) | [`docs/需求.md`](./docs/需求.md) (all clauses FR / NFR / D).
-> This README explains **how to use it** and does not restate the rules. **Executors / verifiers do
-> not read AGENTS.md at runtime**: their constraints are injected by `--whoami`.
+In one line: one agent directs, others do the work, and one more checks the result.
 
-## Quick start (user level)
+It is light: no MCP, no server, no database, nothing to install. A few Markdown files in your repository
+plus Python 3's standard library are enough to run it.
 
-```sh
-python3 tools/install.py            # ~/.iam/protocol + one link per detected host
-python3 tools/install.py --status   # verify: link kind, commands, pointer
-```
+## Why use it: keep the expensive agent talking, not typing
 
-Restart each agent host once afterwards (skill lists are read at session start). Then, inside any
-project: `python3 ~/.iam/protocol/tools/collab.py --init --coord GM-01 --authorizer <name>`.
+Let the smart, expensive agent be the dispatcher and turn what you want into task sheets. Hand the actual
+work to the cheap agents — or the ones that still have free quota. That is the whole point of this
+project: **get the work done on free capacity**.
 
-Why install: it replaces the old model where every project carried its own skill and command copies.
-The installer writes nothing into project trees. Details — targets, Windows behavior, `--update` /
-`--uninstall`, measured vs documented paths — are in **Install** below; native marketplaces are covered
-in **Packaging for native installers**.
+This is safe because whether the work is right never depends on the worker's own say-so:
 
-## Layout
+- The task sheet rules. A worker cannot add requirements or rewrite the task.
+- Every step forward is signed and saved by the tool; nobody edits it by hand.
+- One person verifies, and only once. Workers cannot verify themselves.
+- If the checker is red, it is not done.
 
-```
-AGENTS.md            mechanism text (single copy): hard rules / conflicts / state machine / IDs / commands / sites
-ROLES.md             13 role cards: ID prefix, duty, required reading, artifacts, acceptance command, signature sites, prohibitions
-VERSION              protocol version (0.2); a mismatch with manifest / task book reports "needs migration", never red
-templates/           task.md task book | brief.md dispatch context | agent.md agent file | decisions.md user decision book
-                     acceptance.md acceptance | collab-files.txt constrained-file manifest
-tools/collab.py      v2 tool (python3 stdlib, zero deps): init / whoami / log / state / dispatch / accept /
-                     archive / handover / status / check / selftest; atomic append + file lock
-tools/install.py     user-level installer: canonical copy + per-host symlink / junction / copy + pointer fallback
-commands/            six canonical slash commands (iam-gm / iam-kickoff / iam-worker / iam-review /
-                     iam-status / iam-config), installed once at user level
-tools/collab-*       v1 tools (check / dispatch / init / board + selftest fixtures): kept during migration, retired after cutover
-tools/migrate_en.py  one-time ledger migration to the English schema; dry-run by default, --write applies
-iam/SKILL.md         entry pointer (guidance and command wrappers, not authoritative)
-docs/需求.md         requirements and all clauses (copy shipped with the unit)
-docs/冷启动流程设计.md   end-to-end flow + sequence diagrams + command list; §10 is the v2 storage model and decisions
-```
+So "who does the work" and "is the work right" are separate questions: cheap agents build, the rules hold
+the line.
 
-## Install (user level, recommended)
+## The roles
 
-One canonical copy per machine; every project then carries only its ledger. No skill or command files are
-copied into project trees.
+Three roles are enough to run:
 
-```sh
-python3 tools/install.py --dry-run     # show the plan, write nothing
-python3 tools/install.py               # ~/.iam/protocol + one link per detected host
-python3 tools/install.py --status      # targets, link kind, commands, pointer
-python3 tools/install.py --update      # refresh the copy and replace our links
-python3 tools/install.py --uninstall   # remove only what the installer created
-```
-
-- Canonical root: `~/.iam/protocol` (`--home` or `IAM_HOME` to override). The source is copied, not linked,
-  so updating or deleting the checkout does not break installed hosts.
-- The skill is exposed as `<host user skills dir>/iam -> ~/.iam/protocol/iam`:
-  POSIX symlink; on Windows a directory junction (`mklink /J`, no admin needed) and a copy as last resort.
-- Hosts are only touched when their config directory exists. `--host claude,gemini` narrows the set,
-  `--mode copy` forces copies, `--no-commands` skips slash commands.
-- Hosts without a skills directory get a marked one-line pointer block in their global instruction file
-  (currently Codex: `~/.codex/AGENTS.md`). Foreign files/directories are never overwritten without
-  `--force`; `--uninstall` removes only entries recorded in `~/.iam/install.json`.
-- Restart each host once after install or update: skill and command lists are read at session start.
-- Only the entry pointer (`iam/SKILL.md`) is installed. Rules, red lines and acceptance criteria are
-  injected at runtime by `--whoami`, so there is no second copy to keep in sync.
-- Qoder has no verified user-level command directory; it reads the shared `~/.agents/skills` entry, so
-  use the skill's trigger phrases there instead of `/iam-*`.
-
-| Host | User-level target | Commands | Evidence |
-|---|---|---|---|
-| shared `.agents` root | `~/.agents/skills/iam` | – | measured (read by Qoder / Codex-compatible hosts) |
-| Claude Code | `~/.claude/skills/iam` | `~/.claude/commands/iam-*.md` | measured |
-| Zcode | `~/.zcode/skills/iam` | – | measured |
-| Gemini CLI | `~/.gemini/skills/iam` | `~/.gemini/commands/iam-*.toml` | doc |
-| OpenCode | `~/.config/opencode/skills/iam` | `~/.config/opencode/commands/iam-*.md` | doc |
-| Codex CLI | pointer in `~/.codex/AGENTS.md` | – | doc |
-
-`measured` = the directory was checked on a real installation; `doc` = documented standard path, not yet
-exercised by a real session. Hosts that do not read any user-level directory are out of scope until their
-path is measured.
-
-## Packaging for native installers (optional)
-
-The installer is the universal baseline and needs no per-platform artifact. Native channels are **thin
-adapters over the same tree**, never copies of the skills:
-
-| Channel | What to add | Install command |
+| Role | Called | What they do |
 |---|---|---|
-| Claude Code plugin | `.claude-plugin/plugin.json` (+ `marketplace.json` if self-hosting a marketplace) referencing `iam/` | `/plugin marketplace add <repo>` then `/plugin install iam@<marketplace>` |
-| Gemini CLI extension | `gemini-extension.json` at repo root (`name` / `version` / context file) | `gemini extensions install <git-url>` |
-| OpenCode plugin | `package.json` + a small `index.js` that registers the skill folder | plugin spec in `opencode.json` |
-| Codex / others | no package needed: `.agents/skills` or the pointer route above | – |
+| Dispatcher | `GM-01` | Writes the task sheet, hands it out, names who builds and who verifies |
+| Executor | `dev-01` | Builds what the task sheet says |
+| Verifier | `verify-01` | Runs the acceptance command once and signs pass or fail |
 
-Rules for adapters: no rule text inside the manifests, no duplicated `SKILL.md`, version kept in `VERSION`,
-and every field verified against the host's installed version before claiming support. Vendors that only
-accept marketplace submissions (Claude, Codex) add review latency and format churn; ship them only when
-external distribution is actually needed.
+Give each window its own number (`GM-01`, `dev-01`, `verify-01`) and don't reuse them.
 
-## Five-minute setup (cold start)
+These roles can be added when you need them (details in `ROLES.md`):
 
-1. **Install the unit once on the machine**: `python3 tools/install.py` (see “Install” above). The project
-   tree stays clean — no skill or command copies, no per-project entry file.
-   *(Legacy alternative: vendor the whole tree under `docs/agent-collab/collab-protocol/` and add one
-   pointer line in the project-root `AGENTS.md`; only use this when the project must pin its own copy.)*
-2. **Create the collab root + manifest + authorize the first dispatcher** from the project root:
-   `python3 ~/.iam/protocol/tools/collab.py --init --coord GM-01 --authorizer <name>`
-   — creates `<COLLAB_ROOT>/{agents,tasks,decisions,archive}/`, the project-side
-   `tools/collab-files.txt`, the first dispatcher's agent file (`Dispatch-Right=Holder`) and that user's
-   decision book. (With the legacy layout, run `<protocol-unit>/tools/collab.py` instead.)
-3. **Adjust the manifest**: set `COLLAB_ROOT` / `SIGN` (signature sites) / `SIGN_RE` / `MUST_READ` /
-   `MAX_LINES` per project.
-4. **Dispatch** (a human just says "dispatch it"): the lead first runs `/iam-gm` to make the task book
-   concrete and echo the task ID, then `/iam-kickoff <executor-ID>` runs `--dispatch` **recording only**
-   (fills IDs / workspace / status + a log row), and runs `--check` to green.
-5. **Start work**: the executor self-registers with `--whoami <ID> --register`; IDs are
-   `<role-prefix>-<name>` (Chinese / letters, e.g. `dev-piggy`, `ux-xiaoli`), **never bare numbers**
-   (parallel windows get mixed up; `dev-01` in the text is only shorthand). The output is the
-   constraint; read the task book and brief, then work.
-   With no task, waiting is optional: `/iam-worker init <ID> wait` (default) arms `--wait` when idle;
-   `nowait` just replies standby.
-6. **Close / accept / archive**: the executor closes after a **local smoke check** (no acceptance form);
-   the verifier runs the acceptance form **once** and `--accept`s (a `fail` returns the task for a
-   targeted second check); the lead `--archive <id>` moves the closed task directory into
-   `archive/<YYYY-MM>/`.
-
-## Schema language (English canonical, bilingual read)
-
-The data layer uses a fixed English schema; **prose is never translated** (titles, notes, evidence and
-role names of people stay as written). The tool reads legacy Chinese tokens and writes English:
-
-| Layer | Canonical tokens |
+| Role | ID prefix |
 |---|---|
-| Task header | `Task-ID / Title / Executor-ID / Role / Verifier-ID / Workspace / Depends-On / Due / Status / Protocol-Version` |
-| Status | `Pending / Dispatched / In Progress / Awaiting Review / Done / Blocked / Cancelled` |
-| Log | `# Log · <id>`, `| Time | ID | Stage | Note | Sign |`; stages = statuses + `Note` |
-| Task sections | `Goal / Scope / Red Lines / Required Reading / Acceptance Commands / Acceptance Form / Handover Notes` |
-| Agent file | `Role / ID / Duty / Workspace / Binding / Dispatch-Right / Current-Task / Task-File / Prereq / Close-Command`; values `Active/Standby`, `Holder/None`, `Ready/Not-Ready`; `## Events`, `| Date | Entry | Sign |` |
-| Acceptance | `# Acceptance · <id>`, `- Acceptance form: / - Verdict: pass\|fail / - Evidence: / - Leftovers:` |
-| Decision book | `# User decision book · <user>`; `## Authorizations / ## Handover / ## Pending Attestation` |
-| Signature | `Implementer / Verifier:<ID>` (the checker also accepts the legacy `完成者 / 实施者:<ID>`) |
+| Product Manager | `PD` |
+| Software Architect | `arch` |
+| UX Designer | `ux` |
+| Intern | `intern` |
+| Contractor | `contract` |
+| Reviewer | `review` |
+| Ops / Deployment | `ops` |
+| Chore | `chore` |
+| Docs | `doc` |
+| User Rep / Customer Support | `user` / `cs` |
 
-- Legacy Chinese keys, states, stages, sections and machine-line values are normalized on read, so old
-  ledgers keep checking green; `--state`, `--accept --verdict` also accept the Chinese aliases.
-- New writes (init / register / state / accept / archive / handover) are English-only.
-- Migrating an existing Chinese ledger: run `python3 tools/migrate_en.py --root <collab-root> --manifest <project>/tools/collab-files.txt`
-  (dry run, lists files) → rerun with `--write`, then `--check` and `--selftest`. The script rewrites only
-  schema tokens; prose stays untouched. Back up `docs/collab/` first.
+## What it gives you
 
-## Making each tool see it (pointer-style integration)
+- Everyone reads the same records: task sheets and verdicts live in `docs/collab/` in your repo, so
+  another window or another machine picks up where you left off.
+- The dispatcher does not build, and the verifier is not the builder — nobody referees their own game.
+- Each agent is handed only what concerns it (task, red lines, required reading, acceptance command)
+  instead of the whole rulebook.
 
-There is one copy of the rules; each tool only gets a **pointer** — never copy the mechanism text:
+## What you need
 
-| Tool | Entry it reads automatically | Where the pointer goes | Slash commands |
-|---|---|---|---|
-| Qoder | project-root `AGENTS.md`; skill root `<project>/.agents/skills` | one line in root `AGENTS.md` + `.agents/skills/iam/SKILL.md` | `.qoder/commands/iam-*.md` (supports `$ARGUMENTS`) |
-| Zcode | project-root `AGENTS.md`; skill root `<workspace>/.agents/skills` | same as Qoder (shared) | `.zcode/commands/iam-*.md` |
-| WorkBuddy | project-root `AGENTS.md`; skill root `<project>/.workbuddy/skills` | `.workbuddy/skills/iam/SKILL.md` | `.codebuddy/commands/iam-*.md` (project command dir is `.codebuddy`) |
-| Trae | skill root `<project>/.trae/skills` (project must be in a trusted dir) | `.trae/skills/iam/SKILL.md` | no built-in slash commands: enter via the trigger table; steps live in the host command files |
-| OpenCode | project-root `AGENTS.md`; project skill root `.opencode/skills` (global is `~/.config/opencode/skills`; external compat only auto-loads global `~/.agents/skills`) | `.opencode/skills/iam/SKILL.md` (byte-identical; 1.18.x does not auto-read project `.agents/skills`) | `.opencode/commands/iam-*.md` (plural `commands`; singular `command/` is deprecated but still accepted) |
-| Claude Code | project-root `CLAUDE.md` | one pointer line in `CLAUDE.md` + `.claude/skills/iam/SKILL.md` (byte-identical) | `.claude/commands/iam-*.md` (`$ARGUMENTS`; the skill can also be invoked as `/iam`) |
-| Codex CLI | project / parent `AGENTS.md`; project skills `.agents/skills` (measured on 0.147) | reuse root `AGENTS.md` + `.agents/skills/iam/SKILL.md` (no extra copy) | no project-level custom commands (custom prompts live only in `~/.codex/prompts`); trigger via the skill or the phrase table |
-| Gemini CLI | project-root `GEMINI.md`; skill root `.gemini/skills` (workspace scope requires a trusted dir) | one pointer line in `GEMINI.md` + relative symlink `.gemini/skills/iam` → `.agents/skills` | `.gemini/commands/iam-*.toml` (`description` + `prompt`, placeholder `{{args}}`) |
-| VS Code / Copilot | `.github/copilot-instructions.md` | `.github/copilot-instructions.md` | `.github/prompts/iam-*.prompt.md` |
+- An AI coding agent that supports Agent Skills.
+- A git repository.
+- Python 3 (used once by the installer; you never run it again).
 
-Skill files stay **byte-identical** across copies (`.agents` / `.workbuddy` / `.trae` / `.opencode/skills`
-/ `.claude`; Gemini reuses `.agents` via a relative symlink); command files stay **byte-identical** across
-six hosts (Qoder / Zcode / WorkBuddy / Copilot / OpenCode / Claude Code), and Gemini wraps the same body
-as TOML (`$ARGUMENTS` → `{{args}}`). The entry only gives identity and task; `--whoami` prints the criteria.
+## Install
 
-> **Command rename (2026-12-08, v0.2)**: `/collab-new → /iam-gm`, `/collab-issue → /iam-kickoff`,
-> `/collab-worker → /iam-worker`, `/collab-review → /iam-review`, `/collab-status → /iam-status`,
-> `/collab-manager → /iam-config`. The old `/collab-*` set is frozen and no longer changed.
-
-## Token budget (per role)
-
-| Scenario | v1 | v0.2 |
-|---|---|---|
-| Executor start | command 3.2 KB + mechanism 8.7 KB + SKILL 6.3 KB + task book 6.7 KB + brief 4.5 KB + ledger ≈ **30 KB** | command + `--whoami` output ≈2 KB + task book 6.7 KB + brief 4.5 KB ≈ **16 KB** (brief can shrink further) |
-| Verifier | reads four ledgers + mechanism text | task-book goal / scope + acceptance commands / form / red lines printed by `--whoami`; runs the form **once** |
-| Lead tracking | reads plan + dispatch + status.log + acceptance | one `--status` |
-
-How it is achieved: `--whoami` injects the criteria; record files are write-only (logs / acceptance /
-agent files are written by the tool); derived views (status tables / change logs / queues / dependency
-graphs) are **never persisted**.
-**Verification is centralized**: executors stop at a local smoke check, so the same acceptance cases are
-not rerun by every executor; the single verifier runs them once, and a failed verdict is the only thing
-that sends work back for a second, targeted check.
-
-## Commands
-
-| Purpose | Command |
-|---|---|
-| Cold start (once) | `python3 tools/collab.py --init --coord <ID> --authorizer <name>` |
-| Self-discovery / self-registration | `python3 tools/collab.py --whoami <ID> [--register] [--binding <tool·model·session>]` |
-| Wait for a new task when idle | `--wait <ID> [--interval 30] [--timeout 1800]`: returns with a task (0); exit 3 on timeout with none; `--timeout 0` = single check |
-| Log / change state | `--log <ID> <stage> <note>` \| `--state <id> <new-state> --by <ID> [--note …]` |
-| Dispatch / accept | `--dispatch <id> --to <ID> --verify <ID>` \| `--accept <id> --by <ID> --verdict pass\|fail --evidence …` |
-| Archive / handover | `--archive <id>` \| `--handover --from <A> --to <B>` |
-| Read-only view / check | `--status [--task <id>] [--id <ID>]` \| `--check [<ID>\|<task-id>]` |
-| Self-test | `--selftest` |
-
-Exit codes: `0` green / success | `1` red / refused | `2` usage or environment error.
-Output: `[RED]` includes file and fix action (blocking); `[Hint]` needs human judgement (non-blocking);
-the last line is `RED N | Hint M`.
-An internal tool, not a human interface: humans do not type commands or paths; the agent scans and
-allocates task IDs and echoes them back.
-
-## What the checker covers (13 assertions)
-
-Status single-source (only `task.md`) | unique dispatch right | three-way separation (executor ≠ verifier
-≠ right-holder) | Done closure (signed acceptance block + last `Done` log row signed by the verifier) |
-log format / stage enum / signatures / timestamps | agent machine line complete and ordered | brief
-fingerprint sync and criterion words (hint) | required reading exists | copy ban | size limit and archive
-hints (hint) | cold zone skipped by default (`--archive-check` optional) | red-line items cannot be
-downgraded | dispatch completeness (missing goal / scope / acceptance commands / acceptance form →
-refused, exit 1).
-
-It **does not read business code and does not run project tests**: acceptance commands live in the task
-book and are run **once by the verifier**; the executor only runs a local smoke check.
-
-## Self-test
+### Option A — GitHub CLI (quickest)
 
 ```sh
-python3 tools/collab.py --selftest
+gh skill install wellcomez/baipiao-skill iam --agent claude-code --scope user
 ```
 
-Runs the full loop in a temporary project (init → skeleton dispatch refused → dispatch → self-register →
-state progression → self-verify refused → acceptance → fingerprint hint → bad log turns red → archive →
-unique dispatch right → handover), plus a **legacy Chinese-ledger compatibility fixture** that must stay
-green. Currently **30/30 passing**, no `sh` dependency. Any assertion change must add selftest cases.
+`--agent` is your client (`claude-code`, `cursor`, `codex`, `gemini-cli`, `opencode`, `qoder`, `trae`,
+`universal`, …); `--scope user` makes it available in every project (without it, it goes into the current
+repo only). Restart the agent once.
 
-## Test report (2026-12-08 · v0.2 first batch)
+This installs the skill entry only — no ledger tool, no `/iam-*` commands. For the full set, use Option B.
 
-> Naming note: the measurements used `/collab-*`; the rename to `/iam-*` happened the same day (mapping
-> above). The table below is evidence from before the rename; host command files must be retested under
-> the new names in the cutover batch.
-
-Environment: Linux x86_64 | Python 3.12.3 (stdlib only, zero third-party deps) | branch `token-slim`
-(based on master `e3d19a3`, worktree-isolated, master untouched).
-
-### Automated
-
-| Item | Command | Result |
-|---|---|---|
-| Built-in self-test | `python3 tools/collab.py --selftest` | **20/20 at the time of the report** (30/30 after the bilingual cases were added), exit 0 |
-| POSIX checksum matches system `cksum` bit-for-bit | `cd collab-protocol && python3 -c 'import sys; sys.path.insert(0,"tools"); import collab; print(collab.cksum(b"abc"))'` ↔ `printf 'abc' \| cksum` | `(1219131554, 3)` ↔ `1219131554 3` |
-
-### Manual full loop (copied into an empty project, real path)
-
-Copy this directory wholesale to `docs/agent-collab/collab-protocol/` of an empty project, keep only a
-one-line pointer in root `AGENTS.md`, then:
+### Option B — run the installer (full set)
 
 ```sh
-C() { python3 docs/agent-collab/collab-protocol/tools/collab.py "$@"; }
-C --init --coord GM-01 --authorizer <name>
-# write tasks/T-20261208-01/task.md by hand (goal / scope / acceptance commands / acceptance form /
-# executor dev-01 / verifier verify-01)
-C --dispatch T-20261208-01 --to dev-01 --verify verify-01
-C --wait dev-01 --timeout 0          # idle self-check: exit 0 with a task, 3 without
-C --whoami dev-01                    # inspect executor constraints and size
-C --whoami dev-01 --register         # self-register
-C --state T-20261208-01 "In Progress" --by dev-01
-C --state T-20261208-01 "Awaiting Review" --by dev-01
-C --accept T-20261208-01 --by dev-01 --verdict pass      # expected refusal
-C --whoami verify-01 --register
-C --accept T-20261208-01 --by verify-01 --verdict pass
-C --check
-C --archive T-20261208-01
-C --status
+git clone https://github.com/wellcomez/baipiao-skill.git
+cd baipiao-skill
+python3 tools/install.py
 ```
 
-| Assertion | Measured |
-|---|---|
-| `--whoami` output is the constraint (identity / task / red lines / required reading / acceptance commands / acceptance form / steps / hard-rule summary) | **≈1.6 KB** (1.58 KB in the 2026-12-08 run); the executor need not read the mechanism text |
-| Executor self-verify | refused with exit 1 (verifier ID mismatch) |
-| Full check | `RED 0 \| Hint 3` (missing brief / closed pointer), exit 0 |
-| Archive | whole directory moved into `archive/2026-12/T-20261208-01/`; no longer listed by `--status` |
+It keeps one copy on your machine and hooks an entry into every client it finds. Add `--update` to
+refresh, `--uninstall` to remove (it deletes only what it created). Restart the agent once.
 
-The demo ran in a temporary directory and was cleaned up afterwards, leaving the workspace untouched;
-reproduce with the commands above, no extra scripts needed.
+## How to use it
 
-### Size (measured on the same branch; v1 = master)
+After installing you never touch the command line: open your project and talk to the agent.
 
-| File | v1 | v0.2 | Note |
-|---|---|---|---|
-| `AGENTS.md` | 8698 B | 5758 B | executors / verifiers do not read it; criteria are injected by `--whoami` |
-| `iam/SKILL.md` | 6305 B | 2611 B | pure entry pointer, no criteria restated |
-| `README.md` | 16537 B | 7464 B* | for integrators only; not in the runtime path |
-| `--whoami` single output | — | 1576 B | replaces "mechanism + SKILL + ledger" |
+The first time, say "set up iam collaboration in this project", or just type `/iam-gm`. It asks you to
+authorize the first dispatcher, then creates `docs/collab/` in your repo.
 
-\* measured before this report was added. Executor start-up reading: v1 ≈ 30 KB (command + mechanism 8.7
-+ SKILL 6.3 + task book + brief + ledger) → v0.2 ≈ 16 KB (command + whoami 1.6 + task book + brief).
+### Just talk — or use the commands
 
-> The skill was renamed from `collab-protocol` to `iam` on 2026-12-08; paths above use the current name.
+Both work the same way:
 
-### Host integration verification (OpenCode 1.18.32)
+- **Talk**: when the agent hears "we need to build X", "give it to dev-01", "accept it", it steps into
+  the right role on its own.
+- **Commands**: use them when you want to pin a role or a task ID. Whatever you type after the command
+  goes to the agent as-is.
 
-- Commands: `opencode debug config` resolved 6 `collab-*` commands (`collab-new/issue/worker/review/status/manager`)
-  from `.opencode/commands/collab-*.md`, byte-identical to the four host copies.
-- Skill: project-level `.opencode/skills/iam/SKILL.md` (fourth byte-identical copy); headless run
-  `opencode run --model opencode/flint-40b-free "List the exact skill IDs you have available…"` output
-  contained `collab-protocol`.
-- Pitfall 1: `opencode debug skill` lists only global / external skills, **not project skills** (not even
-  a minimal test skill), so it cannot verify project skills; trust a real session.
-- Pitfall 2: 1.18.x project skills only come from `.opencode/skills`; project `.agents/skills` is not
-  auto-loaded (external compat paths apply only to global `~/.claude/skills` / `~/.agents/skills`), hence
-  the copy under `.opencode/skills`.
+| You say / type | What the agent does | Command |
+|---|---|---|
+| "We need to build X" | The dispatcher writes the task sheet and tells you the task ID | `/iam-gm <what you want>` |
+| "Give it to dev-01" | Records who builds and who verifies | `/iam-kickoff <executor-ID>` |
+| "You are dev-01" | The executor reads its task sheet, then starts or waits | `/iam-worker init <executor-ID>` |
+| "Accept it" | The verifier runs the acceptance command and signs pass or fail | `/iam-review [task-id]` |
+| "What's the status?" | Read-only look at progress and blockers | `/iam-status` |
+| "Clean up dead tasks" | Cancel, archive, hand over the dispatch right | `/iam-config` |
+| "Hand the unfinished parts of this plan to someone else" | The dispatcher splits it into tasks and assigns them, without building | `/iam-gm` |
 
-### Vendor clients (Codex / Gemini / Claude, 2026-12-08)
+### Window by window: what you actually type
 
-- **Codex CLI 0.147.0**: `codex debug prompt-input` (no model call) → root `AGENTS.md` injected; the skill
-  list includes `collab-protocol` sourced from project `.agents/skills/iam/SKILL.md`, **no new files
-  needed**. Custom slash prompts are user-level only (`~/.codex/prompts`), not in the repo.
-- **Gemini CLI 0.54.4**: `gemini skills link .agents/skills/iam --scope workspace --consent` created the
-  `.gemini/skills/iam` symlink (relative, so it survives repo moves); 6 `.gemini/commands/collab-*.toml`
-  parsed by `tomllib`, bodies generated from `.qoder/commands` (`$ARGUMENTS` → `{{args}}`).
-  Pitfall: workspace skills only apply after the directory is trusted; otherwise `gemini skills list`
-  omits them.
-- **Claude Code 2.1.327**: `.claude/commands` and `.claude/skills` follow the official layout (copies md5-
-  identical to `.agents` / the command source); `claude --help` confirms skills and commands share the
-  slash namespace (Skills resolve via `/skill-name`; `--disable-slash-commands` disables both).
-  No real session run (to avoid API cost), so this is "per installed version's self-description + docs".
+**Window 1 — the dispatcher (PM)**
 
-### Not covered (next cutover batch, not v0.2 acceptance items)
+The PM window does three things:
 
-- The other host copies (Qoder / Zcode / WorkBuddy / Trae / Copilot): their 24 command files and skill
-  copies are still v1 — the v2 cutover (merge, ledger migration, `tools/collab-files.txt` switch) happens
-  and is tested in one batch.
-- No sh twin: only the python3 implementation exists; cross-implementation output comparison not done.
-- `--migrate` is not implemented: use `tools/migrate_en.py` (dry-run by default; `--write` applies) with
-  the manual steps in design doc §10.9.
+1. Make this window the dispatcher: type `/iam-gm`
+2. Then just say what you want in that window, for example
 
-## Boundaries
+   > We need two-factor auth on the login page. The acceptance command is `npm run test:auth`. When it's
+   > done you can log in by scanning a code on the login page; don't touch the sign-up flow.
 
-- Copy ban: no `agents/` / `tasks/` or same-named collaboration files outside the collab root; the
-  protocol unit's `templates/` is exempt.
-- Archiving moves the whole directory; history is never deleted; `archive/**` is excluded from assertions
-  by default.
-- `iam/SKILL.md` is an entry pointer, not authority; criteria come from the task book + manifest +
-  `--whoami` output.
+   It talks it through with you, writes the task sheet, tells you the task ID (e.g. `T-20261211-01`) and
+   stops.
+3. Happy with it? Hand the work out: type `/iam-kickoff dev-01`
+
+   It records who builds and who verifies (the verifier defaults to `verify-01`) and tells you what to
+   type in the next window.
+
+After that the PM window is where you watch progress (`/iam-status`) and clean up dead tasks
+(`/iam-config`).
+
+**Window 2 — the executor**
+
+1. Type `/iam-worker init dev-01` to claim the identity. If a task is waiting for it, it starts
+   building.
+2. When it says "no task", the work hasn't been handed out yet. Just ask it:
+
+   > Check whether there's a new task for you
+
+   It looks again; by default it also waits in the background on its own.
+
+**Window 3 — the verifier**
+
+Type `/iam-review T-012`, or just say "accept it". It runs the acceptance command once: pass → signed
+done; fail → sent back to the executor to fix.
+
+Keep these windows open side by side — they all read the same records in the repo, so they cannot drift
+apart.
+
+### How one task goes through
+
+In the picture below the left column is you and the other three are the agents. **All you do is type or
+say the lines on the right** — they take it from there:
+
+```
+  You                 Dispatcher                 Executor                 Verifier
+  |                 |                 |                 |
+  |---------------->|                 |                 |   you type /iam-gm: this window is the dispatcher
+  |---------------->|                 |                 |   you say: "we need two-factor auth on the login page..."
+  |<----------------|                 |                 |   dispatcher: task sheet ready, ID T-012
+  |                 |                 |                 |
+  |---------------->|                 |                 |   you type /iam-kickoff dev-01
+  |                 |---------------->|                 |   dispatcher hands the work out
+  |                 |                 |                 |
+  |-----------------+---------------->|                 |   another window: you type /iam-worker init dev-01
+  |<----------------+-----------------|                 |   executor: built it, ready for review
+  |                 |                 |                 |
+  |-----------------+-----------------+---------------->|   a third window: you type /iam-review T-012
+  |<----------------+-----------------+-----------------|   verifier: pass, signed Done
+  |                 |                 |<----------------|   fail: sent back to the executor to fix
+```
+
+The task sheet spells out four things: what to do, what "done" means, what not to touch, how to verify.
+
+The status moves along: `Pending → Dispatched → In Progress → Awaiting Review → Done`.
+
+Each role can live in its own window with a different agent — the expensive one directs, the cheap ones
+build. They all read and write the same records in the repo.
+
+## Which clients it supports
+
+Install once; every client points at the same copy — no per-project copies to keep in sync.
+
+| Client | Skill entry | Slash commands |
+|---|---|---|
+| Shared `.agents` root (Qoder, Codex-compatible hosts, GitHub Copilot, Cursor, …) | `~/.agents/skills/iam` | – |
+| Claude Code | `~/.claude/skills/iam` | `~/.claude/commands/iam-*.md` |
+| Zcode | `~/.zcode/skills/iam` | – |
+| Gemini CLI | `~/.gemini/skills/iam` | `~/.gemini/commands/iam-*.toml` |
+| OpenCode | `~/.config/opencode/skills/iam` | `~/.config/opencode/commands/iam-*.md` |
+| Codex CLI | pointer in `~/.codex/AGENTS.md` | – |
+
+Clients without slash commands work the same way — just talk.
+
+## What's new
+
+**v1.0.0 (protocol 0.2)**
+
+- The ledger tool was rewritten: files are never half-written, and states and verdicts are signed by the
+  tool.
+- Install once per machine instead of copying into every project; uninstall removes only what it created.
+- Verification sits with one verifier and runs once; executors only try things themselves.
+- Each agent gets just its own slice of the rules at start-up.
+- Slash commands renamed `/collab-*` → `/iam-*`; the skill is now `iam` (it was `collab-protocol`).
+- Ledger fields are English now; an existing Chinese ledger can be migrated (preview first, no writes).
+- The old shell tools are still here for migration and will be removed later.
+
+## What's in the repo
+
+```
+iam/SKILL.md        entry the agent reads
+AGENTS.md           the rules, in one place
+ROLES.md            role cards: what each role may and may not do
+templates/          task sheet and other templates
+tools/              ledger tool and installer
+commands/           the six /iam-* commands
+docs/               requirements and design notes
+```
+
+## Going deeper
+
+- `AGENTS.md` — the full rules.
+- `ROLES.md` — the role cards.
+- `docs/需求.md` — requirements and clauses.
+- `docs/冷启动流程设计.md` — the end-to-end flow from a cold start.
+
+## License
+
+Apache-2.0. See [LICENSE](./LICENSE).

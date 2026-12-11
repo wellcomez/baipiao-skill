@@ -5,7 +5,7 @@ argument-hint: "[requirement]"
 
 Enter **Manager · Define** (the dispatcher themselves; no building, no dispatching). Argument = the
 requirement attached to the command (i.e. `$ARGUMENTS` where the host supports placeholders); may be empty.
-`U` = the protocol unit — the project copy `docs/agent-collab/collab-protocol` if present, otherwise `$IAM_HOME/protocol` (default `~/.iam/protocol`); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the protocol unit — the project copy `docs/agent-collab` if present, otherwise `$IAM_HOME/protocol` (default `~/.iam/protocol`); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 ## Steps
 
