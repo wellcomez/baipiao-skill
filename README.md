@@ -102,10 +102,12 @@ The installer above is a **user-level** install: one copy in `~/.iam/protocol`, 
 hard-coded host config dirs. It never touches the project, so agents it does not know (WorkBuddy,
 Trae, CodeBuddy, new hosts) get nothing.
 
-The fix is **project-level deployment**: put a self-contained copy of the protocol in the target
-project and add a managed pointer to the project-root `AGENTS.md` — the one file almost every coding
-agent reads. From there any agent can use it; each agent's native skills / commands are an optional
-bonus. Deployment is agent-led, with two interchangeable main paths (same result):
+The fix is **project-level deployment**: the project gets a managed pointer in the project-root
+`AGENTS.md` — the one file almost every coding agent reads. Hosts with a native `skills/` layout
+also get a relative symlink to the installed skill; other agents use the AGENTS.md pointer alone.
+No protocol copy is placed in the project. The ledger is created by `/iam-init-project` or the
+pure-prompt path, never by `deploy.py`. Deployment is agent-led, with two interchangeable main paths
+(same result):
 
 | Path | You do | Needs | Entry |
 |---|---|---|---|
@@ -113,20 +115,21 @@ bonus. Deployment is agent-led, with two interchangeable main paths (same result
 | ② Skill | Tell an agent that already knows the iam skill "set up iam in this project" | iam skill already loaded | `/iam-init-project` |
 
 - **Path 1** is the most universal: copy the whole prompt in [PROMPT.md](./PROMPT.md) verbatim —
-  no placeholders to fill. The agent probes for git/gh, clones the repo if needed, deploys the unit,
-  builds symlinks to the single copy, writes the entries into each instruction file, and self-checks.
+  no placeholders to fill. The agent probes for git/gh, clones the repo if needed, writes the
+  AGENTS.md pointer, asks the tool to create native skill symlinks for the selected agents,
+  and self-checks.
 - **Path 2** is the tidiest once the skill is installed: say "enable iam in this project" and the agent
   enters Project Init. `SKILL.md` step 0 forbids creating a ledger, with Project Init as the single
   exception.
 
-**`tools/deploy.py` is an optional helper, not a required deployment path.** Its irreplaceable uses:
-precise uninstall (it tracks exactly what it created via a manifest), status queries, and
-deterministic scripting / CI (`--dry-run`, `--json`, `--force`, `--status`, `--uninstall`).
-It can also do a full deployment in one shot (`python3 <repo>/tools/deploy.py` from the project root).
+**`tools/deploy.py` is an optional wiring helper, not a required deployment path.** It writes the
+AGENTS.md pointer and native skill symlinks, and supports status queries / deterministic CI
+(`--dry-run`, `--json`, `--force`, `--status`). It does **not** copy the protocol, create the
+ledger, write command files, or uninstall.
 
-Both main paths leave `docs/agent-collab/` (the self-contained unit), `.iamdb/collab-files.txt` +
-`.iamdb/` (the ledger), and an entry in the project-root `AGENTS.md`. The unit's skills entries
-are symlinks to the single copy — never duplicated. Full details: [DEPLOY-README.md](./DEPLOY-README.md).
+Symlink hosts: `claude`, `workbuddy`, `gemini`, `opencode`, `shared` (`.agents/`), `zcode`.
+CodeBuddy, Qoder, GitHub Copilot and Cursor rely on the AGENTS.md pointer; deploy creates no
+directories or file references for them. Full details: [DEPLOY-README.md](./DEPLOY-README.md).
 
 ## How to use it
 

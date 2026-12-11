@@ -146,7 +146,7 @@ python3 tools/install.py</code></pre></div>
     <div class="wrap">
       <div class="sec-head"><span class="sec-num">04</span><h2>在项目里启用：项目级部署</h2></div>
       <p>上面的安装器是<strong>用户级</strong>安装：本机放一份 <code>~/.iam/protocol</code>，链到写死的 6 个客户端目录，而且明确「不碰项目目录」。所以它不认识的 Agent（WorkBuddy、Trae、CodeBuddy 或任何新客户端）就用不上。</p>
-      <p>正解是<strong>项目级部署</strong>：把协议自包含地放进目标项目，并在<strong>项目根 <code>AGENTS.md</code></strong> 加一段受管指针——这是几乎所有编程 Agent 都会读的唯一公约数。从这里出发，任何 Agent 都能用；各 Agent 原生的 skills / commands 只是额外增强。</p>
+      <p>正解是<strong>项目级部署</strong>：在<strong>项目根 <code>AGENTS.md</code></strong> 加一段受管指针——这是几乎所有编程 Agent 都会读的唯一公约数；有原生 <code>skills/</code> 布局的 Agent 再拿一条<strong>指向已安装技能的相对符号链接</strong>，其余 Agent 只靠 <code>AGENTS.md</code>。项目里不放协议副本。</p>
 
       <div class="table-wrap"><table>
         <thead><tr><th>路径</th><th>你怎么操作</th><th>前提</th><th>入口</th></tr></thead>
@@ -156,11 +156,11 @@ python3 tools/install.py</code></pre></div>
         </tbody>
       </table></div>
       <div class="two-col">
-        <div><strong>路径一最通用</strong><p>复制 <code>PROMPT.md</code> 整段、不用填占位符。Agent 自己探测 git/gh、必要时 clone 仓库、部署协议单元、给各 skills 目录建指向唯一副本的符号链接、按语义把入口写进各家指令文件，最后自查报告。</p></div>
+        <div><strong>路径一最通用</strong><p>复制 <code>PROMPT.md</code> 整段、不用填占位符。Agent 自己探测 git/gh、必要时 clone 仓库、写好 <code>AGENTS.md</code> 指针、让工具为选中的 Agent 建原生 skill 符号链接，最后自查报告。</p></div>
         <div><strong>路径二最省事</strong><p>装了技能后说「在这个项目里启用 iam」，Agent 进入 Project Init。<code>SKILL.md</code> 的 step 0 默认禁止建账本，Project Init 是唯一例外。</p></div>
       </div>
-      <div class="callout callout-soft"><strong><code>tools/deploy.py</code> 是可选辅助工具，不是部署的必经之路。</strong>它不可替代的用途是：精确卸载（靠 manifest 记账，只删自己建的）、状态查询、确定性脚本 / CI（<code>--dry-run</code>、<code>--json</code>、<code>--force</code>、<code>--status</code>、<code>--uninstall</code>）。它也能一条命令完成整个部署（在项目根跑 <code>python3 &lt;仓库&gt;/tools/deploy.py</code>）。</div>
-      <p class="muted">两条主路径都会留下 <code>docs/agent-collab/</code>（自包含单元）、<code>.iamdb/collab-files.txt</code> + 账本根 <code>&lt;root&gt;</code>（默认项目根的 <code>.iamdb/</code>），以及项目根 <code>AGENTS.md</code> 里的入口。各 Agent 的 skills 入口都是<strong>指向唯一副本的符号链接</strong>，不复制多份。</p>
+      <div class="callout callout-soft"><strong><code>tools/deploy.py</code> 是可选接线工具，不是部署的必经之路。</strong>它只写 <code>AGENTS.md</code> 指针、给选中的 host 建指向已安装技能的相对符号链接，并提供状态查询与确定性脚本 / CI（<code>--dry-run</code>、<code>--json</code>、<code>--force</code>、<code>--status</code>）。它不复制协议、不建账本、不写命令文件、不做卸载。</div>
+      <p class="muted">符号链接支持的 host：<code>claude</code>、<code>workbuddy</code>、<code>gemini</code>、<code>opencode</code>、<code>shared</code>（<code>.agents/</code>）、<code>zcode</code>。CodeBuddy、Qoder、GitHub Copilot、Cursor 统一靠 <code>AGENTS.md</code> 指针支持，deploy 不为它们创建目录或文件引用。账本由 <code>/iam-init-project</code> 或纯提示词路径创建。</p>
     </div>
   </section>
 

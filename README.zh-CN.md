@@ -95,9 +95,10 @@ python3 tools/install.py
 上面的安装器是**用户级**安装：本机放一份 `~/.iam/protocol`，链到写死的 6 个客户端目录，
 而且明确"不碰项目目录"。所以它不认识的 Agent（WorkBuddy、Trae、CodeBuddy 或任何新客户端）就用不上。
 
-正解是**项目级部署**：把协议自包含地放进目标项目，并在**项目根 `AGENTS.md`** 加一段受管指针——
-这是几乎所有编程 Agent 都会读的唯一公约数。从这里出发，任何 Agent 都能用；各 Agent 原生的
-skills / commands 只是额外增强。部署由 Agent 主导，两条主路径任选，结果相同：
+正解是**项目级部署**：在**项目根 `AGENTS.md`** 加一段受管指针——这是几乎所有编程 Agent 都会读的
+唯一公约数；有原生 `skills/` 布局的 Agent 再拿一条**指向已安装技能**的相对符号链接，其余 Agent
+只靠 `AGENTS.md`。项目里不放协议副本；账本由 `/iam-init-project` 或纯提示词路径创建，**不由
+`deploy.py` 创建**。部署由 Agent 主导，两条主路径任选，结果相同：
 
 | 路径 | 你怎么操作 | 前提 | 入口 |
 |---|---|---|---|
@@ -105,18 +106,17 @@ skills / commands 只是额外增强。部署由 Agent 主导，两条主路径�
 | ② Skill | 对已识别 iam skill 的 Agent 说「在这个项目里启用 iam」 | 已加载 iam skill | `/iam-init-project` |
 
 - **路径一**最通用：复制 [PROMPT.md](./PROMPT.md) 整段、**不用填占位符**。Agent 自己探测 git/gh、
-  必要时 clone 仓库、部署协议单元、给各 skills 目录建指向唯一副本的符号链接、按语义把入口写进
-  各家指令文件，最后自查报告。
+  必要时 clone 仓库、写好 `AGENTS.md` 指针、让工具为选中的 Agent 建原生 skill 符号链接，最后自查报告。
 - **路径二**最省事：装了技能后说「在这个项目里启用 iam」，Agent 进入 Project Init。
   `SKILL.md` 的 step 0 默认禁止建账本，Project Init 是唯一例外。
 
-**`tools/deploy.py` 是可选辅助工具，不是部署的必经之路。** 它不可替代的用途是：精确卸载
-（靠 manifest 记账，只删自己建的）、状态查询、确定性脚本 / CI（`--dry-run`、`--json`、`--force`、
-`--status`、`--uninstall`）。它也能一条命令完成整个部署（在项目根跑 `python3 <仓库>/tools/deploy.py`）。
+**`tools/deploy.py` 是可选的接线工具，不是部署的必经之路。** 它只写 `AGENTS.md` 指针和原生 skill
+符号链接，并提供状态查询与确定性脚本 / CI（`--dry-run`、`--json`、`--force`、`--status`）。
+它**不复制协议、不建账本、不写命令文件、不做卸载**。
 
-两条主路径都会留下 `docs/agent-collab/`（自包含单元）、`.iamdb/collab-files.txt` + `.iamdb/`
-（账本），以及项目根 `AGENTS.md` 里的入口。各 Agent 的 skills 入口都是指向唯一副本的符号链接，
-不复制多份。完整说明见 [DEPLOY-README.md](./DEPLOY-README.md)。
+符号链接支持的 host：`claude`、`workbuddy`、`gemini`、`opencode`、`shared`（`.agents/`）、`zcode`。
+CodeBuddy、Qoder、GitHub Copilot、Cursor 统一靠 `AGENTS.md` 指针支持，deploy 不为它们创建目录或文件引用。
+完整说明见 [DEPLOY-README.md](./DEPLOY-README.md)。
 
 ## 怎么用
 

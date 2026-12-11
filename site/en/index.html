@@ -146,7 +146,7 @@ python3 tools/install.py</code></pre></div>
     <div class="wrap">
       <div class="sec-head"><span class="sec-num">04</span><h2>Enable it in a project: project-level deployment</h2></div>
       <p>The installer above is a <strong>user-level</strong> install: one copy in <code>~/.iam/protocol</code>, linked into six hard-coded client dirs, and it never touches the project. So agents it does not know (WorkBuddy, Trae, CodeBuddy, new hosts) get nothing.</p>
-      <p>The fix is <strong>project-level deployment</strong>: put a self-contained copy of the protocol in the target project and add a managed pointer to the project-root <code>AGENTS.md</code> — the one file almost every coding agent reads. From there any agent can use it; each agent's native skills / commands are an optional bonus.</p>
+      <p>The fix is <strong>project-level deployment</strong>: add a managed pointer to the project-root <code>AGENTS.md</code> — the one file almost every coding agent reads. Hosts with a native <code>skills/</code> layout also get a <strong>relative symlink to the installed skill</strong>; every other agent uses the AGENTS.md pointer alone. No protocol copy is placed in the project.</p>
 
       <div class="table-wrap"><table>
         <thead><tr><th>Path</th><th>What you do</th><th>Needs</th><th>Entry</th></tr></thead>
@@ -156,11 +156,11 @@ python3 tools/install.py</code></pre></div>
         </tbody>
       </table></div>
       <div class="two-col">
-        <div><strong>Path 1 is the most universal</strong><p>Copy <code>PROMPT.md</code> verbatim — no placeholders. The agent probes for git/gh, clones the repo if needed, deploys the unit, builds symlinks to the single copy, writes the entries into each instruction file, and self-checks.</p></div>
+        <div><strong>Path 1 is the most universal</strong><p>Copy <code>PROMPT.md</code> verbatim — no placeholders. The agent probes for git/gh, clones the repo if needed, writes the AGENTS.md pointer, asks the tool to create native skill symlinks for the selected agents, and self-checks.</p></div>
         <div><strong>Path 2 is the tidiest</strong><p>Once the skill is installed, say "enable iam in this project" and the agent enters Project Init. <code>SKILL.md</code> step 0 forbids creating a ledger, with Project Init as the single exception.</p></div>
       </div>
-      <div class="callout callout-soft"><strong><code>tools/deploy.py</code> is an optional helper, not a required deployment path.</strong> Its irreplaceable uses: precise uninstall (it tracks exactly what it created via a manifest), status queries, and deterministic scripting / CI (<code>--dry-run</code>, <code>--json</code>, <code>--force</code>, <code>--status</code>, <code>--uninstall</code>). It can also do a full deployment in one shot (<code>python3 &lt;repo&gt;/tools/deploy.py</code> from the project root).</div>
-      <p class="muted">Both main paths leave <code>docs/agent-collab/</code> (the self-contained unit), <code>.iamdb/collab-files.txt</code> + the ledger root <code>&lt;root&gt;</code> (default <code>.iamdb/</code>), and an entry in the project-root <code>AGENTS.md</code>. Each agent's skills entry is a <strong>symlink to the single copy</strong> — never duplicated.</p>
+      <div class="callout callout-soft"><strong><code>tools/deploy.py</code> is an optional wiring helper, not a required deployment path.</strong> It writes the AGENTS.md pointer and relative symlinks to the installed skill for selected hosts, plus status queries / deterministic CI (<code>--dry-run</code>, <code>--json</code>, <code>--force</code>, <code>--status</code>). It does not copy the protocol, create the ledger, write command files, or uninstall.</div>
+      <p class="muted">Symlink hosts: <code>claude</code>, <code>workbuddy</code>, <code>gemini</code>, <code>opencode</code>, <code>shared</code> (<code>.agents/</code>), <code>zcode</code>. CodeBuddy, Qoder, GitHub Copilot and Cursor rely on the AGENTS.md pointer; deploy creates no directories or file references for them. The ledger is created by <code>/iam-init-project</code> or the pure-prompt path.</p>
     </div>
   </section>
 
