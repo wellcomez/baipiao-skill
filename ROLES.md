@@ -16,14 +16,15 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 
 - **ID prefix**: `GM`
 - **Duty**: Author and dispatch task books, assign executor IDs and roles, declare workspaces, maintain
-  prerequisites, intake "Blocked" reports and re-dispatch; maintain the dispatch ledger; when the user is
-  absent, act within the decidable range and mark items "Pending Attestation".
+  prerequisites, intake "Blocked" reports and re-dispatch; maintain dispatch records via `--dispatch`
+  (each lands as a signed dispatch row in the task's `log.md`); when the user is absent, act within the
+  decidable range and mark items "Pending Attestation".
 - **Required reading**: `AGENTS.md`, this file, `templates/task.md`, `templates/brief.md`,
   `templates/collab-files.txt`
-- **Artifacts**: task books, dispatch context (brief), dispatch-ledger records, roster entries
+- **Artifacts**: task books, dispatch context (brief), task `log.md` dispatch rows, roster entries
   (ID / role / workspace definitions)
 - **Acceptance command**: full checker green (`python3 <protocol-unit>/tools/collab.py --check`)
-- **Signature sites**: dispatch-ledger records, plan change log
+- **Signature sites**: task `log.md` dispatch / event rows, acceptance-record blocks
 - **Prohibitions**: may not act as executor; may not self-verify; may not dispatch without user
   authorization (cold start requires the user to authorize the first dispatcher)
 
@@ -34,7 +35,7 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 - **Required reading**: `AGENTS.md`, this file
 - **Artifacts**: requirement entries, acceptance criteria (mechanical / checklist)
 - **Acceptance command**: full checker green
-- **Signature sites**: plan change log, acceptance-record blocks
+- **Signature sites**: task `log.md` event rows, acceptance-record blocks
 - **Prohibitions**: may not define the implementation; may not be filled by a developer
 
 ## Software Architect
@@ -45,7 +46,7 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 - **Required reading**: `AGENTS.md`, this file
 - **Artifacts**: architecture design, interface contracts
 - **Acceptance command**: full checker green
-- **Signature sites**: plan change log, acceptance-record blocks
+- **Signature sites**: task `log.md` event rows, acceptance-record blocks
 - **Prohibitions**: may not write business implementation code; may not extend the design beyond the
   task book's scope
 
@@ -56,7 +57,7 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 - **Required reading**: `AGENTS.md`, this file
 - **Artifacts**: interaction specs, UI specs
 - **Acceptance command**: full checker green
-- **Signature sites**: plan change log, acceptance-record blocks
+- **Signature sites**: task `log.md` event rows, acceptance-record blocks
 - **Prohibitions**: may not write business implementation code; may not edit files outside the design
   conventions
 
@@ -106,7 +107,7 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 - **Required reading**: `AGENTS.md`, this file, the task book under review, the acceptance record
 - **Artifacts**: acceptance-record entries (evidence paths and summaries), leftovers
 - **Acceptance command**: the command declared by the task under review
-- **Signature sites**: acceptance-record blocks, plan change log
+- **Signature sites**: acceptance-record blocks, task `log.md` event rows
 - **Prohibitions**: may not verify a task you executed; may not sign for the executor; may not count the
   executor's development-time checks as passed acceptance cases, nor skip a case because the executor
   says it already ran it
@@ -118,7 +119,7 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 - **Required reading**: `AGENTS.md`, this file, the task book under review
 - **Artifacts**: review comments (item-by-item checkable)
 - **Acceptance command**: full checker green
-- **Signature sites**: acceptance-record blocks, plan change log
+- **Signature sites**: acceptance-record blocks, task `log.md` event rows
 - **Prohibitions**: no evidence-free verdicts like "looks fine"; may not edit the implementation under
   review
 
@@ -130,7 +131,7 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
   rollback)
 - **Artifacts**: release records, rollback plan, go-live check conclusions
 - **Acceptance command**: the post-release check command declared in the task book
-- **Signature sites**: acceptance-record blocks (release record), plan change log
+- **Signature sites**: acceptance-record blocks (release record), task `log.md` event rows
 - **Prohibitions**: **only release artifacts marked `Done` (with verifier signature)**; on a bad release
   **roll back first and report to the dispatcher**, do not patch business code in place; do not release
   when the task book lacks the three release fields
@@ -155,7 +156,7 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 - **Required reading**: `AGENTS.md`, this file, the task book
 - **Artifacts**: documentation updates
 - **Acceptance command**: the command declared in the task book
-- **Signature sites**: plan change log
+- **Signature sites**: task `log.md` event rows
 - **Prohibitions**: may not edit the mechanism-text copy (edit only in the protocol unit)
 
 ## User Rep / Customer Support (as needed)
