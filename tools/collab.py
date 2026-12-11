@@ -233,8 +233,7 @@ def find_project_root(start):
 
 
 def load_manifest(path):
-    cfg = {"FILE": [], "NONJUDGE": [], "SIGN": [], "MUST_READ": [],
-           "IGNORE_COPY": [], "ARCHIVE": []}
+    cfg = {"FILE": [], "NONJUDGE": [], "SIGN": [], "MUST_READ": [], "ARCHIVE": []}
     for raw in read_lines(path):
         s = raw.strip()
         if not s or s.startswith("#"):
@@ -244,7 +243,7 @@ def load_manifest(path):
             continue
         k = k.strip()
         v = v.strip()
-        if k in ("FILE", "NONJUDGE", "SIGN", "MUST_READ", "IGNORE_COPY", "ARCHIVE"):
+        if k in ("FILE", "NONJUDGE", "SIGN", "MUST_READ", "ARCHIVE"):
             cfg[k].append(v)
         else:
             cfg[k] = v
@@ -1216,9 +1215,6 @@ def cmd_check(proj, root, cfg, opts, pos):
         for d in list(dirnames):
             if d in ("agents", "tasks"):
                 f.bad(f"Found {d}/ outside the collab root (copy ban): {rel(cur / d, proj)}")
-        for fn in filenames:
-            if fn in ("plan.md", "dispatch.md", "status.log") and not re.search(r"web/docs", rel(cur, proj)):
-                f.hint(f"v1 ledger residue (should be gone after migration): {rel(cur / fn, proj)}")
 
     # size
     max_lines = int(cfg.get("MAX_LINES") or 300)

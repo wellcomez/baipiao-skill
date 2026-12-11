@@ -9,7 +9,7 @@
 PROTOCOL_VERSION: 0.2
 
 # Collab root (the single authoritative physical location).
-# Resolution order: env COLLAB_ROOT > this declaration > <git common dir>/collab
+# Resolution order: --root parameter > env COLLAB_ROOT > this declaration > <project root>/.iamdb
 COLLAB_ROOT: .iamdb
 
 # Constrained files (globs expanded by the checker)
@@ -41,9 +41,6 @@ SIGN_RE: (Implementer / Verifier|完成者 / 实施者): *[A-Za-z0-9_.-]+
 # Required reading (must exist, relative to the project root)
 MUST_READ: AGENTS.md
 MUST_READ: .iamdb/collab-files.txt
-
-# Copy-ban exemptions (glob, relative to project root; same-named files allowed outside the collab root)
-# IGNORE_COPY: web/docs/**/plan.md
 
 # Per-file line limit (exceeding it hints archive / externalize evidence; never red)
 MAX_LINES: 300
