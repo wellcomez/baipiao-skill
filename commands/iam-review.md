@@ -7,7 +7,7 @@ Enter **Acceptance**. Argument = task ID (i.e. `$ARGUMENTS` where the host suppo
 be empty (first `C --wait <verifier-ID> --timeout 0` to self-discover tasks awaiting review; exit 3 =
 standby — run `C --wait <verifier-ID> --interval 30 --timeout 1800` in the background to wait for work,
 do not ping the user).
-`U` = the protocol unit — the project copy `docs/agent-collab` if present, otherwise `$IAM_HOME/protocol` (default `~/.iam/protocol`); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the protocol unit — the project copy `docs/agent-collab` if present, otherwise the parent of the `iam/SKILL.md` you loaded (resolve the link; typically `$IAM_HOME/protocol`, default `~/.iam/protocol`); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 ## Steps
 
