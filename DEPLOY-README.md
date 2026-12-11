@@ -94,9 +94,11 @@ python3 <协议仓库>/tools/deploy.py
 | `docs/collab/` | 账本骨架（agents / tasks / decisions / archive） |
 | `.claude/` / `.gemini/` / `.workbuddy/` … | 已存在配置目录的 Agent，生成**指向唯一副本的符号链接** + 原生命令入口 |
 
-常用开关：`--dry-run`（只看计划）、`--status`（看状态）、`--no-native`（只做 AGENTS.md 方案）、
-`--no-pointer`（不碰 AGENTS.md，交给 Agent）、`--uninstall`（只删自己装的，保留账本）、
-`--json`、`--force`、`--prompt`（生成提示词）、`--verify` / `--no-verify`。
+常用开关：`--only claude,workbuddy`（只给选中的 Agent 建原生入口，未选中的一律不碰，选中的缺目录也会建）、
+`--dry-run`（只看计划）、`--status`（看状态，含每个 Skill 入口是 symlink 还是 dir）、
+`--no-native`（只做 AGENTS.md 方案）、`--no-pointer`（不碰 AGENTS.md，交给 Agent）、
+`--uninstall`（只删自己装的，保留账本）、`--json`、`--force`、`--prompt`（生成提示词）、
+`--verify` / `--no-verify`。
 
 ---
 
