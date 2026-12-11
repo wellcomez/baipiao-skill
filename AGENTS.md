@@ -114,7 +114,7 @@ allocated by the agent by scanning and echoed back — humans only quote them wh
 
 Task book `templates/task.md` | brief `templates/brief.md` | agent file `templates/agent.md` |
 decision book `templates/decisions.md` | acceptance `templates/acceptance.md` | manifest
-`templates/collab-files.txt` | roles `ROLES.md` | executor guide `skill/SKILL.md` | clauses
+`templates/collab-files.txt` | roles `ROLES.md` | executor guide `iam/SKILL.md` | clauses
 `docs/需求.md` | design `docs/冷启动流程设计.md`.
 
 - Copy ban: no `agents/` / `tasks/` directories, and no same-named collaboration files, outside the

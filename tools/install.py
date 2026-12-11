@@ -4,7 +4,7 @@
 One canonical copy lives at <home>/protocol (default ~/.iam/protocol). Each
 detected agent host gets a single skill entry:
 
-    <host user skills dir>/iam -> <home>/protocol/skill
+    <host user skills dir>/iam -> <home>/protocol/iam
 
 The link is a symlink on POSIX and a directory junction on Windows (copy
 fallback when neither is permitted). No project directory is touched: projects
@@ -253,7 +253,7 @@ def pointer_block() -> str:
         f"{BEGIN}\n"
         "Multi-agent collaboration protocol (iam) is installed at "
         f"`{PROTOCOL}`. Before dispatching, executing or verifying a task in any project, read "
-        f"`{PROTOCOL / 'skill' / 'SKILL.md'}` and run "
+        f"`{PROTOCOL / 'iam' / 'SKILL.md'}` and run "
         f"`python3 {PROTOCOL / 'tools' / 'collab.py'} --whoami <ID>`. "
         "Task books and ledgers stay in the project's `docs/collab/`.\n"
         f"{END}"
@@ -296,7 +296,7 @@ def install_skill(host: dict, mode: str, force: bool) -> dict | None:
     if not cfg.is_dir() or not host["skills"]:
         return None
     dst = cfg / host["skills"] / "iam"
-    src = PROTOCOL / "skill"
+    src = PROTOCOL / "iam"
     kind = link_kind(dst)
     owned = load_manifest().get("hosts", {}).get(host["key"], {})
     owned_copy = owned.get("path") == str(dst) and owned.get("kind") == "copy"
@@ -485,7 +485,7 @@ def cmd_status(as_json: bool) -> int:
                 if not dst.exists():
                     row["skill"] = "broken"
                 else:
-                    state = "ours" if points_to(dst, PROTOCOL / "skill") else "foreign"
+                    state = "ours" if points_to(dst, PROTOCOL / "iam") else "foreign"
                     row["skill"] = f"{state} ({kind}) -> {os.readlink(dst) if kind == 'symlink' else dst.resolve()}"
             else:
                 row["skill"] = kind
@@ -530,7 +530,7 @@ def cmd_uninstall(dry: bool) -> int:
         if kind == "missing":
             continue
         if kind in ("symlink", "junction"):
-            if points_to(path, PROTOCOL / "skill") or not PROTOCOL.exists():
+            if points_to(path, PROTOCOL / "iam") or not PROTOCOL.exists():
                 if not dry:
                     remove_any(path)
                 removed.append(str(path))

@@ -41,7 +41,7 @@ commands/            six canonical slash commands (iam-gm / iam-kickoff / iam-wo
                      iam-status / iam-config), installed once at user level
 tools/collab-*       v1 tools (check / dispatch / init / board + selftest fixtures): kept during migration, retired after cutover
 tools/migrate_en.py  one-time ledger migration to the English schema; dry-run by default, --write applies
-skill/SKILL.md       entry pointer (guidance and command wrappers, not authoritative)
+iam/SKILL.md         entry pointer (guidance and command wrappers, not authoritative)
 docs/需求.md         requirements and all clauses (copy shipped with the unit)
 docs/冷启动流程设计.md   end-to-end flow + sequence diagrams + command list; §10 is the v2 storage model and decisions
 ```
@@ -61,7 +61,7 @@ python3 tools/install.py --uninstall   # remove only what the installer created
 
 - Canonical root: `~/.iam/protocol` (`--home` or `IAM_HOME` to override). The source is copied, not linked,
   so updating or deleting the checkout does not break installed hosts.
-- The skill is exposed as `<host user skills dir>/iam -> ~/.iam/protocol/skill`:
+- The skill is exposed as `<host user skills dir>/iam -> ~/.iam/protocol/iam`:
   POSIX symlink; on Windows a directory junction (`mklink /J`, no admin needed) and a copy as last resort.
 - Hosts are only touched when their config directory exists. `--host claude,gemini` narrows the set,
   `--mode copy` forces copies, `--no-commands` skips slash commands.
@@ -69,7 +69,7 @@ python3 tools/install.py --uninstall   # remove only what the installer created
   (currently Codex: `~/.codex/AGENTS.md`). Foreign files/directories are never overwritten without
   `--force`; `--uninstall` removes only entries recorded in `~/.iam/install.json`.
 - Restart each host once after install or update: skill and command lists are read at session start.
-- Only the entry pointer (`skill/SKILL.md`) is installed. Rules, red lines and acceptance criteria are
+- Only the entry pointer (`iam/SKILL.md`) is installed. Rules, red lines and acceptance criteria are
   injected at runtime by `--whoami`, so there is no second copy to keep in sync.
 - Qoder has no verified user-level command directory; it reads the shared `~/.agents/skills` entry, so
   use the skill's trigger phrases there instead of `/iam-*`.
@@ -94,7 +94,7 @@ adapters over the same tree**, never copies of the skills:
 
 | Channel | What to add | Install command |
 |---|---|---|
-| Claude Code plugin | `.claude-plugin/plugin.json` (+ `marketplace.json` if self-hosting a marketplace) referencing `skill/` | `/plugin marketplace add <repo>` then `/plugin install iam@<marketplace>` |
+| Claude Code plugin | `.claude-plugin/plugin.json` (+ `marketplace.json` if self-hosting a marketplace) referencing `iam/` | `/plugin marketplace add <repo>` then `/plugin install iam@<marketplace>` |
 | Gemini CLI extension | `gemini-extension.json` at repo root (`name` / `version` / context file) | `gemini extensions install <git-url>` |
 | OpenCode plugin | `package.json` + a small `index.js` that registers the skill folder | plugin spec in `opencode.json` |
 | Codex / others | no package needed: `.agents/skills` or the pointer route above | – |
@@ -292,7 +292,7 @@ reproduce with the commands above, no extra scripts needed.
 | File | v1 | v0.2 | Note |
 |---|---|---|---|
 | `AGENTS.md` | 8698 B | 5758 B | executors / verifiers do not read it; criteria are injected by `--whoami` |
-| `skill/SKILL.md` | 6305 B | 2611 B | pure entry pointer, no criteria restated |
+| `iam/SKILL.md` | 6305 B | 2611 B | pure entry pointer, no criteria restated |
 | `README.md` | 16537 B | 7464 B* | for integrators only; not in the runtime path |
 | `--whoami` single output | — | 1576 B | replaces "mechanism + SKILL + ledger" |
 
@@ -344,5 +344,5 @@ reproduce with the commands above, no extra scripts needed.
   protocol unit's `templates/` is exempt.
 - Archiving moves the whole directory; history is never deleted; `archive/**` is excluded from assertions
   by default.
-- `skill/SKILL.md` is an entry pointer, not authority; criteria come from the task book + manifest +
+- `iam/SKILL.md` is an entry pointer, not authority; criteria come from the task book + manifest +
   `--whoami` output.

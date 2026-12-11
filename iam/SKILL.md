@@ -1,6 +1,7 @@
 ---
 name: iam
 description: Entry point for the multi-agent collaboration protocol — use when starting work, dispatching, accepting, or checking status; also use it when a human hands over a plan / todo list / design doc with unfinished items and wants others to do them (first act as the document's analyst / manager, not an item-by-item executor). Criteria are not in this file; they are injected by tools/collab.py --whoami.
+license: Apache-2.0
 ---
 
 # Multi-agent collaboration protocol (entry pointer · v0.2)
