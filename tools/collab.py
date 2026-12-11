@@ -256,12 +256,7 @@ def resolve_root(proj, cfg, opts):
     if cand:
         p = Path(cand)
         return (p if p.is_absolute() else proj / p).resolve()
-    gd = subprocess.run(["git", "-C", str(proj), "rev-parse", "--git-common-dir"],
-                        capture_output=True, text=True)
-    if gd.returncode == 0 and gd.stdout.strip():
-        d = Path(gd.stdout.strip())
-        return (d / "collab").resolve() if d.is_absolute() else (proj / d / "collab").resolve()
-    return (proj / ".git" / "collab").resolve()
+    return (proj / ".iamdb").resolve()
 
 
 def load_ctx(opts):
