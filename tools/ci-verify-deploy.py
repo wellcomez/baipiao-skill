@@ -32,6 +32,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 GREEN, RED = "\033[32m", "\033[31m"
@@ -52,12 +53,43 @@ class Check:
             self.fails.append(label)
 
 
-def run(argv: list[str], cwd: Path | None = None):
+def run(argv: list[str], cwd: Path | None = None, env_extra: dict | None = None):
     # PYTHONUTF8=1: child tools print Chinese; on Windows CI the console
     # codepage may be legacy (cp1252) — force UTF-8 for the children too.
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    if env_extra:
+        env.update(env_extra)
     return subprocess.run(argv, cwd=str(cwd) if cwd else None,
                           capture_output=True, text=True, env=env)
+
+
+def tree_of(root: Path) -> set[str]:
+    """Every file/dir under root (relative posix paths). Symlinked dirs are
+    leaves — they are entries but are not descended into."""
+    out: set[str] = set()
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel = Path(dirpath).relative_to(root).as_posix()
+        for d in dirnames:
+            # symlinked dirs are entries too (os.walk lists them but, with
+            # followlinks=False, never descends into them)
+            out.add(d if rel == "." else f"{rel}/{d}")
+        for f in filenames:
+            out.add(f if rel == "." else f"{rel}/{f}")
+        if rel != ".":
+            out.add(rel)
+    return out
+
+
+# Exactly what deploy.py --only claude,opencode must produce in a fresh
+# project: two host link entries + AGENTS.md pointer + manifest. Nothing else
+# — no .iamdb ledger, no command files, no protocol copy (FR37).
+EXPECTED_TREE = {
+    "AGENTS.md",
+    ".deploy-manifest.json",
+    ".claude", ".claude/skills", ".claude/skills/iam",
+    ".config", ".config/opencode", ".config/opencode/skills",
+    ".config/opencode/skills/iam",
+}
 
 
 def main() -> int:
@@ -68,6 +100,7 @@ def main() -> int:
                     help="skip nothing here; reserved for local runs")
     args = ap.parse_args()
     src, proj = Path(args.source).resolve(), Path(args.target).resolve()
+    proj.mkdir(parents=True, exist_ok=True)
     c = Check()
 
     print("== 1. deploy.py wires the fresh project ==")
@@ -99,6 +132,16 @@ def main() -> int:
     c(st["ledger"]["manifest"] is False and st["ledger"]["root"] is False,
       "deploy created no ledger (FR37)")
     c(not (proj / ".iamdb").exists(), "no .iamdb directory after deploy")
+
+    print("== 2b. full directory tree is exactly as expected ==")
+    got = tree_of(proj)
+    c(got == EXPECTED_TREE,
+      "deployed project tree matches the expected set exactly",
+      f"missing={sorted(EXPECTED_TREE - got)} extra={sorted(got - EXPECTED_TREE)}")
+    for rel in (".claude/skills/iam", ".config/opencode/skills/iam"):
+        real = os.path.realpath(proj / rel)
+        c(real == os.path.realpath(src / "iam"),
+          f"{rel} points at the cloned/installed source", f"resolves to {real}")
 
     print("== 3. AGENTS.md pointer = the entry for skills-less agents (Codex et al.) ==")
     agents = (proj / "AGENTS.md").read_text(encoding="utf-8")
@@ -132,6 +175,60 @@ def main() -> int:
     c(r.returncode == 0, "--whoami GM-01 exits 0 (identity criteria injected)",
       (r.stdout + r.stderr)[-300:])
     c("GM-01" in (r.stdout or ""), "whoami output names the identity")
+
+    print("== 6. local user-level install -> deploy from the installed source ==")
+    tmp = Path(tempfile.mkdtemp(prefix="iam-installed-"))
+    iam_home, fake_home, proj2 = tmp / "iamhome", tmp / "fakehome", tmp / "proj"
+    fake_home.mkdir(parents=True)
+    proj2.mkdir(parents=True)
+    # install.py only links into host config dirs that already exist (measured
+    # evidence) — mimic a user who has the agents installed.
+    for host_cfg in (".agents", ".claude", ".zcode", ".gemini", ".config/opencode"):
+        (fake_home / host_cfg).mkdir(parents=True, exist_ok=True)
+    # Isolate both the canonical install root and the host dirs: install.py
+    # resolves hosts via expanduser("~") (HOME on POSIX, USERPROFILE on NT).
+    iso_env = {"IAM_HOME": str(iam_home), "HOME": str(fake_home),
+               "USERPROFILE": str(fake_home)}
+    r = run([sys.executable, str(src / "tools" / "install.py"),
+             "--home", str(iam_home), "--json"], env_extra=iso_env)
+    c(r.returncode == 0, "install.py installs the skill at user level",
+      (r.stdout + r.stderr)[-300:])
+    unit = iam_home / "protocol"
+    for rel in ("iam/SKILL.md", "tools/deploy.py", "tools/collab.py",
+                "commands/iam-init-project.md", "VERSION"):
+        c((unit / rel).is_file(), f"installed unit has {rel}")
+    links = [p for p in fake_home.rglob("*")
+             if p.is_symlink() or (hasattr(os.path, "isjunction")
+                                   and os.path.isjunction(p))] \
+        if fake_home.exists() else []
+    skill_links = [p for p in links if p.name == "iam" and p.parent.name == "skills"]
+    c(len(skill_links) >= 4,
+      f"user-level install linked {len(skill_links)} host skill dirs", "")
+    for p in skill_links:
+        c(os.path.realpath(p) == os.path.realpath(unit / "iam"),
+          f"host entry {p.relative_to(fake_home).as_posix()} -> installed unit/iam",
+          f"resolves to {os.path.realpath(p)}")
+
+    print("== 7. deploy from the INSTALLED source (no --source): the real local flow ==")
+    r = run([sys.executable, str(unit / "tools" / "deploy.py"),
+             "--target", str(proj2), "--only", "claude,opencode",
+             "--no-verify", "--json"], env_extra=iso_env)
+    c(r.returncode == 0, "deploy.py runs from the installed unit",
+      (r.stdout + r.stderr)[-300:])
+    if r.returncode == 0:
+        c(tree_of(proj2) == EXPECTED_TREE,
+          "installed-source deploy tree matches the expected set exactly",
+          f"got={sorted(tree_of(proj2))}")
+        for rel in (".claude/skills/iam", ".config/opencode/skills/iam"):
+            c(os.path.realpath(proj2 / rel) == os.path.realpath(unit / "iam"),
+              f"{rel} points at the installed unit (the local 'clone')",
+              f"resolves to {os.path.realpath(proj2 / rel)}")
+        agents2 = (proj2 / "AGENTS.md").read_text(encoding="utf-8")
+        c(str(unit) in agents2, "AGENTS.md pointer names the installed unit")
+        r = run([sys.executable, str(unit / "tools" / "collab.py"), "--selftest"],
+                env_extra=iso_env)
+        c(r.returncode == 0, "installed collab.py --selftest passes",
+          (r.stdout + r.stderr)[-300:])
 
     print()
     if c.fails:
