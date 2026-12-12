@@ -281,16 +281,26 @@ def main() -> int:
     c("## Conventions" in after, "agent's surrounding text preserved")
 
     print("== 9. a legacy RELATIVE link is rewritten to absolute (no --force) ==")
-    proj4 = Path(tempfile.mkdtemp(prefix="iam-rel-")) / "proj"
+    # realpath: on macOS tempfile lives under /var, a symlink to /private/var, and a
+    # relative target computed from the /var spelling dangles once it is resolved.
+    proj4 = Path(os.path.realpath(tempfile.mkdtemp(prefix="iam-rel-"))) / "proj"
     (proj4 / ".claude" / "skills").mkdir(parents=True)
     legacy = proj4 / ".claude" / "skills" / "iam"
+    skip = None
     try:
-        os.symlink(os.path.relpath(src / "iam", legacy.parent), legacy,
-                   target_is_directory=True)
+        rel_target = os.path.relpath(src / "iam", legacy.parent)
+        os.symlink(rel_target, legacy, target_is_directory=True)
+    except ValueError as exc:
+        # Windows: source and temp on different drives — no relative path exists.
+        skip = f"no relative path across drives: {exc}"
     except (OSError, NotImplementedError) as exc:
-        print(f"  [skip] cannot create a relative symlink here: {exc}")
+        skip = f"cannot create a relative symlink: {exc}"
+    if skip:
+        print(f"  [skip] {skip}")
     else:
         c(not os.path.isabs(os.readlink(legacy)), "fixture really is a relative link")
+        c(os.path.realpath(legacy) == os.path.realpath(src / "iam"),
+          "fixture resolves before the conversion (style issue, not a stale link)")
         r = run([sys.executable, str(src_py), "--target", str(proj4), "--source", str(src),
                  "--only", "claude", "--no-pointer", "--no-verify", "--json"])
         ent = json.loads(r.stdout)["native"]["claude"] if r.returncode == 0 else {}
