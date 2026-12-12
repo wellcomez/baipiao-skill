@@ -1515,6 +1515,14 @@ echo ok
 
 # ---------------------------------------------------------------- Entry
 
+# Windows consoles may default to a legacy codepage (cp936/cp1252); the tools
+# print Chinese, so force UTF-8 on both streams (no-op elsewhere).
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError):
+        pass
+
 def main(argv):
     try:
         opts, pos = parse_args(argv)

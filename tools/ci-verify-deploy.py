@@ -53,8 +53,11 @@ class Check:
 
 
 def run(argv: list[str], cwd: Path | None = None):
+    # PYTHONUTF8=1: child tools print Chinese; on Windows CI the console
+    # codepage may be legacy (cp1252) — force UTF-8 for the children too.
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     return subprocess.run(argv, cwd=str(cwd) if cwd else None,
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, env=env)
 
 
 def main() -> int:

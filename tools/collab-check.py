@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 
+
 PROTO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -1216,6 +1217,14 @@ def run_selftest():
 
 
 # ---------------------------------------------------------------- 入口
+
+# Windows consoles may default to a legacy codepage (cp936/cp1252); the tools
+# print Chinese, so force UTF-8 on both streams (no-op elsewhere).
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError):
+        pass
 
 def main(argv):
     mode = "full"

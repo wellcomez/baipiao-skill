@@ -25,6 +25,7 @@ from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+
 PROTO_DIR = Path(__file__).resolve().parent.parent
 
 STATUS_ORDER = ["待派发", "已派发", "进行中", "待验收", "已完成", "阻塞", "已取消"]
@@ -331,6 +332,14 @@ def render(data: dict, proto_ver: str, manifest_ver: str, now: str) -> str:
     a("</body></html>")
     return "\n".join(out) + "\n"
 
+
+# Windows consoles may default to a legacy codepage (cp936/cp1252); the tools
+# print Chinese, so force UTF-8 on both streams (no-op elsewhere).
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, OSError):
+        pass
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Read-only collaboration status board (pure Python).")
