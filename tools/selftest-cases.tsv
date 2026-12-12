@@ -1,13 +1,13 @@
-# 检查器自测用例表（sh 实现与 python3 备选实现共用）
+# 检查器自测用例表（纯 Python：collab-check.py + collab-fixture.py）
 #
 # 列（TAB 分隔）：
 #   1 用例名          每个用例从「全绿」fixture 复制一份再改坏
 #   2 额外参数        传给检查器，如 --whoami dev-02；留空 = 全量模式
 #   3 期望退出码      0 绿（含提示 / 需迁移）｜1 红
 #   4 期望输出子串    留空 = 不校验；前缀 ! = 输出**不得**包含其后子串
-#   5 改坏动作        在用例目录内执行的 sh 片段，$FX 指向该目录；留空 = 不改
+#   5 改坏动作        sed/printf/mkdir 片段（由 collab-fixture.py 纯 Python 解释），$FX 指向该目录；留空 = 不改
 #
-# 新增用例只改这张表，不要改两个实现里的代码。
+# 新增用例只改这张表，不要改检查器代码；mutation 只支持第 5 列注释里的固定子集。
 
 good		0
 no-sign		1	缺署名	sed -i 's/| T-20261207-02 | 进行中 |/| T-20261207-02 | 待验收 |/' "$FX/docs/collab/plan.md"; sed -i 's/^状态:       进行中$/状态:       待验收/' "$FX/docs/collab/tasks/T-20261207-02.md"

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """collab-dispatch.py —— 一条命令完成派发（协议 v1.0.0，python3 标准库实现）
 
-与 tools/collab-dispatch.sh 行为一致，供**没有 sh 的环境**（如 Windows）使用。
+纯 Python 实现，不依赖 sh / awk / sed —— Windows 可直接运行。
 用户侧只需要一句话需求；任务号、执行者ID、验收者ID、任务书格式、四处登记、
 上报日志、派发后自检全部由本脚本兜住。
 

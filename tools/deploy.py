@@ -45,6 +45,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -110,14 +111,41 @@ def pointer_block(target: Path) -> str:
     )
 
 
+def is_junction(path: Path) -> bool:
+    checker = getattr(os.path, "isjunction", None)
+    if checker is None:
+        return False
+    try:
+        return checker(path)
+    except OSError:
+        return False
+
+
 def link_kind(path: Path) -> str:
     if path.is_symlink():
         return "symlink"
+    if is_junction(path):
+        return "junction"
     if path.is_dir():
         return "dir"
     if path.exists():
         return "file"
     return "missing"
+
+
+def link_report(path: Path, expect: Path) -> dict:
+    """Entry type plus target health — a symlink can be dangling or point elsewhere."""
+    kind = link_kind(path)
+    if kind == "symlink":
+        try:
+            resolved = path.resolve(strict=False)
+            exists = (path / "SKILL.md").is_file() if path.is_dir() else False
+            return {"skill": kind, "target": str(resolved),
+                    "target_exists": exists,
+                    "on_target": path.resolve() == expect.resolve()}
+        except (OSError, RuntimeError):
+            return {"skill": kind, "target": None, "target_exists": False, "on_target": False}
+    return {"skill": kind}
 
 
 def points_to(link: Path, target: Path) -> bool:
@@ -133,9 +161,19 @@ def make_link(src: Path, dst: Path) -> str:
     rel = os.path.relpath(src, dst.parent)
     try:
         os.symlink(rel, dst, target_is_directory=True)
+        return "symlink"
     except (OSError, NotImplementedError) as exc:
-        raise Fail(f"cannot create symlink {dst} -> {rel}: {exc}") from exc
-    return "symlink"
+        if os.name != "nt":
+            raise Fail(f"cannot create symlink {dst} -> {rel}: {exc}") from exc
+    # Windows: symlink creation may be blocked (no developer mode / privilege).
+    # Fall back to a directory junction — no elevation needed, resolves the same.
+    proc = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(dst), str(src)],
+        capture_output=True, text=True)
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip() or "mklink failed"
+        raise Fail(f"cannot create symlink or junction {dst} -> {src}: {detail}")
+    return "junction"
 
 
 def load_manifest(project_root: Path) -> dict:
@@ -196,7 +234,17 @@ def install_native(target: Path, force: bool, only: set[str] | None = None) -> d
 
         kind = link_kind(dst)
         if kind in ("symlink", "junction") and points_to(dst, src_skill):
-            results[key] = {"skill": "unchanged"}
+            results[key] = {"skill": "unchanged", "kind": kind}
+        elif kind in ("symlink", "junction"):
+            # Stale link from an earlier deploy that pointed at a different source.
+            # It is deploy's own artifact, so re-point it automatically — no --force
+            # needed. This is exactly the "switch the source directory" case that
+            # used to be reported as foreign-skip and never updated.
+            if DRY:
+                results[key] = {"skill": "planned-relink"}
+            else:
+                dst.unlink()
+                results[key] = {"skill": make_link(src_skill, dst)}
         elif kind == "missing":
             results[key] = {"skill": "planned" if DRY else make_link(src_skill, dst)}
         elif force:
@@ -253,8 +301,9 @@ def build_agent_prompt(target: Path, args, site: dict) -> str:
     dest = str(target)
     existing_hosts = "\n".join(f"  - `{d}`" for d in site["host_dirs"]) or "  - (none detected)"
     source_state = "installed at `{src}`".format(src=src) if site["source_present"] \
-        else "MISSING — stop: no installed iam skill found"
-    ledger_state = "already initialized" if site["ledger_present"] else "not initialized yet"
+        else "not found at `{src}` — follow step 1 to obtain the installed skill".format(src=src)
+    ledger_state = ("already initialized (DO NOT touch it)" if site["ledger_present"]
+                    else "not initialized (do NOT initialize it in this deployment)")
     agents_md_state = "yes" if site["agents_md"] else "no (create it)"
     return f"""# Enable the iam multi-agent collaboration protocol in this project
 
@@ -289,24 +338,44 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    For unselected hosts, do not modify anything — even if their config directory already exists.
 
 1. **Deterministic part — hand it to the tool.** It creates one relative **symlink** per selected
-   host, pointing at `{src}/iam`. It does NOT copy the protocol, create the ledger, or write any
-   command / prompt files. Run:
+   host at `<host>/skills/iam`, pointing at `{src}/iam`. It does NOT copy the protocol, create the
+   ledger, write command / prompt files, or uninstall anything. Run:
 
    ```
-   python3 {src}/tools/deploy.py --target {dest} --only <keys> --no-pointer --verify
+   python3 {src}/tools/deploy.py --target {dest} --only <keys> --no-pointer --no-verify
    ```
 
-   `<keys>` = comma-separated host keys from step 0: `claude`, `workbuddy`, `gemini`, `opencode`,
-   `shared`, `zcode`. Omit `--only` only if the user chose "all agents".
-   `--no-pointer` leaves AGENTS.md to step 2. Do **NOT** pass `--no-native`: the tool is the
-   reliable symlink maker; hand-built entries tend to end up as copies.
+   `<keys>` = comma-separated host keys from step 0. If the user chose "all agents", list all six
+   explicitly (`shared,claude,workbuddy,gemini,opencode,zcode`) — do NOT omit `--only`: without it
+   the tool only wires hosts whose config dir already exists in the project, so it may create no
+   links at all. `--no-pointer` leaves AGENTS.md to step 2. `--no-verify` skips the tool's own
+   smoke check, which runs `--whoami` and needs a ledger this deployment does not touch — you do
+   the checks in step 4 yourself. Do **NOT** pass `--no-native`: the tool is the reliable symlink
+   maker; hand-built entries tend to end up as copies.
 
-   **If this protocol source path is unavailable on the machine, don't stop — bootstrap a local
-   copy.** Probe for `git` / `gh` and for any existing copy already on disk (`~/.iam/protocol`, a
-   cloned `baipiao-skill` repo, any dir with `tools/deploy.py`); use one if found. Otherwise prefer
-   Git: `git clone https://github.com/wellcomez/baipiao-skill.git` to a temp dir (or `gh repo clone
-   wellcomez/baipiao-skill`) and use that as the source. Only fall back to other means if git/gh are
-   unavailable. Confirm the source has `tools/deploy.py` and `iam/SKILL.md` before continuing.
+   **Where the protocol source comes from — do not guess.** The source is the single *installed*
+   iam skill on this machine; its canonical location is `~/.iam/protocol/`. In order: (a) if you
+   already loaded the iam skill, resolve the `iam/SKILL.md` you read — the unit it points at is the
+   source; (b) otherwise use `~/.iam/protocol/` if it has `tools/deploy.py` + `iam/SKILL.md`;
+   (c) otherwise prefer Git: `git clone https://github.com/wellcomez/baipiao-skill.git
+   ~/.iam/protocol` (or `gh repo clone wellcomez/baipiao-skill ~/.iam/protocol`) — install it at
+   that fixed path, NOT inside the project and NOT in a temp dir; it must stay there because every
+   link points at it. Only fall back to other means if git/gh are unavailable. Do NOT treat an
+   arbitrary local dir that merely has `tools/deploy.py` as the source — it may be an outdated copy.
+   Do NOT copy the protocol into the project. Confirm `tools/deploy.py` and `iam/SKILL.md` first.
+
+   **The ledger is out of scope in this deployment.** The ledger is `{dest}/.iamdb/collab-files.txt`
+   plus `.iamdb/`.
+   - If `{dest}/.iamdb/collab-files.txt` already exists (even if it looks like an old layout): do
+     nothing. Do not `cp` an old manifest anywhere, do not re-initialize, do not hand-edit, and do
+     not migrate the layout. Report "ledger already present, left untouched".
+   - Only if the manifest is genuinely missing and you judge initialization necessary, run
+     `python3 {src}/tools/collab.py --project-root {dest} --init --coord <ID> --authorizer <name>` —
+     and **ask the user first** for the dispatcher ID (`<role-prefix>-<name>`) and the authorizer
+     name. These are identity / authorization parameters; never invent them. The tool refuses to
+     re-initialize a project that already has a manifest; do not work around it.
+   - Wiring a project (AGENTS.md + symlinks) and initializing a ledger are two separate things;
+     this step does not need the ledger.
 
 2. **Semantic part — write only AGENTS.md yourself.** Create it if missing; otherwise read it and
    insert a concise iam section at the semantically right place (near existing project conventions
@@ -315,9 +384,10 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    `.trae/` rules or any other agent-specific instruction file for this deployment. AGENTS.md is
    the universal pointer; if agent-specific files already exist, leave them unchanged.
 
-   The section must say: the iam skill is installed at `{src}/iam/SKILL.md` (the entry point), and
-   that before starting / dispatching / executing / verifying / reporting status on any task, run
-   `python3 {src}/tools/collab.py --whoami <ID>` (`<ID>` = `<role>-<name>`, e.g. `GM-01`,
+   The section must say: the entry is the installed iam skill (`iam/SKILL.md`); its absolute path
+   can differ per machine, so resolve it from a skill you have loaded rather than hardcoding a
+   machine path. Before starting / dispatching / executing / verifying / reporting status on any
+   task, run `--whoami <ID>` as the skill directs (`<ID>` = `<role>-<name>`, e.g. `GM-01`,
    `dev-piggy`, `verify-01`). State clearly that criteria come from `--whoami` output and must not
    be invented, and that plain phrases enter each state: "we need X / start a task" (define),
    "dispatch it" (dispatch), "you are dev-01" (execute), "accept it" (verify), "what's the status"
@@ -344,26 +414,43 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    ```
 
    Every selected host must report `"skill": "symlink"`. If one reports `"missing"`, re-run the
-   tool. If it reports `"dir"`, it is a COPY — delete it and re-run with `--force`. Never copy
-   `iam/` into a host dir. No command/prompt entries are written by this deployment.
+   tool. If it reports `"dir"`, it is a COPY — delete it and re-run with `--force`.
+   **`"symlink"` alone is not enough:** `--status` also reports `"target_exists"` (target really
+   present, with SKILL.md), `"on_target"` (points at this run's source) and `"target"` (resolved
+   path). All three must hold: `target_exists: true`, `on_target: true`, and `target` must equal
+   `{src}/iam`. Any mismatch (dangling link, or pointing at an old/different source) is a failure —
+   re-run step 1: the tool automatically re-points a stale link at the current source, so `--force`
+   is NOT needed. As a cross-check you may resolve each selected host directly:
+
+   ```
+   readlink -f {dest}/<host>/skills/iam
+   ```
+
+   The output must equal `{src}/iam`. Also check that `find . -maxdepth 4
+   -type d -name iam -not -path './docs/*'` prints nothing (a directory copy means a second
+   protocol copy — remove it and re-run with `--force`), and `-type l` lists only the selected
+   entries. Never copy `iam/` into a host dir. No command/prompt entries are written here.
 
 4. **Verify — local smoke only.** Do not create tasks, dispatch, or accept on the user's behalf.
 
    - `python3 {src}/tools/collab.py --selftest` (expect all passed)
-   - `python3 {src}/tools/collab.py --project-root {dest} --whoami {args.coord}` (expect exit 0;
-     needs the ledger — run `/iam-init-project` first if it is not initialized)
    - `python3 {src}/tools/deploy.py --target {dest} --status --json` — every selected symlink
-     host's `"skill"` must be `"symlink"`; unselected hosts must be `"not-selected"`.
-   - `find . -maxdepth 4 -type d -name iam -not -path './docs/*'` must print nothing; the same
-     with `-type l` must list each selected entry.
+     host's `"skill"` must be `"symlink"`; unselected hosts must be `"not-selected"`. Then apply
+     the `readlink -f` target check from step 3 to every selected host.
+   - Run `--whoami` ONLY if `{dest}/.iamdb/collab-files.txt` exists. If this deployment left the
+     ledger untouched or it does not exist, skip `--whoami` — its failure is NOT a deployment
+     failure. Do not initialize a ledger just to make this check pass.
    - Re-read AGENTS.md: is the section in a reasonable place, and does it conflict with rules?
 
 5. **Report.** State which agents you ended up supporting (including yourself), which were left
-   out at the user's choice, the link type of each skill entry (symlink / copy), the paths you
+   out at the user's choice, the link type of each skill entry (symlink / copy) with the key
+   `--status --json` output AND each `readlink -f` result, the ledger status (already present and
+   untouched / not initialized / initialized with the ID the user supplied), the paths you
    created/modified, the commands you ran with their exit codes, and anything left over.
 
 ## Boundaries
-- Do not touch business code. Do not hand-edit the ledger (`.iamdb/`) or `.iamdb/collab-files.txt`.
+- Do not touch business code. Do not hand-edit, copy, migrate, or initialize the ledger
+  (`.iamdb/` / `.iamdb/collab-files.txt`) unless step 1's explicit exception applies.
 - Do not restate protocol criteria in AGENTS.md — `--whoami` is the sole source.
 - Do not create tasks, dispatch, or accept work for the user.
 - Do not create or edit agent-specific instruction files for this deployment.
@@ -461,7 +548,7 @@ def cmd_status(args) -> int:
         if ent.get("state") == "not-selected":
             rows["native"][key] = {"state": "not-selected"}
         else:
-            rows["native"][key] = {"skill": link_kind(target / cfg / skill_sub / "iam")}
+            rows["native"][key] = link_report(target / cfg / skill_sub / "iam", UNIT / "iam")
 
     for key, ent in recorded.items():
         if key not in rows["native"] and ent.get("state") == "no-native-layout":

@@ -1,0 +1,88 @@
+name: Skill deploy e2e (multi-OS)
+
+# End-to-end proof that the iam skill deploys into a fresh project and is
+# usable per OS platform — SCRIPT PATH ONLY:
+#   1. install real agent CLIs (Claude Code / OpenCode / Codex) so the host
+#      environments exist on each OS
+#   2. create a brand-new project directory
+#   3. deploy via the deterministic Python script (tools/deploy.py)
+#   4. verify with the pure-Python checker (tools/ci-verify-deploy.py)
+#
+# The agent-led prompt path (PROMPT.md) is OUT OF SCOPE for CI: it would need
+# API keys and a reasoning agent. Usability is verified at the layer the agents
+# consume instead: native entries resolve (symlink/junction), the AGENTS.md
+# pointer (the native entry for skills-less agents like Codex) names a source
+# whose collab.py actually runs, and the full init -> whoami chain works inside
+# the deployed project.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'tools/**'
+      - 'iam/**'
+      - 'commands/**'
+      - '.github/workflows/skill-deploy-e2e.yml'
+  pull_request:
+    paths:
+      - 'tools/**'
+      - 'iam/**'
+      - '.github/workflows/skill-deploy-e2e.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        # One shell syntax across all three OS (Git Bash on Windows).
+        shell: bash
+    env:
+      PROJ_DIR: ${{ runner.temp }}/iam-e2e-project
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install agent CLIs (Claude Code / OpenCode / Codex)
+        run: |
+          npm install -g @anthropic-ai/claude-code opencode-ai @openai/codex
+
+      - name: Agent CLIs are runnable on this OS
+        run: |
+          claude --version
+          opencode --version
+          codex --version
+
+      - name: Prepare a fresh project directory
+        run: |
+          rm -rf "$PROJ_DIR"
+          mkdir -p "$PROJ_DIR"
+
+      - name: Deploy the skill into the fresh project
+        run: |
+          python tools/deploy.py \
+            --target "$PROJ_DIR" \
+            --source "$GITHUB_WORKSPACE" \
+            --only claude,opencode \
+            --no-verify
+
+      - name: Verify the skill is usable on this platform
+        run: |
+          python tools/ci-verify-deploy.py \
+            --source "$GITHUB_WORKSPACE" \
+            --target "$PROJ_DIR"

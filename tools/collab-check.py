@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""collab-check.py —— 协作协议检查器（协议 v1.0.0，python3 标准库备选实现）
+"""collab-check.py —— 协作协议检查器（协议 v1.0.0，纯 Python 实现）
 
-与 tools/collab-check.sh 断言集、输出格式、退出码完全一致，供**没有 awk 的环境**
-（如 Windows）使用。只用 python3 标准库，不依赖第三方库。
+只用 python3 标准库，不依赖 sh / awk / sed，也不依赖第三方库 —— Windows 可直接运行。
+自测的 fixture 构建与 mutation 执行同样为纯 Python（见 collab-fixture.py）。
 
 用法：
   python3 collab-check.py                      全量（收尾自检）
-  python3 collab-check.py --whoami <执行者ID>   开场自发现（输出权威复述行）
-  python3 collab-check.py --selftest           检查器自测（与 sh 实现共用同一份 fixture 与用例表）
+  python3 collab-check.py --whoami <执行者ID>   开场自发现（执行者 / 验收者 / 派发者分支）
+  python3 collab-check.py --ids                 列当前派发者 / 名册 / 任务状态
+  python3 collab-check.py --selftest           检查器自测（纯 Python fixture + 用例表）
   可选：--manifest <路径>  --project-root <路径>  --root <协作根>
 
 退出码：0 绿（可含提示 / 需迁移）｜1 红｜2 用法或环境错误
@@ -827,6 +828,76 @@ class Checker:
         return self.find.report()
 
     # ---- whoami
+    def _whoami_verifier(self, who, task, roster, states, newid):
+        """Verifier branch of --whoami: acceptance view for an ID that verifies but does not execute."""
+        v = task["vals"]
+        num = v.get("任务号", "")
+        book = task["path"]
+        eid = v.get("执行者ID", "")
+        dep = v.get("前置依赖", "")
+        stat = v.get("状态", "")
+        relc = os.path.relpath(self.collab, self.project_root) if self.collab else ""
+        cmd = "python3 %s" % os.path.join(PROTO_DIR, "tools", "collab-check.py")
+        if PROTO_DIR.startswith(self.project_root + os.sep):
+            cmd = "python3 %s" % os.path.join(os.path.relpath(PROTO_DIR, self.project_root), "tools", "collab-check.py")
+        sidx = {s["任务号"]: s for s in states}
+        ready = self.deps_ready(dep, sidx, self.m["sign_re"])
+        ready_txt = "就绪" if ready else "未就绪"
+        signs = ",".join("%s#%s" % (a, b) for a, b, _t in self.m["signs"])
+        role = next((rr.get("角色", "") for rr in roster if rr.get("ID") == who), "") \
+            or ROLE_BY_PREFIX.get(who.rsplit("-", 1)[0], "") or "验证者"
+
+        if newid:
+            print("\n【自注册】该 ID 尚未在名册：把下面复述行原样落盘到 plan.md 的「名册登记」节 = 完成登记；同一 ID 只能有一行。")
+        print("\n【权威复述行 —— 原样落盘到 plan.md 的「名册登记」节】")
+        print("角色=%s｜ID=%s｜任务=%s｜任务书=%s｜工作区=%s｜前置=%s｜收尾命令=%s｜署名=%s" % (
+            role, who, num, os.path.relpath(book, self.project_root), v.get("工作区", ""),
+            ready_txt, cmd, signs))
+
+        print("\n【你是验收者，不是执行者】")
+        print("被验收任务：%s ｜ 执行者：%s ｜ 当前状态：%s" % (num, eid, stat))
+        tb = book
+        if os.path.isfile(tb):
+            lines = read_lines(tb)
+            for title, key in (("验收命令", "验收命令"), ("验收形态", "验收形态"), ("红线", "红线")):
+                print("-- %s --" % title)
+                for ln in section_lines(lines, key):
+                    if ln.strip():
+                        print("   " + ln)
+            print("\n【验收步骤】")
+            print("   1) 独立跑上面的验收命令（不得替执行者署名；不得验收自己执行的任务）")
+            print("   2) 在 %s/acceptance.md 写「### %s」小节：结论 / 证据（路径 + 摘要 + 生成命令）/ 遗留项，" % (relc, num))
+            print("      并署名 完成者 / 实施者:%s" % who)
+            print("   3) plan.md 状态表把 %s 状态改「已完成」、署名列填 完成者 / 实施者:%s；变更记录追加一条署名事件" % (num, who))
+            print("   4) 跑全量检查到绿：%s" % cmd)
+
+        print("\n【自检】")
+        red = 0
+        if not ready:
+            print("✗ 前置依赖未就绪（%s）：停在「阻塞」，回报派发者" % dep)
+            red += 1
+        else:
+            print("✓ 前置依赖就绪")
+        if eid == who:
+            print("✗ 自验：%s 既是执行者又是验收者" % who)
+            red += 1
+        else:
+            print("✓ 执行者 %s ≠ 验收者 %s" % (eid, who))
+        for p in self.m["must_read"]:
+            if os.path.exists(os.path.join(self.project_root, p)):
+                print("✓ 清单必读文件存在：%s" % p)
+            else:
+                print("✗ 清单必读文件不存在：%s（补文件，或让派发者改清单）" % p)
+                red += 1
+        print("✓ 任务状态：%s（只有你的署名能推动「已完成」）" % stat)
+
+        print("\n【结论】")
+        if red == 0:
+            print("可验收：按上面四步走")
+            return 0
+        print("不可验收：按上面 ✗ 逐条处理")
+        return 1
+
     def run_whoami(self, who):
         print("== whoami：%s ==" % who)
         if not os.path.isfile(self.manifest):
@@ -844,6 +915,21 @@ class Checker:
         newid = r is None
         if newid:
             r = {"ID": who, "角色": "", "任务": "", "任务书": "", "工作区": ""}
+
+        # 验收者判定先于 stale 处理：即便名下任务已完成，验收者视角仍要给出。
+        # ID 是某任务书的「验收者ID」且不是该任务执行者 → 验收者分支。
+        ver_task = next((x for x in tasks if x["vals"].get("验收者ID") == who
+                         and x["vals"].get("执行者ID") != who), None)
+        if ver_task is None and r.get("角色") in ("验证者", "验收者", "verify"):
+            bound = next((x for x in tasks if x["vals"].get("任务号") == rtask), None)
+            if bound and bound["vals"].get("执行者ID") != who:
+                ver_task = bound
+        # 执行者分支也要命中才让位给验收者：若该 ID 同时是当前某进行中任务的执行者，
+        # 优先按执行者看待。
+        as_executor = next((x for x in tasks if x["vals"].get("执行者ID") == who
+                            and x["vals"].get("状态") not in ("已完成", "已取消")), None)
+        if ver_task is not None and as_executor is None:
+            return self._whoami_verifier(who, ver_task, roster, states, newid)
 
         rtask = r.get("任务", "")
         # 名册的「任务」优先：同一执行者残留多份任务书时不串号；名册没写任务才按执行者ID取第一份
@@ -872,9 +958,9 @@ class Checker:
                 return 1
             wt = r.get("工作区", "") or "-"
             signs = ",".join("%s#%s" % (a, b) for a, b, _t in self.m["signs"])
-            cmd = "sh %s" % os.path.join(PROTO_DIR, "tools", "collab-check.sh")
+            cmd = "python3 %s" % os.path.join(PROTO_DIR, "tools", "collab-check.py")
             if PROTO_DIR.startswith(self.project_root + os.sep):
-                cmd = "sh %s" % os.path.join(os.path.relpath(PROTO_DIR, self.project_root), "tools", "collab-check.sh")
+                cmd = "python3 %s" % os.path.join(os.path.relpath(PROTO_DIR, self.project_root), "tools", "collab-check.py")
             if newid:
                 print("\n【自注册】该 ID 尚未在名册：把下面复述行原样落盘到 plan.md 的「名册登记」节 = 完成登记；同一 ID 只能有一行（重复登记会红）。")
             print("\n【权威复述行 —— 原样落盘到 plan.md 的「名册登记」节】")
@@ -929,9 +1015,9 @@ class Checker:
         ready = self.deps_ready(dep, sidx, self.m["sign_re"])
         ready_txt = "就绪" if ready else "未就绪"
         signs = ",".join("%s#%s" % (a, b) for a, b, _t in self.m["signs"])
-        cmd = "sh %s" % os.path.join(PROTO_DIR, "tools", "collab-check.sh")
+        cmd = "python3 %s" % os.path.join(PROTO_DIR, "tools", "collab-check.py")
         if PROTO_DIR.startswith(self.project_root + os.sep):
-            cmd = "sh %s" % os.path.join(os.path.relpath(PROTO_DIR, self.project_root), "tools", "collab-check.sh")
+            cmd = "python3 %s" % os.path.join(os.path.relpath(PROTO_DIR, self.project_root), "tools", "collab-check.py")
 
         if newid:
             print("\n【自注册】该 ID 尚未在名册：把下面复述行原样落盘到 plan.md 的「名册登记」节 = 完成登记；同一 ID 只能有一行。")
@@ -974,25 +1060,102 @@ class Checker:
         return 1
 
 
+    def run_ids(self):
+        """List current dispatcher / roster / task states — pure Python port of --ids."""
+        print("== 当前身份与任务 ==")
+        if not os.path.isfile(self.manifest):
+            print("✗ 项目清单不存在：%s" % self.manifest)
+            print("  冷启动：python3 %s/tools/collab-init.py" % PROTO_DIR)
+            return 1
+        self.m = parse_manifest(self.manifest)
+        self.resolve_root(quiet=True)
+        if not self.collab:
+            print("✗ 协作根不存在（清单 COLLAB_ROOT=%s）" % self.m.get("root", ""))
+            print("  冷启动：python3 %s/tools/collab-init.py" % PROTO_DIR)
+            return 1
+        self.expand_and_classify()
+        roster, roster_bad, tasks, header, states, disp = self.collect()
+
+        cmd = "python3 %s" % os.path.join(PROTO_DIR, "tools", "collab-check.py")
+        if PROTO_DIR.startswith(self.project_root + os.sep):
+            cmd = "python3 %s" % os.path.join(os.path.relpath(PROTO_DIR, self.project_root),
+                                              "tools", "collab-check.py")
+
+        # 当前派发者：dispatch.md 的「当前派发者」声明 > 继任表 > 派发记录最后一行
+        print("\n-- 当前派发者（主 Agent）--")
+        dispatcher = ""
+        if self.dispatch and os.path.isfile(self.dispatch):
+            lines = read_lines(self.dispatch)
+            for ln in lines:
+                m = re.match(r"^当前派发者[：:]\s*(.+)$", ln.strip())
+                if m and m.group(1).strip():
+                    dispatcher = m.group(1).strip()
+                    break
+            if not dispatcher:
+                # 派发记录表最后一行的「派发者」列
+                _h, rows = section_table(lines, "派发记录")
+                if rows and _h and "派发者" in _h:
+                    idx = _h.index("派发者")
+                    last = rows[-1][0]
+                    if idx < len(last) and last[idx] not in ("", "none"):
+                        dispatcher = last[idx]
+            if not dispatcher:
+                _h, rows = section_table(lines, "派发者继任")
+                if rows and _h and "新派发者" in _h:
+                    idx = _h.index("新派发者")
+                    last = rows[-1][0]
+                    if idx < len(last) and last[idx] not in ("", "none"):
+                        dispatcher = last[idx]
+        if dispatcher:
+            print("  %s" % dispatcher)
+        else:
+            print("  （还没有派发记录：需要用户授权首个派发者）")
+
+        print("\n-- 名册登记（可选身份）--")
+        if roster:
+            for r in roster:
+                print("  %-12s 角色=%-8s 任务=%-16s 在岗=%-6s 工作区=%s" % (
+                    r.get("ID", ""), r.get("角色", ""), r.get("任务", ""),
+                    r.get("在岗") or "-", r.get("工作区", "")))
+        else:
+            print("  （名册为空：还没有任何身份）")
+        for bad, _miss in roster_bad:
+            print("  （格式不符：%s）" % bad)
+
+        print("\n-- 任务与状态 --")
+        if states:
+            titles = {t["vals"].get("任务号"): t["vals"].get("标题", "") for t in tasks}
+            for s in states:
+                print("  %-16s %-8s 执行者=%-10s 验收者=%s 标题=%s" % (
+                    s.get("任务号", ""), s.get("状态", ""), s.get("执行者ID", ""),
+                    s.get("验收者ID", ""), titles.get(s.get("任务号"), "")))
+        else:
+            print("  （状态表为空：还没有任务）")
+
+        print("\n-- 怎么用 --")
+        print("  以某个身份开工：%s --whoami <ID>（把输出的复述行原样落盘到 plan.md 名册登记）" % cmd)
+        print("  派发新任务：用上面那位派发者的身份写任务书 <协作根>/tasks/<任务号>.md")
+        print("  收尾自检：%s" % cmd)
+        return 0
+
+
 # ---------------------------------------------------------------- 自测
 
 def run_selftest():
-    print("== 检查器自测（内置 fixture + 用例表）==")
-    if not shutil.which("sh"):
-        print("✗ 本机没有 sh，无法构建 fixture 与执行改坏动作；自测跳过（检查器本身不需要 sh）")
-        return 2
+    """Checker self-test — pure Python: fixture + mutations need no sh/awk/sed."""
+    print("== 检查器自测（内置 fixture + 用例表，纯 Python）==")
     cases_path = os.path.join(PROTO_DIR, "tools", "selftest-cases.tsv")
-    fixture_sh = os.path.join(PROTO_DIR, "tools", "selftest-fixture.sh")
-    if not os.path.isfile(cases_path) or not os.path.isfile(fixture_sh):
-        print("✗ 缺自测素材：%s / %s" % (cases_path, fixture_sh))
+    fixture_py = os.path.join(PROTO_DIR, "tools", "collab-fixture.py")
+    if not os.path.isfile(cases_path) or not os.path.isfile(fixture_py):
+        print("✗ 缺自测素材：%s / %s" % (cases_path, fixture_py))
         return 2
 
     base = os.path.join(tempfile.mkdtemp(prefix="collab-check-py"), "fx")
     good = os.path.join(base, "good")
     os.makedirs(base, exist_ok=True)
-    r = subprocess.run(["sh", fixture_sh, good], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, fixture_py, good], capture_output=True, text=True)
     if r.returncode != 0:
-        print("✗ fixture 构建失败：%s\n%s" % (fixture_sh, r.stderr))
+        print("✗ fixture 构建失败：%s\n%s" % (fixture_py, r.stderr))
         return 1
     # 指纹由本实现自己算一遍，避免依赖宿主的 cksum
     task = os.path.join(good, "docs", "collab", "tasks", "T-20261207-01.md")
@@ -1004,6 +1167,11 @@ def run_selftest():
             for ln in body]
     with open(brief, "w", encoding="utf-8") as fh:
         fh.write("\n".join(body) + "\n")
+
+    def apply_mutation(fx_dir, expr):
+        """Run a selftest-cases mutation via the pure-Python fixture helper."""
+        return subprocess.run([sys.executable, fixture_py, "--apply", fx_dir, expr],
+                              capture_output=True, text=True)
 
     fails = 0
     with open(cases_path, encoding="utf-8-sig") as fh:
@@ -1018,8 +1186,7 @@ def run_selftest():
             shutil.rmtree(fx, ignore_errors=True)
             shutil.copytree(good, fx)
         if mutation:
-            env = dict(os.environ, FX=fx)
-            mr = subprocess.run(["sh", "-c", mutation], cwd=fx, env=env, capture_output=True, text=True)
+            mr = apply_mutation(fx, mutation)
             if mr.returncode != 0:
                 print("✗ %s：改坏动作执行失败\n%s" % (name, mr.stderr))
                 fails += 1
@@ -1068,6 +1235,9 @@ def main(argv):
         elif a == "--selftest":
             mode = "selftest"
             i += 1
+        elif a == "--ids":
+            mode = "ids"
+            i += 1
         elif a in ("--manifest", "--project-root", "--root"):
             if i + 1 >= len(argv):
                 sys.stderr.write("✗ %s 需要取值\n" % a)
@@ -1104,6 +1274,8 @@ def main(argv):
         manifest = os.path.join(project_root, ".iamdb", "collab-files.txt")
 
     ck = Checker(project_root, manifest, root_override)
+    if mode == "ids":
+        return ck.run_ids()
     if mode == "whoami":
         return ck.run_whoami(who)
     return ck.run_full()

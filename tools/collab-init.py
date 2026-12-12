@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """collab-init.py —— 协作协议冷启动（协议 v1.0.0，python3 标准库实现）
 
-与 tools/collab-init.sh 行为一致，供**没有 sh 的环境**（如 Windows）使用：
+纯 Python 实现，不依赖 sh / awk / sed —— Windows 可直接运行：
 建协作根骨架 + 项目清单 + 授权首个派发者。只用 python3 标准库。
 
 用法：
