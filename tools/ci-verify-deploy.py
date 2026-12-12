@@ -224,7 +224,10 @@ def main() -> int:
               f"{rel} points at the installed unit (the local 'clone')",
               f"resolves to {os.path.realpath(proj2 / rel)}")
         agents2 = (proj2 / "AGENTS.md").read_text(encoding="utf-8")
-        c(str(unit) in agents2, "AGENTS.md pointer names the installed unit")
+        m2 = re.search(r"installed at `(.+?)/iam/SKILL.md`", agents2)
+        c(bool(m2) and Path(m2.group(1)).resolve() == unit.resolve(),
+          "AGENTS.md pointer names the installed unit",
+          f"pointer={m2.group(1) if m2 else None} unit={unit}")
         r = run([sys.executable, str(unit / "tools" / "collab.py"), "--selftest"],
                 env_extra=iso_env)
         c(r.returncode == 0, "installed collab.py --selftest passes",
