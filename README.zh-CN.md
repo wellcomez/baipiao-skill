@@ -96,7 +96,7 @@ python3 tools/install.py
 而且明确"不碰项目目录"。所以它不认识的 Agent（WorkBuddy、Trae、CodeBuddy 或任何新客户端）就用不上。
 
 正解是**项目级部署**：在**项目根 `AGENTS.md`** 加一段受管指针——这是几乎所有编程 Agent 都会读的
-唯一公约数；有原生 `skills/` 布局的 Agent 再拿一条**指向已安装技能**的相对符号链接，其余 Agent
+唯一公约数；有原生 `skills/` 布局的 Agent 再拿一条**指向已安装技能**的绝对路径符号链接，其余 Agent
 只靠 `AGENTS.md`。项目里不放协议副本；账本由 `/iam-init-project` 或纯提示词路径创建，**不由
 `deploy.py` 创建**。部署由 Agent 主导，两条主路径任选，结果相同：
 

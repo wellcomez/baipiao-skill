@@ -129,6 +129,8 @@ def main() -> int:
         c(st["native"][key].get("state") == "not-selected",
           f"{key} not selected — zero footprint")
     c(st["agents_md"].get("pointer") is True, "AGENTS.md carries the managed pointer")
+    c(st["agents_md"].get("pointer_kind") == "managed",
+      "pointer author is the tool (pointer_kind=managed)")
     c(st["ledger"]["manifest"] is False and st["ledger"]["root"] is False,
       "deploy created no ledger (FR37)")
     c(not (proj / ".iamdb").exists(), "no .iamdb directory after deploy")
@@ -142,6 +144,18 @@ def main() -> int:
         real = os.path.realpath(proj / rel)
         c(real == os.path.realpath(src / "iam"),
           f"{rel} points at the cloned/installed source", f"resolves to {real}")
+        raw = os.readlink(proj / rel) if (proj / rel).is_symlink() else None
+        if raw is not None:
+            c(os.path.isabs(raw),
+              f"{rel} stores an absolute target (no ../.. ladder)", f"got {raw!r}")
+
+    print("== 2c. re-running deploy is idempotent (no relink churn) ==")
+    r = run([sys.executable, str(src_py), "--target", str(proj), "--source", str(src),
+             "--only", "claude,opencode", "--no-verify", "--json"])
+    again = json.loads(r.stdout)["native"] if r.returncode == 0 else {}
+    for key in ("claude", "opencode"):
+        c(again.get(key, {}).get("skill") == "unchanged",
+          f"{key} reports unchanged on a second deploy", f"got {again.get(key)}")
 
     print("== 3. AGENTS.md pointer = the entry for skills-less agents (Codex et al.) ==")
     agents = (proj / "AGENTS.md").read_text(encoding="utf-8")
@@ -232,6 +246,64 @@ def main() -> int:
                 env_extra=iso_env)
         c(r.returncode == 0, "installed collab.py --selftest passes",
           (r.stdout + r.stderr)[-300:])
+
+    print("== 8. prompt path: agent-authored AGENTS.md block (--no-pointer) ==")
+    proj3 = Path(tempfile.mkdtemp(prefix="iam-prompt-")) / "proj"
+    proj3.mkdir(parents=True)
+    r = run([sys.executable, str(src_py), "--target", str(proj3),
+             "--source", str(src), "--only", "claude",
+             "--no-pointer", "--no-verify", "--json"])
+    c(r.returncode == 0, "deploy with --no-pointer exits 0", (r.stderr or r.stdout)[-300:])
+    c(not (proj3 / "AGENTS.md").exists(), "--no-pointer leaves AGENTS.md to the agent")
+    hand = ("# Test project\n\n## Conventions\n\n"
+            "<!-- iam:deploy:begin (agent-authored) -->\n"
+            f"iam entry: `{src}/iam/SKILL.md`\n"
+            "<!-- iam:deploy:end -->\n")
+    (proj3 / "AGENTS.md").write_text(hand, encoding="utf-8", newline="\n")
+    r = run([sys.executable, str(src_py), "--target", str(proj3),
+             "--source", str(src), "--status", "--json"])
+    st3 = json.loads(r.stdout) if r.returncode == 0 else {}
+    c((st3.get("agents_md") or {}).get("pointer") is True,
+      "status sees the hand-written block as a pointer")
+    c((st3.get("agents_md") or {}).get("pointer_kind") == "agent-authored",
+      "status attributes it to the agent (pointer_kind=agent-authored)",
+      f"got {(st3.get('agents_md') or {}).get('pointer_kind')!r}")
+    # A later deploy (pointer injection on) must keep the agent's block, not duplicate it.
+    r = run([sys.executable, str(src_py), "--target", str(proj3),
+             "--source", str(src), "--only", "claude", "--no-verify", "--json"])
+    c(r.returncode == 0, "re-deploy over an agent-authored block exits 0")
+    if r.returncode == 0:
+        c(json.loads(r.stdout)["agents_md"].get("state") == "kept (agent-authored)",
+          "re-deploy reports the block as kept, not rewritten")
+    after = (proj3 / "AGENTS.md").read_text(encoding="utf-8")
+    c(after.count("iam:deploy:begin") == 1, "exactly one iam block after re-deploy",
+      f"count={after.count('iam:deploy:begin')}")
+    c("## Conventions" in after, "agent's surrounding text preserved")
+
+    print("== 9. a legacy RELATIVE link is rewritten to absolute (no --force) ==")
+    proj4 = Path(tempfile.mkdtemp(prefix="iam-rel-")) / "proj"
+    (proj4 / ".claude" / "skills").mkdir(parents=True)
+    legacy = proj4 / ".claude" / "skills" / "iam"
+    try:
+        os.symlink(os.path.relpath(src / "iam", legacy.parent), legacy,
+                   target_is_directory=True)
+    except (OSError, NotImplementedError) as exc:
+        print(f"  [skip] cannot create a relative symlink here: {exc}")
+    else:
+        c(not os.path.isabs(os.readlink(legacy)), "fixture really is a relative link")
+        r = run([sys.executable, str(src_py), "--target", str(proj4), "--source", str(src),
+                 "--only", "claude", "--no-pointer", "--no-verify", "--json"])
+        ent = json.loads(r.stdout)["native"]["claude"] if r.returncode == 0 else {}
+        c(ent.get("converted_from") == "relative",
+          "deploy reports the relative->absolute conversion", f"got {ent}")
+        raw = os.readlink(legacy)
+        c(os.path.isabs(raw), "link now stores an absolute target", f"got {raw!r}")
+        c(os.path.realpath(legacy) == os.path.realpath(src / "iam"),
+          "converted link still resolves to the same source")
+        r = run([sys.executable, str(src_py), "--target", str(proj4), "--source", str(src),
+                 "--only", "claude", "--no-pointer", "--no-verify", "--json"])
+        c(json.loads(r.stdout)["native"]["claude"].get("skill") == "unchanged",
+          "conversion happens once, then the entry is unchanged")
 
     print()
     if c.fails:

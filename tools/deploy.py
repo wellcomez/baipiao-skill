@@ -8,7 +8,7 @@ Difference from install.py:
   project, never creates the ledger, and never writes command / prompt files.
 
 The single cross-agent convention is the project-root AGENTS.md — nearly every coding agent
-reads it. Hosts with a native `skills/` layout additionally get a relative symlink
+reads it. Hosts with a native `skills/` layout additionally get an absolute symlink
 `<host>/skills/iam` -> `<installed skill>/iam`. Hosts without a native `skills/` layout are
 supported by the AGENTS.md pointer alone; deploy does not create directories or file references
 for them.
@@ -19,7 +19,7 @@ ledger (.iamdb/) is created by /iam-init-project (or the pure-prompt path), neve
 
 What it writes into the target project (all reversible by hand):
   AGENTS.md                   a managed pointer block (appended; existing text preserved)
-  <host>/skills/iam           relative symlinks into the installed skill, for selected hosts
+  <host>/skills/iam           absolute symlinks into the installed skill, for selected hosts
   .deploy-manifest.json       deploy bookkeeping (version / source / what was created)
 
 Supported symlink hosts (native `skills/` layout):
@@ -56,6 +56,10 @@ VERSION = (UNIT / "VERSION").read_text(encoding="utf-8").strip()
 MANIFEST_NAME = ".deploy-manifest.json"                 # at project root, deploy bookkeeping
 BEGIN = "<!-- iam:deploy:begin (managed by tools/deploy.py) -->"
 END = "<!-- iam:deploy:end -->"
+# Either author may open the block: the tool (--no-pointer absent) or the agent
+# (--no-pointer, semantic placement, marker text "(agent-authored)"). Both are
+# valid pointers; --status says which.
+POINTER_RE = re.compile(r"<!--\s*iam:deploy:begin(?:\s*\(([^)]*)\))?\s*-->")
 
 # key, config dir (relative to project root), skill subdir
 # Only hosts with a native skills/ layout are listed here.
@@ -87,6 +91,27 @@ def say(msg: str = "") -> None:
 def strip_block(text: str, begin: str, end: str) -> str:
     pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end) + r"\n?", re.S)
     return pattern.sub("", text).rstrip("\n")
+
+
+def pointer_state(text: str) -> dict:
+    """Locate the AGENTS.md iam block and report who wrote it.
+
+    The tool writes '(managed by tools/deploy.py)'; an agent running the prompt
+    path writes '(agent-authored)'. Both count as a pointer — without this, a
+    perfectly wired project reports pointer=false just because a human-like
+    agent placed the section itself.
+    """
+    m = POINTER_RE.search(text)
+    if not m:
+        return {"present": False, "kind": "none"}
+    note = (m.group(1) or "").strip()
+    if note.startswith("managed by"):
+        kind = "managed"
+    elif note == "agent-authored":
+        kind = "agent-authored"
+    else:
+        kind = note or "unknown"
+    return {"present": True, "kind": kind}
 
 
 def pointer_block(target: Path) -> str:
@@ -155,16 +180,33 @@ def points_to(link: Path, target: Path) -> bool:
         return False
 
 
-def make_link(src: Path, dst: Path) -> str:
-    """Create a relative symlink into the installed skill. No copy fallback."""
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    rel = os.path.relpath(src, dst.parent)
+def is_absolute_link(path: Path) -> bool:
+    """True when the entry stores an absolute target (junctions always do)."""
+    if is_junction(path):
+        return True
     try:
-        os.symlink(rel, dst, target_is_directory=True)
+        return os.path.isabs(os.readlink(path))
+    except OSError:
+        return False
+
+
+def make_link(src: Path, dst: Path) -> str:
+    """Create an ABSOLUTE symlink into the installed skill. No copy fallback.
+
+    install.py already links absolutely; deploy.py used to build a relative path, which
+    across filesystems degenerates into ladders like
+    `../../../../../../../../home/z/.iam/protocol/iam` — unreadable, and silently
+    re-pointing at the wrong place if the project moves to another depth. The source is
+    a fixed, machine-global location (`~/.iam/protocol`), so the target must be absolute.
+    """
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    target = str(src)
+    try:
+        os.symlink(target, dst, target_is_directory=True)
         return "symlink"
     except (OSError, NotImplementedError) as exc:
         if os.name != "nt":
-            raise Fail(f"cannot create symlink {dst} -> {rel}: {exc}") from exc
+            raise Fail(f"cannot create symlink {dst} -> {target}: {exc}") from exc
     # Windows: symlink creation may be blocked (no developer mode / privilege).
     # Fall back to a directory junction — no elevation needed, resolves the same.
     proc = subprocess.run(
@@ -174,6 +216,40 @@ def make_link(src: Path, dst: Path) -> str:
         detail = (proc.stderr or proc.stdout).strip() or "mklink failed"
         raise Fail(f"cannot create symlink or junction {dst} -> {src}: {detail}")
     return "junction"
+
+
+def drop_any(path: Path) -> None:
+    kind = link_kind(path)
+    if kind in ("symlink", "junction"):
+        try:
+            os.unlink(path)
+        except OSError:
+            os.rmdir(path)
+    elif kind == "dir":
+        shutil.rmtree(path)
+    elif kind == "file":
+        path.unlink()
+
+
+def relink(src: Path, dst: Path) -> str:
+    """Point an existing entry at src without a moment where the link is missing.
+
+    The new link is built beside dst and swapped in with os.replace(); on platforms
+    that cannot replace a directory link (Windows junctions) it falls back to
+    delete-then-create.
+    """
+    staged = dst.with_name(dst.name + ".iam-new")
+    if staged.is_symlink() or staged.exists():
+        drop_any(staged)
+    kind = make_link(src, staged)
+    try:
+        os.replace(staged, dst)
+        return kind
+    except OSError:
+        if staged.is_symlink() or staged.exists():
+            drop_any(staged)
+        drop_any(dst)
+        return make_link(src, dst)
 
 
 def load_manifest(project_root: Path) -> dict:
@@ -196,6 +272,10 @@ def save_manifest(project_root: Path, data: dict) -> None:
 def inject_agents_md(target: Path) -> dict:
     path = target / "AGENTS.md"
     old = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+    # A hand-written (agent-authored) block is left alone: replacing it would throw
+    # away the agent's semantic placement, and appending would duplicate the section.
+    if BEGIN not in old and pointer_state(old)["present"]:
+        return {"state": "kept (agent-authored)"}
     base = strip_block(old, BEGIN, END)
     new = (base + "\n\n" if base.strip() else "") + pointer_block(target) + "\n"
     if old == new:
@@ -234,7 +314,16 @@ def install_native(target: Path, force: bool, only: set[str] | None = None) -> d
 
         kind = link_kind(dst)
         if kind in ("symlink", "junction") and points_to(dst, src_skill):
-            results[key] = {"skill": "unchanged", "kind": kind}
+            if kind == "symlink" and not is_absolute_link(dst):
+                # Right target, wrong style: written by an older deploy as a relative
+                # ladder. Same target, so no --force needed — rewrite it absolutely.
+                if DRY:
+                    results[key] = {"skill": "planned-relink-absolute"}
+                else:
+                    results[key] = {"skill": relink(src_skill, dst),
+                                    "converted_from": "relative"}
+            else:
+                results[key] = {"skill": "unchanged", "kind": kind}
         elif kind in ("symlink", "junction"):
             # Stale link from an earlier deploy that pointed at a different source.
             # It is deploy's own artifact, so re-point it automatically — no --force
@@ -243,19 +332,18 @@ def install_native(target: Path, force: bool, only: set[str] | None = None) -> d
             if DRY:
                 results[key] = {"skill": "planned-relink"}
             else:
-                dst.unlink()
-                results[key] = {"skill": make_link(src_skill, dst)}
+                results[key] = {"skill": relink(src_skill, dst)}
         elif kind == "missing":
             results[key] = {"skill": "planned" if DRY else make_link(src_skill, dst)}
         elif force:
             if DRY:
                 results[key] = {"skill": "planned-replace"}
-            else:
-                if dst.is_symlink() or dst.is_file():
-                    dst.unlink()
-                elif dst.is_dir():
-                    shutil.rmtree(dst)
+            elif kind == "dir":
+                # A real copy: it has to go before a link can take its name.
+                shutil.rmtree(dst)
                 results[key] = {"skill": make_link(src_skill, dst)}
+            else:
+                results[key] = {"skill": relink(src_skill, dst)}
         else:
             results[key] = {"skill": "foreign-skip"}
 
@@ -337,7 +425,7 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    **Scope discipline:** create directories and symlinks ONLY for selected symlink-capable hosts.
    For unselected hosts, do not modify anything — even if their config directory already exists.
 
-1. **Deterministic part — hand it to the tool.** It creates one relative **symlink** per selected
+1. **Deterministic part — hand it to the tool.** It creates one absolute **symlink** per selected
    host at `<host>/skills/iam`, pointing at `{src}/iam`. It does NOT copy the protocol, create the
    ledger, write command / prompt files, or uninstall anything. Run:
 
@@ -393,7 +481,8 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    "dispatch it" (dispatch), "you are dev-01" (execute), "accept it" (verify), "what's the status"
    (status).
 
-   Wrap the section in markers:
+   Wrap the section in these two HTML-comment markers (write them verbatim; they are invisible
+   once rendered, which is the point — they only help a later run locate the block):
 
    ```
    <!-- iam:deploy:begin (agent-authored) -->
@@ -401,9 +490,14 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    <!-- iam:deploy:end -->
    ```
 
+   If the two comment lines go missing while you copy this prompt (some viewers strip HTML
+   comments), rebuild them from the marker text `iam:deploy:begin (agent-authored)` and
+   `iam:deploy:end`, wrapped in `<!--` and `-->`. `--status` expects this exact author note:
+   the tool's own block says `(managed by tools/deploy.py)`; yours must say `(agent-authored)`.
+
 3. **Native skill entries — already installed by the tool in step 1; verify, do not redo.** A
    paragraph in AGENTS.md tells an agent the protocol exists; the symlink in the host's skills dir
-   is what lets it load iam. Step 1 created one relative symlink per selected host:
+   is what lets it load iam. Step 1 created one absolute symlink per selected host:
    `.claude/skills/iam/`, `.workbuddy/skills/iam/`, `.gemini/skills/iam/`,
    `.config/opencode/skills/iam/`, `.agents/skills/iam/`, `.zcode/skills/iam/`.
 
@@ -428,8 +522,12 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
 
    The output must equal `{src}/iam`. Also check that `find . -maxdepth 4
    -type d -name iam -not -path './docs/*'` prints nothing (a directory copy means a second
-   protocol copy — remove it and re-run with `--force`), and `-type l` lists only the selected
-   entries. Never copy `iam/` into a host dir. No command/prompt entries are written here.
+   protocol copy — remove it and re-run with `--force`). `find . -maxdepth 4 -type l -name iam`
+   must list every selected entry; extra links are fine as long as they are not yours — a project
+   may already carry an iam link for a host the user did not select, or a stale link pointing at
+   an old path. Leave those alone, do not delete them, and name them in the report instead of
+   failing the check. Never copy `iam/` into a host dir. No command/prompt entries are written
+   here.
 
 4. **Verify — local smoke only.** Do not create tasks, dispatch, or accept on the user's behalf.
 
@@ -437,6 +535,9 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    - `python3 {src}/tools/deploy.py --target {dest} --status --json` — every selected symlink
      host's `"skill"` must be `"symlink"`; unselected hosts must be `"not-selected"`. Then apply
      the `readlink -f` target check from step 3 to every selected host.
+   - `"agents_md"` must report `"pointer": true` with `"pointer_kind": "agent-authored"` (your
+     hand-written block). `"pointer_kind": "none"` means the markers did not land — fix step 2,
+     it is not a link failure.
    - Run `--whoami` ONLY if `{dest}/.iamdb/collab-files.txt` exists. If this deployment left the
      ledger untouched or it does not exist, skip `--whoami` — its failure is NOT a deployment
      failure. Do not initialize a ledger just to make this check pass.
@@ -482,7 +583,7 @@ def cmd_deploy(args) -> int:
     summary = {
         "target": str(target), "source": str(UNIT), "version": VERSION,
         "dry_run": DRY,
-        "agents_md": ({"state": "skipped (agent-authored)"} if args.no_pointer
+        "agents_md": ({"state": "skipped (--no-pointer, agent writes it)"} if args.no_pointer
                       else inject_agents_md(target)),
     }
     if not args.no_native:
@@ -535,13 +636,15 @@ def cmd_status(args) -> int:
         "version": manifest.get("protocol_version"),
         "source": {"present": (UNIT / "iam" / "SKILL.md").is_file(), "path": str(UNIT)},
         "agents_md": {"present": agents_md.is_file(),
-                      "pointer": (BEGIN in agents_md.read_text(encoding="utf-8", errors="replace"))
-                      if agents_md.is_file() else False},
+                      "pointer": False, "pointer_kind": "none"},
         "ledger": {"manifest": (target / ".iamdb" / "collab-files.txt").is_file(),
                    "root": (target / ".iamdb").is_dir()},
         "no_native_layout": list(NO_NATIVE_AGENTS),
         "native": {},
     }
+    if rows["agents_md"]["present"]:
+        st = pointer_state(agents_md.read_text(encoding="utf-8", errors="replace"))
+        rows["agents_md"].update(pointer=st["present"], pointer_kind=st["kind"])
 
     for key, cfg, skill_sub in NATIVE:
         ent = recorded.get(key) or {}
@@ -559,7 +662,7 @@ def cmd_status(args) -> int:
     else:
         say(f"target: {target}")
         say(f"source: {'yes' if rows['source']['present'] else 'no'}  {UNIT}")
-        say(f"AGENTS: {'yes' if rows['agents_md']['present'] else 'no'}  pointer={'yes' if rows['agents_md']['pointer'] else 'no'}")
+        say(f"AGENTS: {'yes' if rows['agents_md']['present'] else 'no'}  pointer={rows['agents_md']['pointer_kind']}")
         say(f"ledger: manifest={'yes' if rows['ledger']['manifest'] else 'no'} root={'yes' if rows['ledger']['root'] else 'no'}")
         say(f"AGENTS.md-only agents: {', '.join(NO_NATIVE_AGENTS)}")
         for key, ent in rows["native"].items():

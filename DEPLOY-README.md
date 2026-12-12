@@ -10,7 +10,7 @@
 
 ## 核心口径（FR37）
 
-- 项目里**不放协议副本**；所有原生 skill 入口都是指向已安装技能 `iam/` 的**相对符号链接**。
+- 项目里**不放协议副本**；所有原生 skill 入口都是指向已安装技能 `iam/` 的**绝对路径符号链接**。
 - `AGENTS.md` 是通用入口，几乎所有编程 Agent 都会读；没有原生 skills 布局的 Agent 只靠它即可。
 - 账本 `.iamdb/` 由 `/iam-init-project` 或纯提示词路径创建，**不由 `deploy.py` 创建**。
 - `deploy.py` **不写命令文件 / prompt 文件、不做卸载**。
@@ -60,8 +60,8 @@ python3 <协议仓库>/tools/deploy.py --prompt
 
 | 用途 | 命令 | 说明 |
 |---|---|---|
-| 写指针 + 建链接 | `python3 <协议仓库>/tools/deploy.py --target <项目> [--only <keys>]` | 写 `AGENTS.md` 受管块；给选中的符号链接 host 建 `skills/iam` 相对链接 |
-| 状态查询 | `... --status --json` | 报告每个 host 的 `skill` 状态与 `not-selected` / `no-native-layout` |
+| 写指针 + 建链接 | `python3 <协议仓库>/tools/deploy.py --target <项目> [--only <keys>]` | 写 `AGENTS.md` 受管块；给选中的符号链接 host 建 `skills/iam` 绝对路径链接 |
+| 状态查询 | `... --status --json` | 报告每个 host 的 `skill` 状态与 `not-selected` / `no-native-layout`；`agents_md.pointer_kind` 区分指针块是 `managed`（工具写）还是 `agent-authored`（Agent 手写） |
 | 批量 / CI | `... --dry-run` / `--json` / `--force` | 可重复、幂等；`--force` 可把已有副本替换为链接 |
 | 临时指定技能源 | `... --source . --target <项目> [--only <keys>]` | 把“已安装技能源”指向当前目录，方便本地测试；当前目录需有 `iam/SKILL.md` |
 
@@ -69,7 +69,9 @@ python3 <协议仓库>/tools/deploy.py --prompt
 
 - `--only claude,workbuddy`：只给选中的 host 建符号链接；未选中的一律不碰，选中的缺目录也会建。
 - `--source .`：把“已安装技能源”临时指向当前目录；默认指向 `deploy.py` 所在协议单元。`--status` 会从 manifest 回读本次部署记录的 source。
-- `--no-pointer`：不碰 `AGENTS.md`，交给 Agent 按语义写。
+- `--no-pointer`：不碰 `AGENTS.md`，交给 Agent 按语义写。Agent 写完的块用 `(agent-authored)` 标记，
+  `--status` 会认（`pointer: true` + `pointer_kind: "agent-authored"`）；之后不带 `--no-pointer` 重跑
+  也不会覆盖或重复它，只在报告里标 `kept (agent-authored)`。
 - `--no-native`：只写 `AGENTS.md`，不建符号链接。
 - `--prompt`：生成按现场定制的提示词。
 - `--verify` / `--no-verify`：部署后是否跑本地 smoke 检查。
@@ -80,7 +82,7 @@ python3 <协议仓库>/tools/deploy.py --prompt
 | 路径 | 作用 |
 |---|---|
 | `AGENTS.md`（追加受管块） | 通用入口：告诉任何 Agent 读 `SKILL.md`、跑 `--whoami`、说人话进状态 |
-| `<host>/skills/iam` | 选中 host 的相对符号链接，指向已安装技能的 `iam/` |
+| `<host>/skills/iam` | 选中 host 的绝对路径符号链接，指向已安装技能的 `iam/` |
 | `.deploy-manifest.json` | 记账：版本、来源、建了什么 |
 
 **不写入**：协议副本、`.iamdb/` 账本、`iam-*` 命令文件、agent 专属指令文件。

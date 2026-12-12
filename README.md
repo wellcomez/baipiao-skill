@@ -104,7 +104,7 @@ Trae, CodeBuddy, new hosts) get nothing.
 
 The fix is **project-level deployment**: the project gets a managed pointer in the project-root
 `AGENTS.md` — the one file almost every coding agent reads. Hosts with a native `skills/` layout
-also get a relative symlink to the installed skill; other agents use the AGENTS.md pointer alone.
+also get an absolute symlink to the installed skill; other agents use the AGENTS.md pointer alone.
 No protocol copy is placed in the project. The ledger is created by `/iam-init-project` or the
 pure-prompt path, never by `deploy.py`. Deployment is agent-led, with two interchangeable main paths
 (same result):

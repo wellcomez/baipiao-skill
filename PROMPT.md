@@ -58,7 +58,7 @@
 > - **不要**加 `--no-native`：建链接这件事必须交给工具，手工建的往往是副本不是链接。
 >
 > 工具只做三件事：写 `AGENTS.md` 指针（你跳过这条）、给选中的 host 建**指向协议源 `iam/` 的
-> 相对符号链接**、写 `.deploy-manifest.json` 记账。它**不复制协议、不建账本、不写命令文件、
+> 绝对路径符号链接**、写 `.deploy-manifest.json` 记账。它**不复制协议、不建账本、不写命令文件、
 > 不做卸载**。
 >
 > **账本这次不要动**：账本是项目里的 `.iamdb/collab-files.txt` 加 `.iamdb/` 目录。
@@ -78,8 +78,18 @@
 > **第三步（你亲手做）· 只写项目根 `AGENTS.md`**：这是需要判断力、工具替不了的部分。
 > - 没有 `AGENTS.md` 就建一个；有的话先读完整内容，把那一小段入口放在**语义上最合适的位置**
 >   （通常靠近现有的"约定 / 工作流 / 规则"章节，别机械贴到末尾）。
-> - 用 `<!-- iam:deploy:begin (agent-authored) -->` 和 `<!-- iam:deploy:end -->` 包住你加的内容，
->   方便日后定位。
+> - 用下面这两行 HTML 注释标记把内容包住（原样写，别改里面的字；渲染后它们不可见，只用于日后定位）：
+>
+> ```
+> <!-- iam:deploy:begin (agent-authored) -->
+> （你写的入口段）
+> <!-- iam:deploy:end -->
+> ```
+>
+>   如果你复制这段提示词时这两行注释被渲染器吞掉了（有些工具会剥掉 HTML 注释），就按标记文本
+>   `iam:deploy:begin (agent-authored)` 和 `iam:deploy:end` 自己补成 `<!--` … `-->` 的形式。
+>   注意作者注必须正好是 `(agent-authored)`——工具自己写的块是 `(managed by tools/deploy.py)`，
+>   `--status` 靠这两个注区分是谁写的。
 > - **不要创建或编辑** `CLAUDE.md`、`GEMINI.md`、`.cursorrules`、`.github/copilot-instructions.md`、
 >   `.windsurfrules`、`.trae/` 规则或任何 Agent 专属指令文件。如果这些文件已经存在，保持原样。
 > - 这段入口要讲清：协议技能入口是协议源里的 `iam/SKILL.md`；协议源的绝对路径可能因机器而异，
@@ -90,7 +100,7 @@
 > - 保留文件原有内容与语气，不要粘贴整份协议。
 >
 > **第四步 · 链接自检（硬要求，必须做，结果写进报告）**：协议技能在机器上只有一份；每个选中的
-> host 的 skills 目录里放的必须是**指向协议源 `iam/` 的相对符号链接**，不是复制出来的 `iam/` 目录。
+> host 的 skills 目录里放的必须是**指向协议源 `iam/` 的绝对路径符号链接**，不是复制出来的 `iam/` 目录。
 > 先跑：
 >
 > ```
@@ -111,9 +121,16 @@
 > ```
 >
 >   输出必须等于 `<协议源>/iam`。
+> - 再用不带 `-f` 的 `readlink <项目根>/<host>/skills/iam` 看**原始目标**：必须以 `/` 开头。
+>   如果看到的是一串 `../..` 阶梯，说明那是旧工具写的相对链接——重跑第二步命令，工具会就地把它
+>   换成绝对路径（同一目标，不需要 `--force`）。
 > - 另外，项目里 `find . -maxdepth 4 -type d -name iam -not -path './docs/*'` 应该没有输出——
 >   有就说明复制出了第二份，删掉副本、用 `--force` 重跑；
->   `find . -maxdepth 4 -type l -name iam` 只应列出选中的入口。
+>   `find . -maxdepth 4 -type l -name iam` 至少要列出**全部选中的入口**。多出来的链接只要不是你建的
+>   就不算失败：项目里可能本来就有未选中 host 的 iam 链接，或指向旧路径的遗留断链。**别去删它们**，
+>   在报告里点名说明即可。
+> - `--status` 里还要看 `"agents_md"`：应为 `"pointer": true` 且 `"pointer_kind": "agent-authored"`
+>   （因为第三步是你手写的）。若是 `"pointer_kind": "none"`，说明标记没写进去，回第三步补，别当成链接故障。
 > - 链接路径分别是：Claude Code 的 `.claude/skills/iam`、WorkBuddy 的 `.workbuddy/skills/iam`、
 >   Gemini CLI 的 `.gemini/skills/iam`、OpenCode 的 `.config/opencode/skills/iam`、通用
 >   `.agents/skills/iam`、Zcode 的 `.zcode/skills/iam`。只为选中的 Agent 建，不要覆盖别人已有的
