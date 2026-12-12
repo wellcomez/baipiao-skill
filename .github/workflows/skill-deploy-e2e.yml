@@ -45,8 +45,6 @@ jobs:
       run:
         # One shell syntax across all three OS (Git Bash on Windows).
         shell: bash
-    env:
-      PROJ_DIR: ${{ runner.temp }}/iam-e2e-project
     steps:
       - uses: actions/checkout@v4
 
@@ -70,13 +68,15 @@ jobs:
 
       - name: Prepare a fresh project directory
         run: |
+          PROJ_DIR="$RUNNER_TEMP/iam-e2e-project"
           rm -rf "$PROJ_DIR"
           mkdir -p "$PROJ_DIR"
+          echo "project: $PROJ_DIR"
 
       - name: Deploy the skill into the fresh project
         run: |
           python tools/deploy.py \
-            --target "$PROJ_DIR" \
+            --target "$RUNNER_TEMP/iam-e2e-project" \
             --source "$GITHUB_WORKSPACE" \
             --only claude,opencode \
             --no-verify
@@ -85,4 +85,4 @@ jobs:
         run: |
           python tools/ci-verify-deploy.py \
             --source "$GITHUB_WORKSPACE" \
-            --target "$PROJ_DIR"
+            --target "$RUNNER_TEMP/iam-e2e-project"
