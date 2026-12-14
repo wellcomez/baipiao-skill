@@ -263,10 +263,16 @@ Install once; every client points at the same copy — no per-project copies to 
 | OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` |
 | WorkBuddy | `<source-root>/.workbuddy/skills/iam` | – |
 | Qoder | via shared root (no native skills layout): `<source-root>/.agents/skills/iam` | `<source-root>/.qoder/commands/iam-*.md` |
-| Codex CLI | pointer in `<source-root>/.codex/AGENTS.md` | – |
+| Codex CLI | `<source-root>/.codex/skills/iam` (plus an `AGENTS.md` pointer fallback) | – |
 
 Clients without slash commands work the same way — just talk, or invoke the skill with trailing
 arguments (`/iam init dev-yihao`): SKILL.md routes them to the matching state.
+
+**Codex Cloud** runs in a container cloned from the repo: it reads the repo-root `AGENTS.md`, and
+user-level installs do not travel with it. Recipe: keep the pointer from the project-level deploy,
+and add a Setup Script line that clones the public protocol unit into the container's conventional
+location — `git clone --depth 1 https://github.com/wellcomez/baipiao-skill ~/.iam/protocol` — so
+the skill's path-agnostic locate procedure finds it when the pointer's absolute path does not exist.
 
 ## What's new
 

@@ -77,6 +77,21 @@ python3 <协议仓库>/tools/deploy.py --prompt
 - `--verify` / `--no-verify`：部署后是否跑本地 smoke 检查。
 - `--status`、`--dry-run`、`--json`、`--force`。
 
+### Codex Cloud（云容器）怎么用
+
+Codex Cloud 的每个环境 = 仓库克隆 + 可缓存的 Setup Script，容器内读仓库根 `AGENTS.md`；
+**本机的用户级安装对它无效**。两步即可用上 iam：
+
+1. 项目根保留 AGENTS.md 指针块（两条主路径都会写；指针里的绝对路径在容器内不存在时，
+   `SKILL.md` 的定位流程会兜底到 `$IAM_HOME` / `~/.iam/protocol`）。
+2. 环境的 Setup Script 加一行，把公开协议仓 clone 进容器约定位置：
+
+   ```sh
+   git clone --depth 1 https://github.com/wellcomez/baipiao-skill ~/.iam/protocol
+   ```
+
+之后容器里的 Codex 照常 `--whoami <ID>` 进状态；账本仍在项目仓库的 `.iamdb/`（随克隆存在）。
+
 ## 更新已安装的技能：update.py / `/iam-update`
 
 `tools/update.py` 更新的是**用户级协议副本**（`~/.iam/protocol`），不是某个项目。

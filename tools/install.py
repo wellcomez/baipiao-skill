@@ -10,8 +10,10 @@ The link is a symlink on POSIX and a directory junction on Windows (copy
 fallback when neither is permitted). No project directory is touched: projects
 only keep their own ledger at .iamdb/.
 
-Hosts without a skills directory get a one-line pointer in their global
-instruction file instead (currently Codex: ~/.codex/AGENTS.md).
+Qoder has no native skills layout (its skill comes from the shared `.agents`
+root). Codex additionally keeps a one-line pointer in its global
+~/.codex/AGENTS.md as a cross-machine fallback (cloud containers resolve the
+unit via $IAM_HOME / ~/.iam/protocol).
 
 Examples:
   python3 tools/install.py                 # install, link mode
@@ -119,7 +121,7 @@ HOSTS = [
         "key": "codex",
         "label": "Codex CLI",
         "config": ".codex",
-        "skills": None,
+        "skills": "skills",
         "commands": None,
         "cmd_fmt": None,
         "pointer": "AGENTS.md",
@@ -305,6 +307,9 @@ def pointer_block() -> str:
         f"`{PROTOCOL}`. Before dispatching, executing or verifying a task in any project, read "
         f"`{PROTOCOL / 'iam' / 'SKILL.md'}` and run "
         f"`python3 {PROTOCOL / 'tools' / 'collab.py'} --whoami <ID>`. "
+        "If that path does not exist on this machine (e.g. a fresh cloud container), look for the "
+        "unit at `$IAM_HOME` or `~/.iam/protocol` and read `SKILL.md` there — the skill's own "
+        "locate procedure is path-agnostic. "
         "Task books and ledgers stay in the project's `.iamdb/`.\n"
         f"{END}"
     )

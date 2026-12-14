@@ -228,7 +228,7 @@ def main() -> int:
     # install.py only links into host config dirs that already exist (measured
     # evidence) — mimic a user who has the agents installed.
     for host_cfg in (".agents", ".claude", ".zcode", ".gemini", ".config/opencode",
-                     ".workbuddy", ".qoder"):
+                     ".workbuddy", ".qoder", ".codex"):
         (fake_home / host_cfg).mkdir(parents=True, exist_ok=True)
     # Isolate both the canonical install root and the host dirs: install.py
     # resolves hosts via expanduser("~") (HOME on POSIX, USERPROFILE on NT).
@@ -258,6 +258,8 @@ def main() -> int:
           f"resolves to {os.path.realpath(p)}")
     c((fake_home / ".workbuddy" / "skills" / "iam").is_symlink(),
       "workbuddy user-level skill entry linked")
+    c((fake_home / ".codex" / "skills" / "iam").is_symlink(),
+      "codex user-level skill entry linked")
 
     print("== 7. deploy from the INSTALLED source (no --source): the real local flow ==")
     r = run([sys.executable, str(unit / "tools" / "deploy.py"),

@@ -230,9 +230,15 @@ sequenceDiagram
 | OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` |
 | WorkBuddy | `<source-root>/.workbuddy/skills/iam` | – |
 | Qoder | 共享根（无原生 skills 布局）：`<source-root>/.agents/skills/iam` | `<source-root>/.qoder/commands/iam-*.md` |
-| Codex CLI | `<source-root>/.codex/AGENTS.md` 里的指针 | – |
+| Codex CLI | `<source-root>/.codex/skills/iam`（另有 `AGENTS.md` 指针兜底） | – |
 
-没有斜杠命令的客户端，说人话也能用，步骤一样。
+没有斜杠命令的客户端，说人话也能用，步骤一样；只装了 skill 的宿主还可以带参调用 skill
+（`/iam init dev-yihao`），SKILL.md 会把参数路由到对应状态。
+
+**Codex Cloud（云容器）**：它读仓库根的 `AGENTS.md`，本机的用户级安装对它无效。配方：项目根保留
+AGENTS.md 指针（项目级部署已覆盖），再在环境的 Setup Script 里把公开协议仓 clone 进容器约定位置
+——`git clone --depth 1 https://github.com/wellcomez/baipiao-skill ~/.iam/protocol`——指针里的
+绝对路径不存在时，SKILL.md 的定位流程会兜底命中这个路径。
 
 ## 更新日志
 
