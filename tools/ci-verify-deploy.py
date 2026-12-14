@@ -315,6 +315,55 @@ def main() -> int:
         c(json.loads(r.stdout)["native"]["claude"].get("skill") == "unchanged",
           "conversion happens once, then the entry is unchanged")
 
+    print("== 10. self-update tool: read-only check + command file + trigger word ==")
+    upd_py = src / "tools" / "update.py"
+    c(upd_py.is_file(), "update.py ships with the protocol")
+    cmd_md = src / "commands" / "iam-update.md"
+    c(cmd_md.is_file(), "iam-update command file ships with the protocol")
+    if cmd_md.is_file():
+        cmd_text = cmd_md.read_text(encoding="utf-8")
+        c("managed by tools/install.py" in cmd_text,
+          "command file carries the managed marker (refreshable by install)")
+        c("--check" in cmd_text and "--apply" in cmd_text,
+          "command orchestrates check-then-apply")
+        c("confirms" in cmd_text.lower() or "确认" in cmd_text,
+          "command requires user confirmation before apply (D38)")
+    skill_text = (src / "iam" / "SKILL.md").read_text(encoding="utf-8")
+    c("/iam-update" in skill_text and "检查更新" in skill_text,
+      "SKILL.md trigger table routes 'check for updates' to /iam-update")
+
+    def tree_snapshot(root: Path) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for p in root.rglob("*"):
+            if p.is_file():
+                out[str(p.relative_to(root))] = p.stat().st_size
+        return out
+
+    snap_before = tree_snapshot(src)
+    r = run([sys.executable, str(upd_py), "--unit", str(src), "--check", "--json"])
+    data = json.loads(r.stdout) if r.returncode == 0 else {}
+    c(r.returncode == 0, "update.py --check exits 0", f"stderr={r.stderr[:200]}")
+    c(data.get("action") == "check" and data.get("ok") is True,
+      "check reports a well-formed result", f"got {data}")
+    c(data.get("mode") in ("git", "gh-skill"), "check reports a known update mechanism")
+    c(isinstance(data.get("update_available"), bool), "check reports update_available as bool")
+    c(isinstance(data.get("dirty"), bool), "check reports dirty as bool")
+    snap_after = tree_snapshot(src)
+    c(snap_before == snap_after,
+      "check is read-only (no file written in the protocol unit)",
+      f"changed={set(snap_before) ^ set(snap_after)}")
+
+    # Non-git directory must fall back to the gh-skill path without crashing.
+    non_git = Path(tempfile.mkdtemp(prefix="iam-nongit-"))
+    r = run([sys.executable, str(upd_py), "--unit", str(non_git), "--check", "--json"])
+    ng = json.loads(r.stdout) if r.returncode == 0 else {}
+    c(ng.get("mode") == "gh-skill", "non-git unit falls back to gh-skill mode", f"got {ng.get('mode')}")
+
+    # Mutually exclusive flags must be rejected.
+    r = run([sys.executable, str(upd_py), "--check", "--apply"])
+    c(r.returncode != 0 and "mutually exclusive" in (r.stderr or ""),
+      "--check and --apply are rejected together")
+
     print()
     if c.fails:
         print(f"RESULT: {len(c.fails)} FAILED -> " + "; ".join(c.fails))

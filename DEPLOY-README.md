@@ -77,6 +77,22 @@ python3 <协议仓库>/tools/deploy.py --prompt
 - `--verify` / `--no-verify`：部署后是否跑本地 smoke 检查。
 - `--status`、`--dry-run`、`--json`、`--force`。
 
+## 更新已安装的技能：update.py / `/iam-update`
+
+`tools/update.py` 更新的是**用户级协议副本**（`~/.iam/protocol`），不是某个项目。
+在 Agent 里说「检查更新 / 更新 Skill」或敲 `/iam-update`，它会按下面两步走（FR38 / D38）：
+
+| 用途 | 命令 | 说明 |
+|---|---|---|
+| 只读检查 | `python3 <协议源>/tools/update.py --check --json` | 不改任何文件；报告当前版本 / 最新版本 / 差异（git 仓库走 `ls-remote`，非 git 退回 gh） |
+| 确认后更新 | `python3 <协议源>/tools/update.py --apply --json` | git 仓库 `fetch` + `--ff-only` 快进；非 git 走 `gh skill update --all`；随后刷新复制到各 host 的 `iam-*` 命令文件 |
+
+- **先报告后确认**：`--check` 只读、零写入；用户确认后才 `--apply`。工具自己不弹确认、不猜版本。
+- **两种安装都支持**：git clone（`git pull` / `--ff-only`）与 `gh skill install`（`gh skill update`）。
+- **保护现场**：本地有未提交改动（`dirty: true`）时 `--apply` 拒绝执行，不 stash、不 force-reset。
+- **幂等**：已是最新版时 `--check` 报 `update_available: false`，`--apply` 以退出码 3 拒绝空跑。
+- skill 入口是符号链接，协议源一更新就自动生效；命令文件是复制件，由 `--apply` 单独刷新。
+
 ### deploy.py 写入的产物
 
 | 路径 | 作用 |

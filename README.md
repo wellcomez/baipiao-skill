@@ -156,6 +156,7 @@ Both work the same way:
 | "Accept it" | The verifier runs the acceptance command and signs pass or fail | `/iam-review [task-id]` |
 | "What's the status?" | Read-only look at progress and blockers | `/iam-status` |
 | "Clean up dead tasks" | Cancel, archive, hand over the dispatch right | `/iam-config` |
+| "Check for updates / update the iam skill" | Read-only version check, then update after you confirm | `/iam-update` |
 | "Hand the unfinished parts of this plan to someone else" | The dispatcher splits it into tasks and assigns them, without building | `/iam-gm` |
 
 ### Window by window: what you actually type

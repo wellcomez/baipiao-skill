@@ -42,6 +42,7 @@ This file only **puts the agent into the right state**; it contains no criteria.
 | "clean up dead tasks" (清理死任务) | Manager: cancel + release roster entries | `/iam-config [task-id or ID]` |
 | "hand the unfinished parts of this plan to someone else" (这份计划表里没做完的，交给别人做) | Manager: split, create tasks, assign; do not build | `/iam-gm` (packaging mode) |
 | "enable iam in this project / initialize this project" (在这个项目里启用 iam / 初始化项目) | Project Init: initialize ledger, write instruction-file entries | `/iam-init-project` |
+| "check for updates / update the iam skill" (检查更新 / 更新 Skill) | Update: read-only check, report version diff, apply only after the user confirms | `/iam-update` |
 
 Tools without slash commands enter via the phrases above; detailed steps per state live in the host
 project's command files (byte-identical across the four hosts, e.g. Qoder).
