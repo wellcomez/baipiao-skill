@@ -71,9 +71,9 @@ missing file.
 Tools without slash commands enter via the phrases above; detailed steps per state live in the
 command files shipped in the unit (`<unit>/commands/iam-*.md`, byte-identical across command hosts).
 If this host exposes only the skill (no `/iam-*` entries in its `/` menu), trailing arguments route
-like a command: `init <ID> [wait|nowait]` → Executor, `kickoff [ID]` / `gm` / free text → Manager,
-`review [task-id]` → Verifier, `status` → read-only, `config [task-id or ID]` → cleanup,
-`init-project` → Project Init, `update` → Update.
+like a command: `init <ID> [wait|nowait]` **or a bare `<ID>`** (`dev-yihao`) → Executor,
+`kickoff [ID]` / `gm` / free text → Manager, `review [task-id]` → Verifier, `status` → read-only,
+`config [task-id or ID]` → cleanup, `init-project` → Project Init, `update` → Update.
 
 ## Persist only through the tool, never by hand
 

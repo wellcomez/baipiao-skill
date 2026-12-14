@@ -241,7 +241,8 @@ AGENTS.md 指针（项目级部署已覆盖），再在环境的 Setup Script �
 绝对路径不存在时，SKILL.md 的定位流程会兜底命中这个路径。
 
 **提示**：slash 命令在会话打开时扫描，安装 / 刷新后要**新开会话**才会出现在 `/` 菜单；已经打开
-的会话用带参调用 `$iam init dev-yihao`（SKILL.md 参数路由）或直接说人话，完全等价。
+的会话用带参调用 `$iam init dev-yihao`（更短写作 `$iam dev-yihao`，SKILL.md 参数路由）或直接
+说人话，完全等价。
 
 ## 更新日志
 

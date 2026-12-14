@@ -276,7 +276,7 @@ the skill's path-agnostic locate procedure finds it when the pointer's absolute 
 
 **Tip**: slash commands are scanned when a session opens — restart or open a new session after
 installing to see them in the `/` menu; in already-open sessions use argument invocation
-(`$iam init dev-yihao`) or plain phrases, which are equivalent.
+(`$iam init dev-yihao`, or just `$iam dev-yihao`) or plain phrases, which are equivalent.
 
 ## What's new
 

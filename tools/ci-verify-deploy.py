@@ -318,6 +318,7 @@ def main() -> int:
         c(not hit, f"{rel} has no unresolvable <unit> premise", f"found {hit}")
     skill_txt = (src / "iam" / "SKILL.md").read_text(encoding="utf-8")
     c("wide `find`" in skill_txt, "SKILL.md forbids a repo-wide / $HOME-wide find")
+    c("or a bare `<ID>`" in skill_txt, "SKILL.md routes a bare-ID argument to Executor init")
 
     print("== 8. prompt path: agent-authored AGENTS.md block (--no-pointer) ==")
     proj3 = Path(tempfile.mkdtemp(prefix="iam-prompt-")) / "proj"
