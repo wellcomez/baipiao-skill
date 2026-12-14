@@ -261,6 +261,8 @@ Install once; every client points at the same copy — no per-project copies to 
 | Zcode | `<source-root>/.zcode/skills/iam` | `<source-root>/.zcode/commands/iam-*.md` |
 | Gemini CLI | `<source-root>/.gemini/skills/iam` | `<source-root>/.gemini/commands/iam-*.toml` |
 | OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` |
+| WorkBuddy | `<source-root>/.workbuddy/skills/iam` | – |
+| Qoder | via shared root (no native skills layout): `<source-root>/.agents/skills/iam` | `<source-root>/.qoder/commands/iam-*.md` |
 | Codex CLI | pointer in `<source-root>/.codex/AGENTS.md` | – |
 
 Clients without slash commands work the same way — just talk, or invoke the skill with trailing

@@ -227,7 +227,8 @@ def main() -> int:
     proj2.mkdir(parents=True)
     # install.py only links into host config dirs that already exist (measured
     # evidence) — mimic a user who has the agents installed.
-    for host_cfg in (".agents", ".claude", ".zcode", ".gemini", ".config/opencode"):
+    for host_cfg in (".agents", ".claude", ".zcode", ".gemini", ".config/opencode",
+                     ".workbuddy", ".qoder"):
         (fake_home / host_cfg).mkdir(parents=True, exist_ok=True)
     # Isolate both the canonical install root and the host dirs: install.py
     # resolves hosts via expanduser("~") (HOME on POSIX, USERPROFILE on NT).
@@ -242,7 +243,7 @@ def main() -> int:
                 "commands/iam-init-project.md", "VERSION"):
         c((unit / rel).is_file(), f"installed unit has {rel}")
     for rel in (".zcode/commands/iam-worker.md", ".agents/commands/iam-gm.md",
-                ".claude/commands/iam-kickoff.md"):
+                ".claude/commands/iam-kickoff.md", ".qoder/commands/iam-review.md"):
         c((fake_home / rel).is_file(), f"host command file installed: {rel}")
     links = [p for p in fake_home.rglob("*")
              if p.is_symlink() or (hasattr(os.path, "isjunction")
@@ -255,6 +256,8 @@ def main() -> int:
         c(os.path.realpath(p) == os.path.realpath(unit / "iam"),
           f"host entry {p.relative_to(fake_home).as_posix()} -> installed unit/iam",
           f"resolves to {os.path.realpath(p)}")
+    c((fake_home / ".workbuddy" / "skills" / "iam").is_symlink(),
+      "workbuddy user-level skill entry linked")
 
     print("== 7. deploy from the INSTALLED source (no --source): the real local flow ==")
     r = run([sys.executable, str(unit / "tools" / "deploy.py"),

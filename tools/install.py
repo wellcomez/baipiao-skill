@@ -83,7 +83,7 @@ HOSTS = [
         "commands": "commands",
         "cmd_fmt": "toml",
         "pointer": None,
-        "evidence": "doc",
+        "evidence": "measured",
     },
     {
         "key": "opencode",
@@ -93,7 +93,27 @@ HOSTS = [
         "commands": "commands",
         "cmd_fmt": "md",
         "pointer": None,
-        "evidence": "doc",
+        "evidence": "measured",
+    },
+    {
+        "key": "workbuddy",
+        "label": "WorkBuddy",
+        "config": ".workbuddy",
+        "skills": "skills",
+        "commands": None,
+        "cmd_fmt": None,
+        "pointer": None,
+        "evidence": "measured",
+    },
+    {
+        "key": "qoder",
+        "label": "Qoder",
+        "config": ".qoder",
+        "skills": None,
+        "commands": "commands",
+        "cmd_fmt": "md",
+        "pointer": None,
+        "evidence": "measured",
     },
     {
         "key": "codex",
@@ -103,7 +123,7 @@ HOSTS = [
         "commands": None,
         "cmd_fmt": None,
         "pointer": "AGENTS.md",
-        "evidence": "doc",
+        "evidence": "measured",
     },
 ]
 HOST_BY_KEY = {h["key"]: h for h in HOSTS}

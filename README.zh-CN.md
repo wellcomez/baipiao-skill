@@ -228,6 +228,8 @@ sequenceDiagram
 | Zcode | `<source-root>/.zcode/skills/iam` | `<source-root>/.zcode/commands/iam-*.md` |
 | Gemini CLI | `<source-root>/.gemini/skills/iam` | `<source-root>/.gemini/commands/iam-*.toml` |
 | OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` |
+| WorkBuddy | `<source-root>/.workbuddy/skills/iam` | – |
+| Qoder | 共享根（无原生 skills 布局）：`<source-root>/.agents/skills/iam` | `<source-root>/.qoder/commands/iam-*.md` |
 | Codex CLI | `<source-root>/.codex/AGENTS.md` 里的指针 | – |
 
 没有斜杠命令的客户端，说人话也能用，步骤一样。
