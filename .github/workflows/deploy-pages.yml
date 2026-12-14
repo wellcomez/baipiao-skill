@@ -10,30 +10,68 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact_name: ${{ steps.name.outputs.name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
+      - name: Choose artifact name
+        id: name
+        # Unique per run/attempt: a full re-run won't pile up same-named artifacts
+        # (which makes deploy-pages fail with "Found 2 artifacts"), while a
+        # deploy-only retry keeps this output and reuses the original artifact.
+        run: echo "name=github-pages-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
           path: 'site'
+          name: ${{ steps.name.outputs.name }}
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      actions: read
+    steps:
+      # deploy-pages@v4 looks up the artifact only once. Artifact metadata is
+      # eventually consistent and can be invisible for a moment right after
+      # upload (actions/deploy-pages#451), so poll until it shows up first.
+      - name: Wait for artifact visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: ${{ needs.build.outputs.artifact_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          for i in $(seq 1 30); do
+            id=$(gh api "repos/${{ github.repository }}/actions/runs/${RUN_ID}/artifacts" \
+              --jq ".artifacts[] | select(.name == \"${ARTIFACT_NAME}\") | .id" | head -n 1)
+            if [ -n "$id" ]; then
+              echo "Artifact '${ARTIFACT_NAME}' visible (id=$id)"
+              exit 0
+            fi
+            echo "Artifact not visible yet, attempt $i/30"
+            sleep 6
+          done
+          echo "::error::Artifact '${ARTIFACT_NAME}' did not become visible" >&2
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
