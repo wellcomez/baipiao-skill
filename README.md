@@ -256,14 +256,15 @@ Install once; every client points at the same copy — no per-project copies to 
 
 | Client | Skill entry | Slash commands |
 |---|---|---|
-| Shared `.agents` root (Qoder, Codex-compatible hosts, GitHub Copilot, Cursor, …) | `<source-root>/.agents/skills/iam` | – |
+| Shared `.agents` root (Qoder, Codex-compatible hosts, GitHub Copilot, Cursor, …) | `<source-root>/.agents/skills/iam` | `<source-root>/.agents/commands/iam-*.md` |
 | Claude Code | `<source-root>/.claude/skills/iam` | `<source-root>/.claude/commands/iam-*.md` |
-| Zcode | `<source-root>/.zcode/skills/iam` | – |
+| Zcode | `<source-root>/.zcode/skills/iam` | `<source-root>/.zcode/commands/iam-*.md` |
 | Gemini CLI | `<source-root>/.gemini/skills/iam` | `<source-root>/.gemini/commands/iam-*.toml` |
 | OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` |
 | Codex CLI | pointer in `<source-root>/.codex/AGENTS.md` | – |
 
-Clients without slash commands work the same way — just talk.
+Clients without slash commands work the same way — just talk, or invoke the skill with trailing
+arguments (`/iam init dev-yihao`): SKILL.md routes them to the matching state.
 
 ## What's new
 

@@ -68,8 +68,12 @@ missing file.
 | "enable iam in this project / initialize this project" (在这个项目里启用 iam / 初始化项目) | Project Init: initialize ledger, write instruction-file entries | `/iam-init-project` |
 | "check for updates / update the iam skill" (检查更新 / 更新 Skill) | Update: read-only check, report version diff, apply only after the user confirms | `/iam-update` |
 
-Tools without slash commands enter via the phrases above; detailed steps per state live in the host
-project's command files (byte-identical across the four hosts, e.g. Qoder).
+Tools without slash commands enter via the phrases above; detailed steps per state live in the
+command files shipped in the unit (`<unit>/commands/iam-*.md`, byte-identical across command hosts).
+If this host exposes only the skill (no `/iam-*` entries in its `/` menu), trailing arguments route
+like a command: `init <ID> [wait|nowait]` → Executor, `kickoff [ID]` / `gm` / free text → Manager,
+`review [task-id]` → Verifier, `status` → read-only, `config [task-id or ID]` → cleanup,
+`init-project` → Project Init, `update` → Update.
 
 ## Persist only through the tool, never by hand
 

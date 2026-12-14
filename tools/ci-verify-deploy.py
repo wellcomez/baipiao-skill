@@ -241,6 +241,9 @@ def main() -> int:
     for rel in ("iam/SKILL.md", "tools/deploy.py", "tools/collab.py",
                 "commands/iam-init-project.md", "VERSION"):
         c((unit / rel).is_file(), f"installed unit has {rel}")
+    for rel in (".zcode/commands/iam-worker.md", ".agents/commands/iam-gm.md",
+                ".claude/commands/iam-kickoff.md"):
+        c((fake_home / rel).is_file(), f"host command file installed: {rel}")
     links = [p for p in fake_home.rglob("*")
              if p.is_symlink() or (hasattr(os.path, "isjunction")
                                    and os.path.isjunction(p))] \

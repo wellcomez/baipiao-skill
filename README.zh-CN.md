@@ -223,9 +223,9 @@ sequenceDiagram
 
 | 客户端 | 技能入口 | 斜杠命令 |
 |---|---|---|
-| 共享 `.agents` 根（Qoder、Codex 兼容宿主、GitHub Copilot、Cursor …） | `<source-root>/.agents/skills/iam` | – |
+| 共享 `.agents` 根（Qoder、Codex 兼容宿主、GitHub Copilot、Cursor …） | `<source-root>/.agents/skills/iam` | `<source-root>/.agents/commands/iam-*.md` |
 | Claude Code | `<source-root>/.claude/skills/iam` | `<source-root>/.claude/commands/iam-*.md` |
-| Zcode | `<source-root>/.zcode/skills/iam` | – |
+| Zcode | `<source-root>/.zcode/skills/iam` | `<source-root>/.zcode/commands/iam-*.md` |
 | Gemini CLI | `<source-root>/.gemini/skills/iam` | `<source-root>/.gemini/commands/iam-*.toml` |
 | OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` |
 | Codex CLI | `<source-root>/.codex/AGENTS.md` 里的指针 | – |
