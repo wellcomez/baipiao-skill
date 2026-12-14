@@ -274,6 +274,10 @@ and add a Setup Script line that clones the public protocol unit into the contai
 location — `git clone --depth 1 https://github.com/wellcomez/baipiao-skill ~/.iam/protocol` — so
 the skill's path-agnostic locate procedure finds it when the pointer's absolute path does not exist.
 
+**Tip**: slash commands are scanned when a session opens — restart or open a new session after
+installing to see them in the `/` menu; in already-open sessions use argument invocation
+(`$iam init dev-yihao`) or plain phrases, which are equivalent.
+
 ## What's new
 
 **v1.3.9 — one-shot cold start (FR40) + enforced ID naming (FR39)**
