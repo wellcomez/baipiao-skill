@@ -115,7 +115,7 @@
 
       <article class="method method-featured">
         <div class="method-head"><span class="badge badge-rec">Recommended</span><h3>Option A · Plain prompt (works with any agent)</h3></div>
-        <p>No install at all, and no assumption about which agent or IDE you use. Copy the whole <a href="https://github.com/wellcomez/baipiao-skill/blob/master/PROMPT.md" target="_blank" rel="noopener">PROMPT.md</a> and paste it into any agent opened in your project — it finds or clones the protocol, deploys it into the project, and wires up every agent. Nothing to fill in, and it reports back.</p>
+        <p>No install at all, and no assumption about which agent or IDE you use. Open the <a href="https://github.com/wellcomez/baipiao-skill/blob/master/PROMPT.en.md" target="_blank" rel="noopener">PROMPT.en.md</a> and copy the whole file into any agent opened in your project — it finds or clones the protocol, deploys it into the project, and wires up every agent. Nothing to fill in, and it reports back.</p>
         <ul class="ticks">
           <li>Asks which agents you want, with an "all agents" option; the one you are using right now is always selected.</li>
           <li>Only sets up the agents you pick — no pile of unused directories to clutter the project.</li>
@@ -151,12 +151,12 @@ python3 tools/install.py</code></pre></div>
       <div class="table-wrap"><table>
         <thead><tr><th>Path</th><th>What you do</th><th>Needs</th><th>Entry</th></tr></thead>
         <tbody>
-          <tr><td><strong>① Plain prompt</strong></td><td>Paste one prompt into any agent in the target project; it does the rest</td><td>An agent that can read/write files (running commands helps)</td><td><code>PROMPT.md</code></td></tr>
+          <tr><td><strong>① Plain prompt</strong></td><td>Paste one prompt into any agent in the target project; it does the rest</td><td>An agent that can read/write files (running commands helps)</td><td><code>PROMPT.en.md</code></td></tr>
           <tr><td><strong>② Skill</strong></td><td>Tell an agent that already knows the iam skill "set up iam in this project"</td><td>iam skill already loaded</td><td><code>/iam-init-project</code></td></tr>
         </tbody>
       </table></div>
       <div class="two-col">
-        <div><strong>Path 1 is the most universal</strong><p>Copy <code>PROMPT.md</code> verbatim — no placeholders. The agent probes for git/gh, clones the repo if needed, writes the AGENTS.md pointer, asks the tool to create native skill symlinks for the selected agents, and self-checks.</p></div>
+        <div><strong>Path 1 is the most universal</strong><p>Open <code>PROMPT.en.md</code> and copy the whole file — no placeholders. The agent probes for git/gh, clones the repo if needed, writes the AGENTS.md pointer, asks the tool to create native skill symlinks for the selected agents, and self-checks.</p></div>
         <div><strong>Path 2 is the tidiest</strong><p>Once the skill is installed, say "enable iam in this project" and the agent enters Project Init. <code>SKILL.md</code> step 0 forbids creating a ledger, with Project Init as the single exception.</p></div>
       </div>
       <div class="callout callout-soft"><strong><code>tools/deploy.py</code> is an optional wiring helper, not a required deployment path.</strong> It writes the AGENTS.md pointer and relative symlinks to the installed skill for selected hosts, plus status queries / deterministic CI (<code>--dry-run</code>, <code>--json</code>, <code>--force</code>, <code>--status</code>). It does not copy the protocol, create the ledger, write command files, or uninstall.</div>
@@ -277,7 +277,7 @@ docs/               requirements and design notes</code></pre></div>
           <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/AGENTS.md" target="_blank" rel="noopener">AGENTS.md</a> — the full rules</li>
           <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/ROLES.md" target="_blank" rel="noopener">ROLES.md</a> — the role cards</li>
           <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/DEPLOY-README.md" target="_blank" rel="noopener">DEPLOY-README.md</a> — enable iam in any project (two paths + optional tool)</li>
-          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/PROMPT.md" target="_blank" rel="noopener">PROMPT.md</a> — the copy-paste prompt for plain-prompt mode</li>
+          <li><a href="https://github.com/wellcomez/baipiao-skill/blob/master/PROMPT.en.md" target="_blank" rel="noopener">PROMPT.en.md</a> — the English copy-paste prompt (Chinese: PROMPT.zh-CN.md)</li>
           <li><code>docs/需求.md</code> · <code>docs/冷启动流程设计.md</code></li>
         </ul></div>
       </div>

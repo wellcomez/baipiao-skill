@@ -37,8 +37,10 @@ templates/           task.md task book | brief.md dispatch context | agent.md ag
 tools/collab.py      v2 tool (python3 stdlib, zero deps): init / whoami / log / state / dispatch / accept /
                      archive / handover / status / check / selftest; atomic append + file lock
 tools/install.py     user-level installer: canonical copy + per-host symlink / junction / copy + pointer fallback
-commands/            six canonical slash commands (iam-gm / iam-kickoff / iam-worker / iam-review /
-                     iam-status / iam-config), installed once at user level
+tools/deploy.py      project-level wiring helper: AGENTS.md pointer + absolute native skill links
+tools/update.py      self-update of the user-level copy: read-only --check, confirmed --apply, refresh command files
+commands/            eight canonical slash commands (iam-gm / iam-kickoff / iam-worker / iam-review /
+                     iam-status / iam-config / iam-init-project / iam-update), installed once at user level
 tools/collab-*       v1 tools (check / dispatch / init / board + selftest fixtures): kept during migration, retired after cutover
 tools/migrate_en.py  one-time ledger migration to the English schema; dry-run by default, --write applies
 iam/SKILL.md         entry pointer (guidance and command wrappers, not authoritative)
@@ -73,6 +75,12 @@ python3 tools/install.py --uninstall   # remove only what the installer created
   injected at runtime by `--whoami`, so there is no second copy to keep in sync.
 - Qoder has no verified user-level command directory; it reads the shared `~/.agents/skills` entry, so
   use the skill's trigger phrases there instead of `/iam-*`.
+
+**Self-update** (`/iam-update`): to move an installed copy to the latest published version, say "check for
+updates" in the agent or run `tools/update.py`. `--check` is read-only (reports current / latest / diff);
+`--apply` updates only after you confirm — git clones fast-forward, `gh skill install` uses `gh skill update`,
+and the copied `iam-*` command files are refreshed. Skill entries are symlinks, so they follow automatically.
+A dirty working tree is refused. See `DEPLOY-README.md` for the full two-step flow.
 
 | Host | User-level target | Commands | Evidence |
 |---|---|---|---|

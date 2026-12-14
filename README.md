@@ -2,26 +2,31 @@
 
 > 中文版：[README.zh-CN.md](./README.zh-CN.md)
 
-In one line: one agent directs, others do the work, and one more checks the result.
+**Website:** https://wellcomez.github.io/baipiao-skill/en/index.html
 
-It is light: no MCP, no server, no database, nothing to install. A few Markdown files in your repository
-plus Python 3's standard library are enough to run it.
+You may have come for **free quota** — but this is about more than that.
 
-## Why use it: keep the expensive agent talking, not typing
+One agent directs, analyses and dispatches tasks; others do the work; one more checks the result.
 
-Let the smart, expensive agent be the dispatcher and turn what you want into task sheets. Hand the actual
-work to the cheap agents — or the ones that still have free quota. That is the whole point of this
-project: **get the work done on free capacity**.
+This is not a brand-new idea. What I wanted was for it to be truly light: no MCP, no server, no database,
+nothing to install and no extra software. To me, even a very small project should be able to form good
+engineering practice — a process that can be traced and reviewed. Even with vibecoding making code volume
+explode, the project stays under control.
 
-This is safe because whether the work is right never depends on the worker's own say-so:
+## Today's agents and models are strong enough — but not perfect: expensive, slow, each with its own strengths
 
-- The task sheet rules. A worker cannot add requirements or rewrite the task.
-- Every step forward is signed and saved by the tool; nobody edits it by hand.
-- One person verifies, and only once. Workers cannot verify themselves.
-- If the checker is red, it is not done.
+Some of this comes from engineering experience years ago: not everyone on a project is exceptional. Set the
+bar too high and hiring is hard; make strong people do simple repetitive work and everyone is miserable.
+When the whole development process is sound, output becomes predictable.
 
-So "who does the work" and "is the work right" are separate questions: cheap agents build, the rules hold
-the line.
+Put the smart agent in charge of direction and analysis: let it turn your needs and goals into task sheets,
+then hand them to suitable agents — even free ones. Most models today are experienced performers in most
+roles, as long as the task you give them is clear and unambiguous.
+
+- Each agent focuses on its own work, with only its own context in view.
+- The manager (GM) may analyse and manage a large volume of needs, yet uses far less context than the
+  concrete development tasks — the same goes for a worker.
+- Every step forward is signed and saved by the tool; each role's signature forms a chain of trust.
 
 ## The roles
 
@@ -66,10 +71,11 @@ These roles can be added when you need them (details in `ROLES.md`):
 
 ## Install
 
-### Option A — plain prompt (recommended, works with any agent)
+### Option A — plain prompt (recommended, AI-native install)
 
-No install at all, and no assumption about which agent or IDE you use. Copy the whole **Chinese or
-English** prompt from [PROMPT.md](./PROMPT.md) and paste it into any agent opened in your project.
+No install at all, and no assumption about which agent or IDE you use. Open the
+[English prompt](./PROMPT.en.md) (or the [Chinese one](./PROMPT.zh-CN.md)), copy the whole file, and paste it
+into any agent opened in your project.
 The agent finds or
 clones the protocol, deploys it into the project, and wires up every agent — nothing to fill in.
 Use this for the widest agent support, or if you would rather not install anything globally.
@@ -112,10 +118,10 @@ pure-prompt path, never by `deploy.py`. Deployment is agent-led, with two interc
 
 | Path | You do | Needs | Entry |
 |---|---|---|---|
-| ① Plain prompt | Paste one prompt into any agent in the target project; it does the rest | An agent that can read/write files (running commands helps) | [PROMPT.md](./PROMPT.md) |
+| ① Plain prompt | Paste one prompt into any agent in the target project; it does the rest | An agent that can read/write files (running commands helps) | [PROMPT.en.md](./PROMPT.en.md) |
 | ② Skill | Tell an agent that already knows the iam skill "set up iam in this project" | iam skill already loaded | `/iam-init-project` |
 
-- **Path 1** is the most universal: copy either the Chinese or English prompt in [PROMPT.md](./PROMPT.md) verbatim —
+- **Path 1** is the most universal: copy the whole [English](./PROMPT.en.md) or [Chinese](./PROMPT.zh-CN.md) prompt file verbatim —
   no placeholders to fill. The agent probes for git/gh, clones the repo if needed, writes the
   AGENTS.md pointer, asks the tool to create native skill symlinks for the selected agents,
   and self-checks.
@@ -148,16 +154,17 @@ Both work the same way:
 - **Commands**: use them when you want to pin a role or a task ID. Whatever you type after the command
   goes to the agent as-is.
 
-| You say / type | What the agent does | Command |
-|---|---|---|
-| "We need to build X" | The dispatcher writes the task sheet and tells you the task ID | `/iam-gm <what you want>` |
-| "Give it to dev-01" | Records who builds and who verifies | `/iam-kickoff <executor-ID>` |
-| "You are dev-01" | The executor reads its task sheet, then starts or waits | `/iam-worker init <executor-ID>` |
-| "Accept it" | The verifier runs the acceptance command and signs pass or fail | `/iam-review [task-id]` |
-| "What's the status?" | Read-only look at progress and blockers | `/iam-status` |
-| "Clean up dead tasks" | Cancel, archive, hand over the dispatch right | `/iam-config` |
-| "Check for updates / update the iam skill" | Read-only version check, then update after you confirm | `/iam-update` |
-| "Hand the unfinished parts of this plan to someone else" | The dispatcher splits it into tasks and assigns them, without building | `/iam-gm` |
+| Role | You say / type | What the agent does | Command |
+|---|---|---|---|
+| GM | "We need to build X" | The dispatcher writes the task sheet and tells you the task ID | `/iam-gm <what you want>` |
+| GM | "Give it to dev-01" | Records who builds and who verifies | `/iam-kickoff <executor-ID>` |
+| Dev | "Check for any new tasks" | The executor reads its task sheet, then starts or waits | `/iam-worker init <executor-ID>` |
+| Dev | Work done, sign off | Writes the result back to the ledger (state signed by the tool) | — |
+| GM | "Accept it" | The verifier runs the acceptance command and signs pass or fail | `/iam-review [task-id]` |
+| GM | "What's the status?" | Read-only look at progress and blockers | `/iam-status` |
+| GM | "Clean up dead tasks" | Cancel, archive, hand over the dispatch right | `/iam-config` |
+| GM | "Check for updates / update the iam skill" | Read-only version check, then update after you confirm | `/iam-update` |
+| GM | "Hand the unfinished parts of this plan to someone else" | The dispatcher splits it into tasks and assigns them, without building | `/iam-gm` |
 
 ### Window by window: what you actually type
 
@@ -188,6 +195,10 @@ After that the PM window is where you watch progress (`/iam-status`) and clean u
 2. When it says "no task", the work hasn't been handed out yet. Just ask it:
 
    > Check whether there's a new task for you
+
+   Or just tell it to wait and check:
+
+   > Wait in the background and check for a task
 
    It looks again; by default it also waits in the background on its own.
 
@@ -246,6 +257,27 @@ Clients without slash commands work the same way — just talk.
 
 ## What's new
 
+**v1.3.6 — self-update (`/iam-update`)**
+
+- Say "check for updates" or type `/iam-update` for a read-only version diff; nothing changes until you
+  confirm. It updates the one canonical copy, skill links follow automatically, and installed command files
+  are refreshed.
+- Both install styles are supported: git clones (fetch + fast-forward) and `gh skill install`
+  (`gh skill update`); a dirty working tree is never overwritten.
+
+**v1.3.5 — bilingual prompt**
+
+- Plain-prompt mode now ships separate [Chinese](./PROMPT.zh-CN.md) and [English](./PROMPT.en.md)
+  files — copy the whole file, no placeholders to fill.
+
+**v1.3.0 – v1.3.4 — deployment hardening and cross-platform CI**
+
+- Every release is deployed into a fresh project and verified on Linux, macOS and Windows against an exact
+  directory tree and absolute link targets.
+- Project skill entries are absolute links to the installed skill (no relative `../..` ladders), and an
+  agent-authored `AGENTS.md` pointer is recognised and preserved.
+- The plain-prompt path self-checks the same four fields as the tooling.
+
 **v1.0.0 (protocol 0.2)**
 
 - The ledger tool was rewritten: files are never half-written, and states and verdicts are signed by the
@@ -265,7 +297,7 @@ AGENTS.md           the rules, in one place
 ROLES.md            role cards: what each role may and may not do
 templates/          task sheet and other templates
 tools/              ledger tool and installer
-commands/           the seven /iam-* commands (incl. /iam-init-project)
+commands/           the eight /iam-* commands (incl. /iam-init-project and /iam-update)
 docs/               requirements and design notes
 ```
 
@@ -274,7 +306,7 @@ docs/               requirements and design notes
 - `AGENTS.md` — the full rules.
 - `ROLES.md` — the role cards.
 - `DEPLOY-README.md` — enable iam in any project (two paths + optional tool) and how they differ.
-- `PROMPT.md` — the copy-paste prompt for the plain-prompt mode (Chinese and English versions).
+- `PROMPT.md` — language chooser for plain-prompt mode; `PROMPT.zh-CN.md` / `PROMPT.en.md` — the two copy-paste prompts.
 - `docs/需求.md` — requirements and clauses.
 - `docs/冷启动流程设计.md` — the end-to-end flow from a cold start.
 

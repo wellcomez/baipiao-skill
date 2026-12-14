@@ -37,7 +37,7 @@
 
 | 路径 | 你怎么操作 | 前提 | 入口 |
 |---|---|---|---|
-| **① 纯提示词** | 复制中文版或英文版提示词给目标项目里的任意 Agent | Agent 能读写文件（会跑命令更好） | [PROMPT.md](./PROMPT.md) |
+| **① 纯提示词** | 打开对应语言那份提示词，整份复制给目标项目里的任意 Agent | Agent 能读写文件（会跑命令更好） | [中文版 PROMPT.zh-CN.md](./PROMPT.zh-CN.md) / [英文版 PROMPT.en.md](./PROMPT.en.md) |
 | **② Skill** | 对已识别 iam skill 的 Agent 说“在这个项目里启用 iam” | Agent 已加载 `iam/SKILL.md` | `/iam-init-project` |
 
 两条路径都由 Agent 自己完成：先问你要支持哪些 Agent（当前 Agent 必选）、定位协议源
