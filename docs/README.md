@@ -19,7 +19,7 @@ python3 tools/install.py --status   # verify: link kind, commands, pointer
 ```
 
 Restart each agent host once afterwards (skill lists are read at session start). Then, inside any
-project: `python3 ~/.iam/protocol/tools/collab.py --init --coord GM-01 --authorizer <name>`.
+project: `python3 ~/.iam/protocol/tools/collab.py --init --coord GM-xiaoli --authorizer <name>`.
 
 Why install: it replaces the old model where every project carried its own skill and command copies.
 The installer writes nothing into project trees. Details — targets, Windows behavior, `--update` /
@@ -65,6 +65,9 @@ python3 tools/install.py --uninstall   # remove only what the installer created
   so updating or deleting the checkout does not break installed hosts.
 - The skill is exposed as `<host user skills dir>/iam -> ~/.iam/protocol/iam`:
   POSIX symlink; on Windows a directory junction (`mklink /J`, no admin needed) and a copy as last resort.
+  A copy has no link to resolve, so `install.py` stamps the real unit path into the copied
+  `SKILL.md` (`> **Installed copy**: <unit> = /abs/path`) — without it an agent would follow
+  "resolve the link" into an empty directory and start searching the filesystem for `collab.py`.
 - Hosts are only touched when their config directory exists. `--host claude,gemini` narrows the set,
   `--mode copy` forces copies, `--no-commands` skips slash commands.
 - Hosts without a skills directory get a marked one-line pointer block in their global instruction file
@@ -121,7 +124,7 @@ external distribution is actually needed.
    *(Legacy alternative: vendor the whole tree under `docs/agent-collab/` and add one
    pointer line in the project-root `AGENTS.md`; only use this when the project must pin its own copy.)*
 2. **Create the collab root + manifest + authorize the first dispatcher** from the project root:
-   `python3 ~/.iam/protocol/tools/collab.py --init --coord GM-01 --authorizer <name>`
+   `python3 ~/.iam/protocol/tools/collab.py --init --coord GM-xiaoli --authorizer <name>`
    — creates `<COLLAB_ROOT>/{agents,tasks,decisions,archive}/`, the project-side
    `.iamdb/collab-files.txt`, the first dispatcher's agent file (`Dispatch-Right=Holder`) and that user's
    decision book. (With the legacy layout, run `<protocol-unit>/tools/collab.py` instead.)
@@ -130,10 +133,9 @@ external distribution is actually needed.
 4. **Dispatch** (a human just says "dispatch it"): the lead first runs `/iam-gm` to make the task book
    concrete and echo the task ID, then `/iam-kickoff <executor-ID>` runs `--dispatch` **recording only**
    (fills IDs / workspace / status + a log row), and runs `--check` to green.
-5. **Start work**: the executor self-registers with `--whoami <ID> --register`; IDs are
-   `<role-prefix>-<name>` (Chinese / letters, e.g. `dev-piggy`, `ux-xiaoli`), **never bare numbers**
-   (parallel windows get mixed up; `dev-01` in the text is only shorthand). The output is the
-   constraint; read the task book and brief, then work.
+5. **Start work**: the executor self-registers with `--whoami <ID> --register`; IDs follow
+   `ROLES.md` § ID naming (`<role-prefix>-<name>`, e.g. `dev-yihao`, `ux-xiaoli` — never a bare
+   number). The output is the constraint; read the task book and brief, then work.
    With no task, waiting is optional: `/iam-worker init <ID> wait` (default) arms `--wait` when idle;
    `nowait` just replies standby.
 6. **Close / accept / archive**: the executor closes after a **local smoke check** (no acceptance form);
@@ -270,18 +272,18 @@ one-line pointer in root `AGENTS.md`, then:
 
 ```sh
 C() { python3 docs/agent-collab/tools/collab.py "$@"; }
-C --init --coord GM-01 --authorizer <name>
+C --init --coord GM-xiaoli --authorizer <name>
 # write tasks/T-20261208-01/task.md by hand (goal / scope / acceptance commands / acceptance form /
-# executor dev-01 / verifier verify-01)
-C --dispatch T-20261208-01 --to dev-01 --verify verify-01
-C --wait dev-01 --timeout 0          # idle self-check: exit 0 with a task, 3 without
-C --whoami dev-01                    # inspect executor constraints and size
-C --whoami dev-01 --register         # self-register
-C --state T-20261208-01 "In Progress" --by dev-01
-C --state T-20261208-01 "Awaiting Review" --by dev-01
-C --accept T-20261208-01 --by dev-01 --verdict pass      # expected refusal
-C --whoami verify-01 --register
-C --accept T-20261208-01 --by verify-01 --verdict pass
+# executor dev-yihao / verifier verify-zhang)
+C --dispatch T-20261208-01 --to dev-yihao --verify verify-zhang
+C --wait dev-yihao --timeout 0          # idle self-check: exit 0 with a task, 3 without
+C --whoami dev-yihao                    # inspect executor constraints and size
+C --whoami dev-yihao --register         # self-register
+C --state T-20261208-01 "In Progress" --by dev-yihao
+C --state T-20261208-01 "Awaiting Review" --by dev-yihao
+C --accept T-20261208-01 --by dev-yihao --verdict pass      # expected refusal
+C --whoami verify-zhang --register
+C --accept T-20261208-01 --by verify-zhang --verdict pass
 C --check
 C --archive T-20261208-01
 C --status

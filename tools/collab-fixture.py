@@ -45,21 +45,21 @@ PLAN = """# 状态文件（fixture）
 
 | 任务号 | 状态 | 执行者ID | 角色 | 验收者ID | 日期 | 署名 |
 |---|---|---|---|---|---|---|
-| T-20261207-01 | 已完成 | dev-01 | 开发者 | verify-01 | 2026-12-07 | 完成者 / 实施者:verify-01 |
-| T-20261207-02 | 进行中 | dev-02 | 开发者 | verify-01 | 2026-12-07 |  |
+| T-20261207-01 | 已完成 | dev-yihao | 开发者 | verify-zhang | 2026-12-07 | 完成者 / 实施者:verify-zhang |
+| T-20261207-02 | 进行中 | dev-xiaozhu | 开发者 | verify-zhang | 2026-12-07 |  |
 
 ## 名册登记
 
-角色=开发者｜ID=dev-01｜任务=T-20261207-01｜任务书=docs/collab/tasks/T-20261207-01.md｜工作区=fx/main/5248｜前置=就绪｜收尾命令=python3 tools/collab-check.py｜署名=plan.md#状态表,plan.md#变更记录,acceptance.md#*｜在岗=已收工｜绑定=cli/model/s1
-角色=开发者｜ID=dev-02｜任务=T-20261207-02｜任务书=docs/collab/tasks/T-20261207-02.md｜工作区=fx/main/5248｜前置=就绪｜收尾命令=python3 tools/collab-check.py｜署名=plan.md#状态表,plan.md#变更记录,acceptance.md#*｜在岗=进行中｜绑定=cli/model/s2
-角色=验证者｜ID=verify-01｜任务=T-20261207-01｜任务书=docs/collab/tasks/T-20261207-01.md｜工作区=fx/main/5248｜前置=就绪｜收尾命令=python3 tools/collab-check.py｜署名=acceptance.md#*｜在岗=已收工｜绑定=cli/model/s3
+角色=开发者｜ID=dev-yihao｜任务=T-20261207-01｜任务书=docs/collab/tasks/T-20261207-01.md｜工作区=fx/main/5248｜前置=就绪｜收尾命令=python3 tools/collab-check.py｜署名=plan.md#状态表,plan.md#变更记录,acceptance.md#*｜在岗=已收工｜绑定=cli/model/s1
+角色=开发者｜ID=dev-xiaozhu｜任务=T-20261207-02｜任务书=docs/collab/tasks/T-20261207-02.md｜工作区=fx/main/5248｜前置=就绪｜收尾命令=python3 tools/collab-check.py｜署名=plan.md#状态表,plan.md#变更记录,acceptance.md#*｜在岗=进行中｜绑定=cli/model/s2
+角色=验证者｜ID=verify-zhang｜任务=T-20261207-01｜任务书=docs/collab/tasks/T-20261207-01.md｜工作区=fx/main/5248｜前置=就绪｜收尾命令=python3 tools/collab-check.py｜署名=acceptance.md#*｜在岗=已收工｜绑定=cli/model/s3
 
 ## 变更记录
 
 | 日期 | 内容 | 完成者 / 实施者 |
 |---|---|---|
-| 2026-12-07 | T-20261207-01 状态 进行中 → 待验收 | 完成者 / 实施者:dev-01 |
-| 2026-12-07 | T-20261207-01 验收通过，状态 待验收 → 已完成 | 完成者 / 实施者:verify-01 |
+| 2026-12-07 | T-20261207-01 状态 进行中 → 待验收 | 完成者 / 实施者:dev-yihao |
+| 2026-12-07 | T-20261207-01 验收通过，状态 待验收 → 已完成 | 完成者 / 实施者:verify-zhang |
 """
 
 ACCEPTANCE = """# 验收表（fixture）
@@ -76,7 +76,7 @@ ACCEPTANCE = """# 验收表（fixture）
 - 结论：通过
 - 证据：`docs/collab/status.log` + 摘要（生成命令：`python3 tools/collab-check.py`）
 
-完成者 / 实施者:verify-01
+完成者 / 实施者:verify-zhang
 """
 
 DISPATCH = """# 派发账本（fixture）
@@ -85,25 +85,25 @@ DISPATCH = """# 派发账本（fixture）
 
 | 日期 | 任务号 | 执行者ID | 角色 | 验收者ID | 工作区 | 派发者 |
 |---|---|---|---|---|---|---|
-| 2026-12-07 | T-20261207-01 | dev-01 | 开发者 | verify-01 | fx/main/5248 | coord-01 |
-| 2026-12-07 | T-20261207-02 | dev-02 | 开发者 | verify-01 | fx/main/5248 | coord-01 |
+| 2026-12-07 | T-20261207-01 | dev-yihao | 开发者 | verify-zhang | fx/main/5248 | coord-01 |
+| 2026-12-07 | T-20261207-02 | dev-xiaozhu | 开发者 | verify-zhang | fx/main/5248 | coord-01 |
 """
 
-STATUS_LOG = """2026-12-07T10:00:00 | dev-01 | T-20261207-01 | 进行中 | 开发完成 | -
-2026-12-07T11:00:00 | dev-02 | T-20261207-02 | 进行中 | 开工 | -
+STATUS_LOG = """2026-12-07T10:00:00 | dev-yihao | T-20261207-01 | 进行中 | 开发完成 | -
+2026-12-07T11:00:00 | dev-xiaozhu | T-20261207-02 | 进行中 | 开工 | -
 """
 
 TASK_01 = """任务号:     T-20261207-01
 标题:       fixture 任务一
-执行者ID:   dev-01
+执行者ID:   dev-yihao
 角色:       开发者
-验收者ID:   verify-01
+验收者ID:   verify-zhang
 工作区:     fx/main/5248
 前置依赖:   none
 截止时间:   none
 状态:       已完成
 协议版本:   1.0.0
-署名要求:   完成者 / 实施者:dev-01（落点：见 .iamdb/collab-files.txt 的 SIGN 声明）
+署名要求:   完成者 / 实施者:dev-yihao（落点：见 .iamdb/collab-files.txt 的 SIGN 声明）
 
 ## 目标
 
@@ -129,10 +129,10 @@ true
 """
 
 TASK_02 = TASK_01.replace("T-20261207-01", "T-20261207-02").replace("任务一", "任务二") \
-    .replace("执行者ID:   dev-01", "执行者ID:   dev-02") \
+    .replace("执行者ID:   dev-yihao", "执行者ID:   dev-xiaozhu") \
     .replace("状态:       已完成", "状态:       进行中") \
     .replace("前置依赖:   none", "前置依赖:   T-20261207-01") \
-    .replace("实施者:dev-01", "实施者:dev-02")
+    .replace("实施者:dev-yihao", "实施者:dev-xiaozhu")
 
 
 def build(fx: Path) -> None:

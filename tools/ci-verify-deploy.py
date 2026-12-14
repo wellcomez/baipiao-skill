@@ -180,15 +180,45 @@ def main() -> int:
     print("== 5. full usable chain in the deployed project: init ledger -> whoami ==")
     r = run([sys.executable, str(src / "tools" / "collab.py"),
              "--project-root", str(proj),
-             "--init", "--coord", "GM-01", "--authorizer", "ci-bot"])
+             "--init", "--coord", "GM-xiaoli", "--authorizer", "ci-bot"])
     c(r.returncode == 0, "collab.py --init creates .iamdb in the target project",
       (r.stdout + r.stderr)[-300:])
     c((proj / ".iamdb" / "collab-files.txt").is_file(), "ledger manifest exists")
     r = run([sys.executable, str(src / "tools" / "collab.py"),
-             "--project-root", str(proj), "--whoami", "GM-01"])
-    c(r.returncode == 0, "--whoami GM-01 exits 0 (identity criteria injected)",
+             "--project-root", str(proj), "--whoami", "GM-xiaoli"])
+    c(r.returncode == 0, "--whoami GM-xiaoli exits 0 (identity criteria injected)",
       (r.stdout + r.stderr)[-300:])
-    c("GM-01" in (r.stdout or ""), "whoami output names the identity")
+    c("GM-xiaoli" in (r.stdout or ""), "whoami output names the identity")
+
+    print("== 5b. ID naming: ROLES.md is the spec, the tool enforces it, docs follow it ==")
+    roles = (src / "ROLES.md").read_text(encoding="utf-8")
+    c("## ID naming (normative)" in roles, "ROLES.md carries the normative ID-naming section")
+    c("`dev-01` is **not** an ID" in roles, "ROLES.md names the forbidden shape explicitly")
+    r = run([sys.executable, str(src / "tools" / "collab.py"),
+             "--project-root", str(proj), "--whoami", "dev-01"])
+    c(r.returncode == 1 and "a name is required" in (r.stdout + r.stderr),
+      "new numeric-only ID is rejected by --whoami", (r.stdout + r.stderr)[-200:])
+    # Copy-paste facing docs must never offer a numeric example. A line may still *name* the
+    # forbidden shape while teaching the rule ("never `dev-01`", "不要用 GM-01"), so teaching
+    # lines are stripped before the check.
+    numeric = re.compile(r"\b(?:GM|PD|arch|ux|dev|intern|contract|verify|review|ops|chore|doc)-\d+\b")
+    teaching = re.compile(r"不要用|不是|拒绝|never|reject|not an?\b", re.I)
+    for rel in ("README.md", "README.zh-CN.md", "PROMPT.en.md", "PROMPT.zh-CN.md",
+                "DEPLOY-README.md", "docs/README.md"):
+        text = (src / rel).read_text(encoding="utf-8")
+        offered = [ln for ln in text.splitlines()
+                   if numeric.search(ln) and not teaching.search(ln)]
+        bad = sorted(set(numeric.findall(" ".join(offered))))
+        c(not bad, f"{rel} offers no numeric-only example ID", f"found {bad}")
+        c("dev-yihao" in text, f"{rel} shows a compliant example ID")
+
+    print("== 5c. role prefixes are case-insensitive (SKILL.md examples are lowercase) ==")
+    r = run([sys.executable, str(src / "tools" / "collab.py"),
+             "--project-root", str(proj), "--whoami", "gm-ci"])
+    c(r.returncode == 0, "lowercase prefix gm- is accepted (not a wasted failed call)",
+      (r.stdout + r.stderr)[-200:])
+    c("No such ID" not in (r.stdout + r.stderr), "lowercase prefix is not rejected")
+    c("[Identity]" in (r.stdout or ""), "lowercase prefix resolves to an identity block")
 
     print("== 6. local user-level install -> deploy from the installed source ==")
     tmp = Path(tempfile.mkdtemp(prefix="iam-installed-"))
@@ -246,6 +276,40 @@ def main() -> int:
                 env_extra=iso_env)
         c(r.returncode == 0, "installed collab.py --selftest passes",
           (r.stdout + r.stderr)[-300:])
+
+    print("== 7b. copy-install: SKILL.md carries the real <unit> path (no dangling premise) ==")
+    tmpc = Path(tempfile.mkdtemp(prefix="iam-copy-"))
+    chome, croot = tmpc / "home", tmpc / "iamhome"
+    ciam = croot / "protocol"
+    (chome / ".zcode").mkdir(parents=True)
+    envc = {"IAM_HOME": str(croot), "HOME": str(chome), "USERPROFILE": str(chome)}
+    r = run([sys.executable, str(src / "tools" / "install.py"),
+             "--home", str(croot), "--mode", "copy", "--host", "zcode", "--json"],
+            env_extra=envc)
+    c(r.returncode == 0, "install.py --mode copy succeeds", (r.stdout + r.stderr)[-300:])
+    cskill = chome / ".zcode" / "skills" / "iam" / "SKILL.md"
+    c(cskill.is_file() and not cskill.is_symlink(), "the copy is a plain file, not a link")
+    ctext = cskill.read_text(encoding="utf-8") if cskill.is_file() else ""
+    ms = re.search(r"(?m)^> \*\*Installed copy\*\*: `<unit>` = `(.+?)`", ctext)
+    c(bool(ms), "the copy names <unit> in its first blockquote",
+      "missing — a copy-install would send the agent hunting for collab.py")
+    if ms:
+        c(Path(ms.group(1)).resolve() == ciam.resolve(),
+          "the stamped path is the real protocol root",
+          f"stamped={ms.group(1)} protocol={ciam}")
+    c(len(re.findall(r"(?m)^> \*\*Installed copy\*\*:", ctext)) == 1,
+      "the stamp is written once (idempotent)")
+
+    print("== 7c. no instruction file rests on an unresolvable <unit> premise ==")
+    stale = ("resolve the link", "already know this path", "already know it from loading")
+    entries = ["iam/SKILL.md"] + [f"commands/{p.name}"
+                                  for p in sorted((src / "commands").glob("iam-*.md"))]
+    for rel in entries:
+        t = (src / rel).read_text(encoding="utf-8")
+        hit = [s for s in stale if s in t]
+        c(not hit, f"{rel} has no unresolvable <unit> premise", f"found {hit}")
+    skill_txt = (src / "iam" / "SKILL.md").read_text(encoding="utf-8")
+    c("wide `find`" in skill_txt, "SKILL.md forbids a repo-wide / $HOME-wide find")
 
     print("== 8. prompt path: agent-authored AGENTS.md block (--no-pointer) ==")
     proj3 = Path(tempfile.mkdtemp(prefix="iam-prompt-")) / "proj"

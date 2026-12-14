@@ -5,19 +5,27 @@ description: "Project Init — enable iam collaboration in a project that has no
 Enter **Project Init**. This is the one state allowed to create a ledger in a project that has none
 (SKILL.md opening step 0). No arguments are needed.
 
-`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link) — the protocol runs
-from where the skill is installed; the unit is never copied into the project, and no in-project
-unit directory is required.
+`U` = the unit holding **both** `iam/` and `tools/collab.py` — locate it exactly as `SKILL.md`
+directs (installed-copy line first, else two `dirname`s of its realpath; then one bounded fallback).
+The protocol runs from where the skill is installed; the unit is never copied into the project, and no
+in-project unit directory is required.
 `P` = target project root (cwd). `C` = `python3 U/tools/collab.py --project-root P`.
 
 ## Steps
 
-1. Locate `U` (you already know it from loading the skill). Confirm `U/tools/collab.py` exists;
-   if it does not, the skill copy is incomplete — stop and tell the user. Do not guess a path.
+1. Locate `U` per `SKILL.md` — a copy-installed host carries its `<unit>` path in the file's first
+   blockquote. Confirm `U/tools/collab.py` exists; if it is missing after the one bounded fallback
+   (`$IAM_HOME`, then `~/.iam/protocol`), the skill install is incomplete — stop and tell the user.
+   Never search the filesystem for it.
 
 2. Deterministic part — hand it to the tool:
    `C --init --coord <ID> --authorizer <name>`
-   Ask the user for the dispatcher ID (`<role-prefix>-<name>`) and the authorizer name first.
+   Ask the user **once** for the dispatcher ID (`<role-prefix>-<name>`) and the authorizer name.
+   **If the user declines** ("just pick one" / "you decide" / ignores the question), that is delegated
+   authority, not a blocker: do not stall and do not ask again. Use `GM-lead` as the dispatcher ID and
+   the OS user name (sanitized to letters / digits / Chinese) as the authorizer, proceed, and state both
+   defaults in the report so they can be changed later. Asking once is required; a second round is a
+   defect.
    This writes `P/.iamdb/collab-files.txt`, then `P/.iamdb/` (agents/ tasks/ decisions/ archive/),
    the decision book (`.iamdb/decisions/<authorizer>.md`) and the dispatcher roster entry
    (`.iamdb/agents/<ID>.md`, Dispatch-Right=Holder; roster / decision files are only created when
@@ -34,7 +42,7 @@ unit directory is required.
    resolves its own installed copy; do not hardcode a machine-specific path), before any task run
    its `collab.py --whoami <ID>` exactly as the skill directs, criteria come from `--whoami`
    (never invented), and plain phrases enter states ("we need X" / "dispatch it" / "you are
-   dev-01" / "accept it" / "what's the status"). Preserve existing content and tone; do not paste
+   dev-yihao" / "accept it" / "what's the status"). Preserve existing content and tone; do not paste
    the whole protocol.
 
 4. Verify (local smoke only): `C --selftest` (all pass) and `C --whoami <coord>` (exit 0).

@@ -4,7 +4,8 @@ argument-hint: "[task-id or ID]"
 ---
 
 Read-only view: change no files, dispatch nothing, accept nothing.
-`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the unit holding both `iam/` and `tools/collab.py`, located exactly as `SKILL.md` directs
+(a copy-install carries its `<unit>` path on the file's first blockquote); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 1. `C --status` (argument = task ID or ID, i.e. `$ARGUMENTS` where the host supports placeholders; you
    may also pass `--task <task-id>` or `--id <ID>`).

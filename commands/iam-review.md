@@ -7,7 +7,8 @@ Enter **Acceptance**. Argument = task ID (i.e. `$ARGUMENTS` where the host suppo
 be empty (first `C --wait <verifier-ID> --timeout 0` to self-discover tasks awaiting review; exit 3 =
 standby — run `C --wait <verifier-ID> --interval 30 --timeout 1800` in the background to wait for work,
 do not ping the user).
-`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the unit holding both `iam/` and `tools/collab.py`, located exactly as `SKILL.md` directs
+(a copy-install carries its `<unit>` path on the file's first blockquote); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 ## Steps
 

@@ -2,6 +2,9 @@
 # -*- coding: utf-8 -*-
 """collab-init.py —— 协作协议冷启动（协议 v1.0.0，python3 标准库实现）
 
+迁移期遗留的 v1 工具（v2 是 tools/collab.py）。**ID 命名一律以 ROLES.md § ID naming 为准**：
+新项目请用名字型 ID（如 `GM-lead`、`dev-yihao`），不要再用 `coord-01` 这种纯编号。
+
 纯 Python 实现，不依赖 sh / awk / sed —— Windows 可直接运行：
 建协作根骨架 + 项目清单 + 授权首个派发者。只用 python3 标准库。
 

@@ -53,9 +53,9 @@
      验收命令是 npm run test:auth
 <span class="c-ai">调度者</span> 任务书写好了：T-20261211-01
 
-<span class="c-user">你</span>  /iam-kickoff dev-01
+<span class="c-user">你</span>  /iam-kickoff dev-yihao
 <span class="c-dim"># 窗口二 · 执行者</span>
-<span class="c-user">你</span>  /iam-worker init dev-01
+<span class="c-user">你</span>  /iam-worker init dev-yihao
 <span class="c-ai">执行者</span> 照任务书干完了，等验收
 
 <span class="c-dim"># 窗口三 · 验收者</span>
@@ -90,11 +90,11 @@
   <section id="roles" class="section section-alt">
     <div class="wrap">
       <div class="sec-head"><span class="sec-num">02</span><h2>有哪些角色</h2></div>
-      <p class="sec-lede">最少三个角色就能转起来。每个窗口用自己的编号，别撞号。</p>
+      <p class="sec-lede">最少三个角色就能转起来。每个窗口用自己的 ID，别重名——ID 是名字（<code>dev-yihao</code>），不是排队号（<code>dev-01</code>）。</p>
       <div class="role-trio">
-        <div class="role-card"><div class="role-id">GM-01</div><div class="role-name">调度者</div><p>写任务书、派活、指定谁干活谁验收</p><span class="role-tag">指挥</span></div>
-        <div class="role-card"><div class="role-id">dev-01</div><div class="role-name">执行者</div><p>照任务书把活干完</p><span class="role-tag">干活</span></div>
-        <div class="role-card"><div class="role-id">verify-01</div><div class="role-name">验收者</div><p>跑一遍验收命令，签字通过或不通过</p><span class="role-tag">把关</span></div>
+        <div class="role-card"><div class="role-id">GM-xiaoli</div><div class="role-name">调度者</div><p>写任务书、派活、指定谁干活谁验收</p><span class="role-tag">指挥</span></div>
+        <div class="role-card"><div class="role-id">dev-yihao</div><div class="role-name">执行者</div><p>照任务书把活干完</p><span class="role-tag">干活</span></div>
+        <div class="role-card"><div class="role-id">verify-zhang</div><div class="role-name">验收者</div><p>跑一遍验收命令，签字通过或不通过</p><span class="role-tag">把关</span></div>
       </div>
       <p class="sub-note">另外还有这些角色，需要时再认领（详细说明见仓库里的 <code>ROLES.md</code>）：</p>
       <div class="prefix-list">
@@ -173,8 +173,8 @@ python3 tools/install.py</code></pre></div>
         <thead><tr><th>你说 / 你敲</th><th>Agent 会做什么</th><th>命令</th></tr></thead>
         <tbody>
           <tr><td>「我们要做 X」</td><td>调度者写任务书，告诉你任务号</td><td><code>/iam-gm &lt;需求&gt;</code></td></tr>
-          <tr><td>「派给 dev-01」</td><td>记下谁干活、谁验收</td><td><code>/iam-kickoff &lt;执行者ID&gt;</code></td></tr>
-          <tr><td>「你是 dev-01」</td><td>执行者去看自己的任务书，开工或等着</td><td><code>/iam-worker init &lt;执行者ID&gt;</code></td></tr>
+          <tr><td>「派给 dev-yihao」</td><td>记下谁干活、谁验收</td><td><code>/iam-kickoff &lt;执行者ID&gt;</code></td></tr>
+          <tr><td>「你是 dev-yihao」</td><td>执行者去看自己的任务书，开工或等着</td><td><code>/iam-worker init &lt;执行者ID&gt;</code></td></tr>
           <tr><td>「验收一下」</td><td>验收者跑验收命令，签字通过或不通过</td><td><code>/iam-review [任务号]</code></td></tr>
           <tr><td>「现在什么情况」</td><td>只读看一眼进度和卡住的地方</td><td><code>/iam-status</code></td></tr>
           <tr><td>「清理死任务」</td><td>取消、归档、交接派活权</td><td><code>/iam-config</code></td></tr>
@@ -195,10 +195,10 @@ python3 tools/install.py</code></pre></div>
         <div class="window-card"><div class="win-head"><span class="win-no">窗口 1</span><h3>调度者 PM</h3></div><ol>
           <li>先把这个窗口定成调度者：敲 <code>/iam-gm</code></li>
           <li>直接说需求，例如「我们要给登录页加双因素认证。验收命令是 <code>npm run test:auth</code>。做完之后在登录页能扫码登录；注册流程不要动。」它会跟你来回确认，写出任务书、告诉你任务号，然后停下来等你。</li>
-          <li>觉得没问题就派活：敲 <code>/iam-kickoff dev-01</code>。它会记下谁干活、谁验收（默认 <code>verify-01</code>）。</li>
+          <li>觉得没问题就派活：敲 <code>/iam-kickoff dev-yihao</code>。它会记下谁干活、谁验收（默认 <code>verify-zhang</code>）。</li>
         </ol><p class="muted">派完之后，PM 窗口还负责看进度（<code>/iam-status</code>）和清理死任务（<code>/iam-config</code>）。</p></div>
         <div class="window-card"><div class="win-head"><span class="win-no">窗口 2</span><h3>执行者</h3></div><ol>
-          <li>敲 <code>/iam-worker init dev-01</code> 认领身份。名下有任务，它就直接开工。</li>
+          <li>敲 <code>/iam-worker init dev-yihao</code> 认领身份。名下有任务，它就直接开工。</li>
           <li>它说「暂无任务」的时候，说明活还没派过来。直接问它「看看有没有新任务」，它会再查一次；默认也会在后台等着。</li>
         </ol></div>
         <div class="window-card"><div class="win-head"><span class="win-no">窗口 3</span><h3>验收者</h3></div><ol>
@@ -211,8 +211,8 @@ python3 tools/install.py</code></pre></div>
       <ol class="flow-steps">
         <li><span class="step-n">1</span><div><strong>你 → 调度者</strong><span><code>/iam-gm</code>，把窗口定为调度者</span></div></li>
         <li><span class="step-n">2</span><div><strong>你 → 调度者</strong><span>说需求，调度者写任务书、返回任务号 <code>T-012</code></span></div></li>
-        <li><span class="step-n">3</span><div><strong>你 → 调度者 → 执行者</strong><span><code>/iam-kickoff dev-01</code>，活派下去</span></div></li>
-        <li><span class="step-n">4</span><div><strong>你 → 执行者</strong><span>另一个窗口 <code>/iam-worker init dev-01</code>，照任务书干完、等验收</span></div></li>
+        <li><span class="step-n">3</span><div><strong>你 → 调度者 → 执行者</strong><span><code>/iam-kickoff dev-yihao</code>，活派下去</span></div></li>
+        <li><span class="step-n">4</span><div><strong>你 → 执行者</strong><span>另一个窗口 <code>/iam-worker init dev-yihao</code>，照任务书干完、等验收</span></div></li>
         <li><span class="step-n">5</span><div><strong>你 → 验收者</strong><span>第三个窗口 <code>/iam-review T-012</code>，跑验收命令</span></div></li>
         <li><span class="step-n">6</span><div><strong>验收者 → 全员</strong><span>通过则签字完成；不通过退回执行者改</span></div></li>
       </ol>

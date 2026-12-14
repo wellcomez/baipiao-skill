@@ -5,7 +5,8 @@ argument-hint: "[--check | --apply]"
 
 Update the installed iam skill to the latest published version. **The deterministic work belongs to the tool; you only orchestrate check → report → confirm → apply.** Never edit the protocol files by hand.
 
-`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link) — the installed protocol unit. `T` = `python3 U/tools/update.py`.
+`U` = the unit holding both `iam/` and `tools/collab.py`, located exactly as `SKILL.md` directs
+(a copy-install carries its `<unit>` path on the file's first blockquote) — the installed protocol unit. `T` = `python3 U/tools/update.py`.
 
 ## Steps
 

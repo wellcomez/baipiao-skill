@@ -53,9 +53,9 @@
      acceptance command is npm run test:auth
 <span class="c-ai">dispatcher</span> task sheet ready: T-20261211-01
 
-<span class="c-user">you</span>  /iam-kickoff dev-01
+<span class="c-user">you</span>  /iam-kickoff dev-yihao
 <span class="c-dim"># window 2 · executor</span>
-<span class="c-user">you</span>  /iam-worker init dev-01
+<span class="c-user">you</span>  /iam-worker init dev-yihao
 <span class="c-ai">executor</span> built it, ready for review
 
 <span class="c-dim"># window 3 · verifier</span>
@@ -90,11 +90,11 @@
   <section id="roles" class="section section-alt">
     <div class="wrap">
       <div class="sec-head"><span class="sec-num">02</span><h2>The roles</h2></div>
-      <p class="sec-lede">Three roles are enough to run. Give each window its own number and don't reuse them.</p>
+      <p class="sec-lede">Three roles are enough to run. Each window takes its own ID and never reuses one — an ID is a name (<code>dev-yihao</code>), not a queue number (<code>dev-01</code>).</p>
       <div class="role-trio">
-        <div class="role-card"><div class="role-id">GM-01</div><div class="role-name">Dispatcher</div><p>Writes the task sheet, hands it out, names who builds and who verifies</p><span class="role-tag">directs</span></div>
-        <div class="role-card"><div class="role-id">dev-01</div><div class="role-name">Executor</div><p>Builds what the task sheet says</p><span class="role-tag">builds</span></div>
-        <div class="role-card"><div class="role-id">verify-01</div><div class="role-name">Verifier</div><p>Runs the acceptance command once and signs pass or fail</p><span class="role-tag">checks</span></div>
+        <div class="role-card"><div class="role-id">GM-xiaoli</div><div class="role-name">Dispatcher</div><p>Writes the task sheet, hands it out, names who builds and who verifies</p><span class="role-tag">directs</span></div>
+        <div class="role-card"><div class="role-id">dev-yihao</div><div class="role-name">Executor</div><p>Builds what the task sheet says</p><span class="role-tag">builds</span></div>
+        <div class="role-card"><div class="role-id">verify-zhang</div><div class="role-name">Verifier</div><p>Runs the acceptance command once and signs pass or fail</p><span class="role-tag">checks</span></div>
       </div>
       <p class="sub-note">These roles can be added when you need them (details in <code>ROLES.md</code>):</p>
       <div class="prefix-list">
@@ -173,8 +173,8 @@ python3 tools/install.py</code></pre></div>
         <thead><tr><th>You say / type</th><th>What the agent does</th><th>Command</th></tr></thead>
         <tbody>
           <tr><td>"We need to build X"</td><td>The dispatcher writes the task sheet and tells you the task ID</td><td><code>/iam-gm &lt;what you want&gt;</code></td></tr>
-          <tr><td>"Give it to dev-01"</td><td>Records who builds and who verifies</td><td><code>/iam-kickoff &lt;executor-ID&gt;</code></td></tr>
-          <tr><td>"You are dev-01"</td><td>The executor reads its task sheet, then starts or waits</td><td><code>/iam-worker init &lt;executor-ID&gt;</code></td></tr>
+          <tr><td>"Give it to dev-yihao"</td><td>Records who builds and who verifies</td><td><code>/iam-kickoff &lt;executor-ID&gt;</code></td></tr>
+          <tr><td>"You are dev-yihao"</td><td>The executor reads its task sheet, then starts or waits</td><td><code>/iam-worker init &lt;executor-ID&gt;</code></td></tr>
           <tr><td>"Accept it"</td><td>The verifier runs the acceptance command and signs pass or fail</td><td><code>/iam-review [task-id]</code></td></tr>
           <tr><td>"What's the status?"</td><td>Read-only look at progress and blockers</td><td><code>/iam-status</code></td></tr>
           <tr><td>"Clean up dead tasks"</td><td>Cancel, archive, hand over the dispatch right</td><td><code>/iam-config</code></td></tr>
@@ -195,10 +195,10 @@ python3 tools/install.py</code></pre></div>
         <div class="window-card"><div class="win-head"><span class="win-no">Window 1</span><h3>Dispatcher (PM)</h3></div><ol>
           <li>Make this window the dispatcher: type <code>/iam-gm</code></li>
           <li>Say what you want, e.g. "We need two-factor auth on the login page. The acceptance command is <code>npm run test:auth</code>. When it's done you can log in by scanning a code on the login page; don't touch the sign-up flow." It talks it through, writes the task sheet, tells you the ID, then stops.</li>
-          <li>Happy with it? Hand the work out: type <code>/iam-kickoff dev-01</code>. It records who builds and who verifies (default <code>verify-01</code>).</li>
+          <li>Happy with it? Hand the work out: type <code>/iam-kickoff dev-yihao</code>. It records who builds and who verifies (default <code>verify-zhang</code>).</li>
         </ol><p class="muted">After that, this window is where you watch progress (<code>/iam-status</code>) and clean up dead tasks (<code>/iam-config</code>).</p></div>
         <div class="window-card"><div class="win-head"><span class="win-no">Window 2</span><h3>Executor</h3></div><ol>
-          <li>Type <code>/iam-worker init dev-01</code> to claim the identity. If a task is waiting for it, it starts building.</li>
+          <li>Type <code>/iam-worker init dev-yihao</code> to claim the identity. If a task is waiting for it, it starts building.</li>
           <li>When it says "no task", the work hasn't been handed out yet. Just ask it "check whether there's a new task for you"; it looks again, and by default it also waits in the background.</li>
         </ol></div>
         <div class="window-card"><div class="win-head"><span class="win-no">Window 3</span><h3>Verifier</h3></div><ol>
@@ -211,8 +211,8 @@ python3 tools/install.py</code></pre></div>
       <ol class="flow-steps">
         <li><span class="step-n">1</span><div><strong>You → Dispatcher</strong><span><code>/iam-gm</code>, make this window the dispatcher</span></div></li>
         <li><span class="step-n">2</span><div><strong>You → Dispatcher</strong><span>state what you want; it writes the task sheet and returns an ID like <code>T-012</code></span></div></li>
-        <li><span class="step-n">3</span><div><strong>You → Dispatcher → Executor</strong><span><code>/iam-kickoff dev-01</code>, the work is handed out</span></div></li>
-        <li><span class="step-n">4</span><div><strong>You → Executor</strong><span>another window: <code>/iam-worker init dev-01</code>, built and ready for review</span></div></li>
+        <li><span class="step-n">3</span><div><strong>You → Dispatcher → Executor</strong><span><code>/iam-kickoff dev-yihao</code>, the work is handed out</span></div></li>
+        <li><span class="step-n">4</span><div><strong>You → Executor</strong><span>another window: <code>/iam-worker init dev-yihao</code>, built and ready for review</span></div></li>
         <li><span class="step-n">5</span><div><strong>You → Verifier</strong><span>a third window: <code>/iam-review T-012</code>, runs the acceptance command</span></div></li>
         <li><span class="step-n">6</span><div><strong>Verifier → everyone</strong><span>pass → signed done; fail → sent back to the executor to fix</span></div></li>
       </ol>

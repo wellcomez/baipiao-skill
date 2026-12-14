@@ -199,6 +199,36 @@ def make_link(src: Path, dst: Path) -> None:
         raise OSError(detail)
 
 
+COPY_STAMP_RE = re.compile(r"^> \*\*Installed copy\*\*:.*\n", re.M)
+
+
+def stamp_unit(skill_md: Path, unit: Path) -> None:
+    """A copied skill has no link to resolve: write the real unit path into the file.
+
+    SKILL.md defines `<unit>` as "the parent of iam/SKILL.md — resolve the link". A copy-install
+    breaks that premise: the file is plain, so its parent holds only SKILL.md and the agent goes
+    hunting for tools/collab.py. Stamping the absolute path makes "you already know this path" true.
+    """
+    if not skill_md.is_file():
+        return
+    text = skill_md.read_text(encoding="utf-8")
+    line = (f"> **Installed copy**: `<unit>` = `{unit}` "
+            f"(this host holds a copy, not a link — use this path as-is).\n")
+    text = COPY_STAMP_RE.sub("", text)
+    if text.startswith("---"):
+        close = text.find("\n---", 3)
+        head_end = len(text) if close == -1 else close + len("\n---")
+        nl = text.find("\n", head_end)
+        head_end = len(text) if nl == -1 else nl + 1
+        # Normalize the blank run after the frontmatter so re-stamping an
+        # already-stamped file is byte-idempotent, not just stamp-once.
+        rest = text[head_end:].lstrip("\n")
+        text = text[:head_end] + "\n" + line + "\n" + rest
+    else:
+        text = line + "\n" + text
+    skill_md.write_text(text, encoding="utf-8")
+
+
 def copy_unit(dst: Path) -> None:
     ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", ".DS_Store")
     tmp = dst.parent / f".protocol.tmp-{os.getpid()}"
@@ -316,6 +346,7 @@ def install_skill(host: dict, mode: str, force: bool) -> dict | None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if mode == "copy":
         shutil.copytree(src, dst)
+        stamp_unit(dst / "SKILL.md", PROTOCOL)
         kind = "copy"
     else:
         try:
@@ -323,6 +354,7 @@ def install_skill(host: dict, mode: str, force: bool) -> dict | None:
             kind = link_kind(dst)
         except OSError as exc:
             shutil.copytree(src, dst)
+            stamp_unit(dst / "SKILL.md", PROTOCOL)
             kind = "copy"
             say(f"  [warn] link failed for {dst} ({exc}); copied instead")
     return {"path": str(dst), "kind": kind, "state": "ok", "evidence": host["evidence"]}

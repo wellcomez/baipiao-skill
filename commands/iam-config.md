@@ -5,7 +5,8 @@ argument-hint: "[task-id or ID]"
 
 Enter **Manager · Cleanup** (no building, no dispatching, no acceptance).
 Argument = task ID or ID (i.e. `$ARGUMENTS` where the host supports placeholders); may be empty.
-`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the unit holding both `iam/` and `tools/collab.py`, located exactly as `SKILL.md` directs
+(a copy-install carries its `<unit>` path on the file's first blockquote); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 ## Steps
 

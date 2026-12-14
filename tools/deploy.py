@@ -124,11 +124,11 @@ def pointer_block(target: Path) -> str:
         "report status on any task:\n\n"
         f"1. Open `{u}/iam/SKILL.md`.\n"
         f"2. Run `python3 {u}/tools/collab.py --whoami <ID>` with `<ID>` = `<role>-<name>`\n"
-        "   (e.g. `GM-01`, `dev-piggy`, `verify-01`). Its output is the authoritative constraint:\n"
+        "   (e.g. `GM-xiaoli`, `dev-piggy`, `verify-zhang`). Its output is the authoritative constraint:\n"
         "   identity, task, red lines, required reading, acceptance commands and steps.\n\n"
         "Task books and the ledger live in `.iamdb/` (initialize the project with /iam-init-project\n"
         "if missing). No slash command is required — plain phrases work: \"we need X / start a task\"\n"
-        "→ define; \"dispatch it\" → dispatch; \"you are dev-01\" → execute; \"accept it\" → verify;\n"
+        "→ define; \"dispatch it\" → dispatch; \"you are dev-yihao\" → execute; \"accept it\" → verify;\n"
         "\"what's the status\" → status; \"clean up dead tasks\" → config. Never hand-edit the ledger\n"
         "or `.iamdb/collab-files.txt`; write only via the tool. Do not edit this block (managed by\n"
         "tools/deploy.py).\n"
@@ -475,10 +475,10 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    The section must say: the entry is the installed iam skill (`iam/SKILL.md`); its absolute path
    can differ per machine, so resolve it from a skill you have loaded rather than hardcoding a
    machine path. Before starting / dispatching / executing / verifying / reporting status on any
-   task, run `--whoami <ID>` as the skill directs (`<ID>` = `<role>-<name>`, e.g. `GM-01`,
-   `dev-piggy`, `verify-01`). State clearly that criteria come from `--whoami` output and must not
+   task, run `--whoami <ID>` as the skill directs (`<ID>` = `<role>-<name>`, e.g. `GM-xiaoli`,
+   `dev-piggy`, `verify-zhang`). State clearly that criteria come from `--whoami` output and must not
    be invented, and that plain phrases enter each state: "we need X / start a task" (define),
-   "dispatch it" (dispatch), "you are dev-01" (execute), "accept it" (verify), "what's the status"
+   "dispatch it" (dispatch), "you are dev-yihao" (execute), "accept it" (verify), "what's the status"
    (status).
 
    Wrap the section in these two HTML-comment markers (write them verbatim; they are invisible
@@ -622,7 +622,7 @@ def cmd_deploy(args) -> int:
             v = summary["verify"]
             say(f"  verify    selftest exit={v['selftest']['exit']}  whoami exit={v['whoami']['exit']}")
         say("")
-        say("Use it: open this project and say \"we need X\" / \"dispatch it\" / \"you are dev-01\" / \"accept it\".")
+        say("Use it: open this project and say \"we need X\" / \"dispatch it\" / \"you are dev-yihao\" / \"accept it\".")
     return 0
 
 
@@ -680,8 +680,8 @@ def main(argv=None) -> int:
     parser.add_argument("--source", metavar="DIR", default=None,
                         help="installed iam skill source directory (default: deploy.py's unit; "
                              "use '.' for the current directory)")
-    parser.add_argument("--coord", default="GM-01",
-                        help="ID of the dispatcher, used only by --verify (default: GM-01)")
+    parser.add_argument("--coord", default="GM-lead",
+                        help="ID of the dispatcher, used only by --verify (default: GM-lead)")
     parser.add_argument("--only", metavar="KEYS", default=None,
                         help="comma-separated host keys for native symlinks (e.g. claude,workbuddy); "
                              "selected hosts get their config dir created if missing, unselected ones "

@@ -1,9 +1,47 @@
 # Role cards (protocol v0.2)
 
 > A task book's `Role` value must be found in this file; a role card missing fields is red in the checker.
-> ID naming: `<role-prefix>-<identifier>` — identifiers are names (Chinese / letters, e.g. `dev-piggy`,
-> `ux-xiaoli`), not bare numbers like `dev-01` (parallel windows get mixed up); prefixes are listed in
-> each card under "ID prefix".
+
+## ID naming (normative)
+
+An identity is `<prefix>-<identifier>`: the **prefix** picks the role (the `ID prefix` line of each card
+below), the **identifier** says *which window* holds it. This section is the only place the rule is
+defined; `iam/SKILL.md` and every `/iam-*` command just point here.
+
+**MUST** — enforced by `tools/collab.py`; a violation is rejected, not warned:
+
+1. One prefix from the cards below, a hyphen, then the identifier: `dev-xiaoli`.
+2. The identifier **contains at least one letter** — Latin `a-z`/`A-Z` or Chinese. Digits, `_` and `.`
+   may appear *inside* or at the end (`dev-li-2`, `dev-xiaozhu2`), but an identifier made only of
+   digits is rejected: `dev-01` is **not** an ID.
+3. Characters: letters, digits, Chinese, `_`, `.`, `-`. No space, `/`, `~` or path separator — the ID
+   becomes a filename (`agents/<ID>.md`) and a ledger key.
+4. The three seats of one task are held by three different IDs: executor ≠ verifier ≠ dispatcher.
+
+**SHOULD** — convention, reviewed rather than compiled:
+
+- **Take the name the user already uses.** "叫小猪" → `dev-xiaozhu`; "01" → transliterate it
+  (`dev-yihao`), do not keep the number.
+- 2–3 syllables, lowercase, one concept: `dev-piggy`, `ux-xiaoli`, `verify-zhang`. Prefixes keep the
+  spelling of their card (`GM`, `PD` are uppercase).
+- **One window, one ID.** Never share an ID between windows, never reuse a retired one inside the same
+  project: the ledger cannot tell two holders apart.
+- A verifier reads as a person, not a queue position: `verify-lisi` beats `verify-02`.
+
+**Grandfathered.** An ID already written into `.iamdb/` (roster entry or task header) keeps working —
+only *new* numeric-only IDs are rejected, so existing ledgers stay green. To correct a name, dispatch the
+task to the new ID and register it; the old rows keep the old name as audit trail.
+
+| Valid | Invalid | Why |
+|---|---|---|
+| `dev-xiaoli` | `dev-01` | identifier is a bare number |
+| `dev-yihao` | `dev` | no identifier |
+| `dev-li-2` | `01-dev` | digit-only identifier / no known prefix |
+| `verify-zhang` | `verify zhang` | space; not filename-safe |
+| `GM-alice` | `Dev-alice` | prefix spelled as its card says (`dev`) |
+| `ux-小李` | `ux-小/李` | `/` breaks the path |
+
+中文一句话：`<角色前缀>-<名字>`，名字里至少要有一个字母或汉字；`dev-01` 这类纯编号不是合法 ID（并行窗口分不清是谁），存量账本里的旧 ID 继续可用。
 
 **Common prohibitions (all roles)**: no self-assigned IDs / role changes / signing for others; no
 self-verification (the acceptance form runs once, in the verifier; executors only smoke-check); no

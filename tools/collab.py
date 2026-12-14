@@ -65,7 +65,16 @@ ROLES = {
     "contract": "Contractor",
     "verify": "Verifier",
     "review": "Reviewer",
+    "ops": "Ops",
+    "chore": "Chore",
+    "doc": "Documentation",
+    "user": "User-side",
+    "cs": "Customer Support",
 }
+
+# Prefixes are case-insensitive on input (`gm-main` == `GM-main`): a mixed-case table invites a
+# pointless failed call for anyone who types what SKILL.md's lowercase examples suggest.
+ROLE_ALIASES = {k.lower(): k for k in ROLES}
 
 HEADER_KEYS = ["Task-ID", "Title", "Executor-ID", "Role", "Verifier-ID",
                "Workspace", "Depends-On", "Due", "Status", "Protocol-Version"]
@@ -291,12 +300,42 @@ def rel(p, proj):
 def role_of(agent_id):
     if "-" not in agent_id:
         return None
-    return ROLES.get(agent_id.split("-", 1)[0])
+    prefix = agent_id.split("-", 1)[0]
+    return ROLES.get(prefix) or ROLE_ALIASES.get(prefix.lower())
 
 
 def id_chars_ok(agent_id):
     # ID: Chinese / letters / digits / _ . - (filename-safe); the prefix must be a role abbreviation
     return all(c.isalnum() or c in "_.-" for c in agent_id)
+
+
+def identifier_of(agent_id):
+    return agent_id.split("-", 1)[1] if "-" in agent_id else ""
+
+
+def ident_is_numeric(ident):
+    # ROLES.md § ID naming: the identifier must carry a letter (Latin or Chinese); digits, _ and .
+    # are separators or a suffix. `dev-yihao` is therefore not an ID.
+    return bool(re.fullmatch(r"[\d_.]+", identifier_of(ident)))
+
+
+def ident_registered(root, ident):
+    # Grandfathering (ROLES.md § ID naming): an ID already in the ledger keeps working, so existing
+    # projects with numeric-only IDs do not turn red after this rule lands.
+    if (root / "agents" / f"{ident}.md").is_file():
+        return True
+    for t in scan_tasks(root):
+        if ident in (t["hdr"].get("Executor-ID"), t["hdr"].get("Verifier-ID")):
+            return True
+    return False
+
+
+def require_name(ident, seat):
+    # One message for every entry point, so the refusal reads the same everywhere.
+    prefix = ident.split("-", 1)[0] or "<role>"
+    raise Fail(f"Invalid {seat} ID: {ident} — a name is required, not a number "
+               f"(ROLES.md §ID naming). Try {prefix}-yihao: parallel windows cannot tell "
+               f"{ident} apart from {prefix}-02.", 1)
 
 
 # ---------------------------------------------------------------- Task books
@@ -603,6 +642,8 @@ def cmd_wait(root, cfg, opts, pos):
         raise Fail(f"No such ID: {ident} (prefix must be a role abbrev from ROLES.md: {', '.join(ROLES)})", 1)
     if not id_chars_ok(ident):
         raise Fail(f"No such ID: {ident} (only Chinese / letters / digits / _ . - allowed)", 1)
+    if ident_is_numeric(ident) and not ident_registered(root, ident):
+        require_name(ident, "--wait")
     try:
         interval = float(opts.get("interval", 30))
         timeout = float(opts.get("timeout", 1800))
@@ -660,9 +701,12 @@ def cmd_whoami(proj, root, cfg, opts, pos):
         raise Fail(f"No such ID: {ident} (prefix must be a role abbrev from ROLES.md: {', '.join(ROLES)})", 1)
     if not id_chars_ok(ident):
         raise Fail(f"No such ID: {ident} (only Chinese / letters / digits / _ . - allowed)", 1)
-    if re.fullmatch(r"\d+", ident.split("-", 1)[1]):
-        print("[Hint] Numeric-only IDs get mixed up across parallel windows: prefer a name "
-              "(e.g. dev-xiaozhu, ux-xiaoli); register the named ID instead.")
+    if ident_is_numeric(ident):
+        if ident_registered(root, ident):
+            print(f"[Hint] {ident} is numeric-only; it works because the ledger already has it, "
+                  f"but new IDs need a name (ROLES.md § ID naming), e.g. dev-yihao.")
+        else:
+            require_name(ident, "--whoami")
 
     tasks = scan_tasks(root)
     apath = root / "agents" / f"{ident}.md"
@@ -849,6 +893,11 @@ def cmd_dispatch(root, cfg, opts, pos):
         raise Fail(f"Invalid --to ID: {to} (format: role-name, letters / digits / Chinese, e.g. dev-xiaozhu)", 1)
     if verify != "user" and (role_of(verify) is None or not id_chars_ok(verify)):
         raise Fail(f"Invalid --verify ID: {verify} (same format; or 'user' for human acceptance)", 1)
+    # ROLES.md § ID naming — a new assignment never gets a numeric-only identifier.
+    if ident_is_numeric(to):
+        require_name(to, "--to")
+    if ident_is_numeric(verify):
+        require_name(verify, "--verify")
     holder = holder_agent(root)
     if not holder:
         raise Fail("No dispatch-right holder (exactly one agent must have Dispatch-Right=Holder)", 1)
@@ -1249,13 +1298,15 @@ def cmd_init(opts, pos):
     mpath = proj / ".iamdb" / "collab-files.txt"
     if mpath.exists():
         raise Fail(f"Already exists, refusing to overwrite: {mpath}", 1)
-    coord = opts.get("coord") or "GM-01"
+    coord = opts.get("coord") or "GM-lead"
     authorizer = opts.get("authorizer")
     if not authorizer:
         raise Fail("--init needs --authorizer <name> (recorded in the user decision book)")
     role = role_of(coord)
     if role is None:
         raise Fail(f"Invalid --coord ID: {coord}", 1)
+    if ident_is_numeric(coord):
+        require_name(coord, "--coord")
     tpl = Path(__file__).resolve().parent.parent / "templates" / "collab-files.txt"
     manifest = read_text(tpl) if tpl.is_file() else DEFAULT_MANIFEST
     mpath.parent.mkdir(parents=True, exist_ok=True)
@@ -1358,9 +1409,9 @@ Selftest fixture
 - none
 """
 
-    run("--init", "--coord", "GM-01", "--authorizer", "tester-user")
+    run("--init", "--coord", "GM-xiaoli", "--authorizer", "tester-user")
     root = proj / ".iamdb"
-    assert (root / "agents" / "GM-01.md").is_file()
+    assert (root / "agents" / "GM-xiaoli.md").is_file()
     assert (root / "decisions" / "tester-user.md").is_file()
     run("--check")
     run("--status")
@@ -1370,39 +1421,50 @@ Selftest fixture
     run("--whoami", "dev-小猪")
     run("--whoami", "小猪", expect=1)
     run("--whoami", "dev-小 猪", expect=1)
+    # ID naming (ROLES.md § ID naming): a new numeric-only ID is rejected, not hinted
+    p = run("--whoami", "dev-01", expect=1)
+    assert "a name is required" in (p.stdout + p.stderr), p.stdout + p.stderr
+    p = run("--wait", "dev-01", "--timeout", "0", expect=1)
+    assert "a name is required" in (p.stdout + p.stderr), p.stdout + p.stderr
 
     tid = "T-20261208-01"
     tdir = root / "tasks" / tid
     tdir.mkdir(parents=True)
     # 1) placeholder acceptance command -> dispatch refuses
     (tdir / "task.md").write_text(task_text(tid, accept="<acceptance command>"), encoding="utf-8")
-    p = run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-01", expect=1)
+    p = run("--dispatch", tid, "--to", "dev-yihao", "--verify", "verify-zhang", expect=1)
     assert "missing key sections" in (p.stdout + p.stderr)
     # 2) real content -> dispatch succeeds
     (tdir / "task.md").write_text(task_text(tid), encoding="utf-8")
-    run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-01")
+    # dispatch also refuses a numeric-only executor ID (ROLES.md § ID naming)
+    p = run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-zhang", expect=1)
+    assert "a name is required" in (p.stdout + p.stderr), p.stdout + p.stderr
+    run("--dispatch", tid, "--to", "dev-yihao", "--verify", "verify-zhang")
     # 3) self-discovery: --wait sees the task; no task -> exit 3
-    p = run("--wait", "dev-01", "--interval", "1", "--timeout", "5")
+    p = run("--wait", "dev-yihao", "--interval", "1", "--timeout", "5")
     assert "selftest task" in p.stdout, p.stdout
-    run("--wait", "dev-03", "--timeout", "0", expect=3)
-    run("--whoami", "dev-01")
-    run("--whoami", "dev-01", "--register", "--binding", "Qoder·selftest·-")
+    run("--wait", "dev-sandao", "--timeout", "0", expect=3)
+    run("--whoami", "dev-yihao")
+    run("--whoami", "dev-yihao", "--register", "--binding", "Qoder·selftest·-")
+    # 3b) grandfathered: a known ID stays usable, an unknown numeric one is not (ROLES.md § ID naming)
+    assert ident_registered(root, "dev-yihao"), "roster entry must count as registered"
+    assert not ident_registered(root, "dev-09"), "unknown numeric ID must not be grandfathered"
     # 4) state progression (Chinese input alias accepted); self-verify refused
-    run("--state", tid, "进行中", "--by", "dev-01")
-    run("--state", tid, "Awaiting Review", "--by", "dev-01")
+    run("--state", tid, "进行中", "--by", "dev-yihao")
+    run("--state", tid, "Awaiting Review", "--by", "dev-yihao")
     # executor --wait is not actionable at Awaiting Review; verifier's is
-    run("--wait", "dev-01", "--timeout", "0", expect=3)
-    p = run("--wait", "verify-01", "--timeout", "0")
+    run("--wait", "dev-yihao", "--timeout", "0", expect=3)
+    p = run("--wait", "verify-zhang", "--timeout", "0")
     assert tid in p.stdout, p.stdout
-    run("--accept", tid, "--by", "dev-01", "--verdict", "pass", expect=1)
-    run("--whoami", "verify-01", "--register")
-    run("--accept", tid, "--by", "verify-01", "--verdict", "pass", "--evidence", "selftest")
+    run("--accept", tid, "--by", "dev-yihao", "--verdict", "pass", expect=1)
+    run("--whoami", "verify-zhang", "--register")
+    run("--accept", tid, "--by", "verify-zhang", "--verdict", "pass", "--evidence", "selftest")
     # 5) Done task cannot be dispatched again
-    run("--dispatch", tid, "--to", "dev-02", "--verify", "verify-01", expect=1)
+    run("--dispatch", tid, "--to", "dev-xiaozhu", "--verify", "verify-zhang", expect=1)
     # 6) brief fingerprint (hint only, never red)
     (tdir / "brief.md").write_text(
         f"Task-ID: {tid}\nTask book: tasks/{tid}/task.md\n"
-        f"Task book fingerprint: cksum=1 size=1\nAuthor: GM-01\n",
+        f"Task book fingerprint: cksum=1 size=1\nAuthor: GM-xiaoli\n",
         encoding="utf-8")
     p = run("--check")
     assert "fingerprint is stale" in (p.stdout + p.stderr)
@@ -1410,8 +1472,8 @@ Selftest fixture
     lp = tdir / "log.md"
     saved = read_text(lp)
     with lp.open("a", encoding="utf-8") as fh:
-        fh.write("| 2026-12-08T00:00:00+08:00 | dev-01 | bogus | x | "
-                 "Implementer / Verifier:dev-01 |\n")
+        fh.write("| 2026-12-08T00:00:00+08:00 | dev-yihao | bogus | x | "
+                 "Implementer / Verifier:dev-yihao |\n")
     run("--check", expect=1)
     lp.write_text(saved, encoding="utf-8")
     # 8) archive -> moved into archive/, check stays green
@@ -1419,21 +1481,21 @@ Selftest fixture
     assert (root / "archive" / this_month() / tid / "task.md").is_file()
     run("--check")
     # 9) second dispatch-right holder -> red
-    (root / "agents" / "GM-02.md").write_text(
-        "# GM-02 (Project Manager)\n\n"
-        "角色=项目经理｜ID=GM-02｜在岗=待命｜工作区=-｜绑定=-｜派发权=持有｜"
+    (root / "agents" / "GM-lisi.md").write_text(
+        "# GM-lisi (Project Manager)\n\n"
+        "角色=项目经理｜ID=GM-lisi｜在岗=待命｜工作区=-｜绑定=-｜派发权=持有｜"
         "当前任务=none｜任务书=-｜前置=就绪｜收尾命令=-\n",
         encoding="utf-8")
     run("--check", expect=1)
-    (root / "agents" / "GM-02.md").unlink()
+    (root / "agents" / "GM-lisi.md").unlink()
     # 10) dispatch-right handover
-    (root / "agents" / "GM-02.md").write_text(
-        "# GM-02 (Project Manager)\n\n"
-        "Role=Project Manager｜ID=GM-02｜Duty=Standby｜Workspace=-｜Binding=-｜"
+    (root / "agents" / "GM-lisi.md").write_text(
+        "# GM-lisi (Project Manager)\n\n"
+        "Role=Project Manager｜ID=GM-lisi｜Duty=Standby｜Workspace=-｜Binding=-｜"
         "Dispatch-Right=None｜Current-Task=none｜Task-File=-｜Prereq=Ready｜Close-Command=-\n\n"
         "## Events\n\n| Date | Entry | Sign |\n|---|---|---|\n",
         encoding="utf-8")
-    run("--handover", "--from", "GM-01", "--to", "GM-02", "--user", "tester-user", "--note", "selftest handover")
+    run("--handover", "--from", "GM-xiaoli", "--to", "GM-lisi", "--user", "tester-user", "--note", "selftest handover")
     run("--check")
 
     # 11) legacy Chinese ledger still reads green (bilingual parse, Chinese write untouched)

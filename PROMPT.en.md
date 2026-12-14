@@ -80,10 +80,15 @@ directory in the project.
 python3 <protocol-source>/tools/collab.py --project-root <project-root> --init --coord <dispatcher-ID> --authorizer <authorizer-name>
 ```
 
-  and **you must ask me first** for the dispatcher ID (`<role-prefix>-<name>`, e.g. `GM-wang`)
-  and the authorizer name — these are identity / authorization parameters and **must never be
-  invented**. The tool refuses to re-initialize a project that already has a manifest; do not
-  work around it.
+  and **you must ask me first** for the dispatcher ID and the authorizer name — these are identity /
+  authorization parameters and **must never be invented**. IDs follow `ROLES.md` § ID naming:
+  `<role-prefix>-<name>` (e.g. `GM-wang`, `dev-yihao`) with a letter or Chinese character — never a
+  numeric-only ID like `GM-01` (the tool rejects it). The tool refuses to re-initialize a project that
+  already has a manifest; do not work around it.
+  Ask **once**. If I decline or say "you decide", that is delegated authority: use `GM-lead` as the
+  dispatcher ID and the OS user name (sanitized to letters / digits / Chinese) as the authorizer,
+  initialize, and state both defaults in the report (changeable later). Asking once is required; a
+  second round is a defect — do not stall there re-explaining.
 - Wiring a project (AGENTS.md + symlinks) and initializing the ledger are two separate things;
   the former does not require touching the ledger.
 
@@ -113,7 +118,7 @@ and the tool cannot do it.
   path can differ per machine, so resolve it from a skill you have loaded rather than hardcoding
   a machine path. Before any task, run `--whoami` as the protocol directs; criteria come solely
   from its output and must not be invented. Plain language enters each state: "we need X" →
-  define, "dispatch it" → dispatch, "you are dev-01" → execute, "accept it" → verify,
+  define, "dispatch it" → dispatch, "you are dev-yihao" → execute, "accept it" → verify,
   "what's the status" → status.
 - Preserve the file's existing content and tone; do not paste the whole protocol.
 

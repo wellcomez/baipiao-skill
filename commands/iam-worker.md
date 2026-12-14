@@ -7,7 +7,8 @@ Enter **Executor state**. Argument = `init <executor-ID> [wait|nowait]` (i.e. `$
 host supports placeholders; IDs look like `<role-prefix>-<name>`, e.g. `dev-piggy`, `ux-xiaoli`, never
 bare numbers; `wait` / `nowait` is the idle-waiting mode, default `wait` — it only affects the no-task
 case, not the normal flow); if the ID is missing, ask the user; never self-assign an ID or change roles.
-`U` = the parent directory of the `iam/SKILL.md` you loaded (resolve the link); `C` = `python3 U/tools/collab.py`; run commands from the project root.
+`U` = the unit holding both `iam/` and `tools/collab.py`, located exactly as `SKILL.md` directs
+(a copy-install carries its `<unit>` path on the file's first blockquote); `C` = `python3 U/tools/collab.py`; run commands from the project root.
 
 ## Steps
 

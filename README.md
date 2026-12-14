@@ -34,11 +34,12 @@ Three roles are enough to run:
 
 | Role | Called | What they do |
 |---|---|---|
-| Dispatcher | `GM-01` | Writes the task sheet, hands it out, names who builds and who verifies |
-| Executor | `dev-01` | Builds what the task sheet says |
-| Verifier | `verify-01` | Runs the acceptance command once and signs pass or fail |
+| Dispatcher | `GM-xiaoli` | Writes the task sheet, hands it out, names who builds and who verifies |
+| Executor | `dev-yihao` | Builds what the task sheet says |
+| Verifier | `verify-zhang` | Runs the acceptance command once and signs pass or fail |
 
-Give each window its own number (`GM-01`, `dev-01`, `verify-01`) and don't reuse them.
+Give each window its own ID (`GM-xiaoli`, `dev-yihao`, `verify-zhang`) and don't reuse one — an ID
+is a name, not a queue number (`ROLES.md` § ID naming).
 
 These roles can be added when you need them (details in `ROLES.md`):
 
@@ -149,7 +150,7 @@ authorize the first dispatcher, then creates `.iamdb/` in your repo.
 
 Both work the same way:
 
-- **Talk**: when the agent hears "we need to build X", "give it to dev-01", "accept it", it steps into
+- **Talk**: when the agent hears "we need to build X", "give it to dev-yihao", "accept it", it steps into
   the right role on its own.
 - **Commands**: use them when you want to pin a role or a task ID. Whatever you type after the command
   goes to the agent as-is.
@@ -157,7 +158,7 @@ Both work the same way:
 | Role | You say / type | What the agent does | Command |
 |---|---|---|---|
 | GM | "We need to build X" | The dispatcher writes the task sheet and tells you the task ID | `/iam-gm <what you want>` |
-| GM | "Give it to dev-01" | Records who builds and who verifies | `/iam-kickoff <executor-ID>` |
+| GM | "Give it to dev-yihao" | Records who builds and who verifies | `/iam-kickoff <executor-ID>` |
 | Dev | "Check for any new tasks" | The executor reads its task sheet, then starts or waits | `/iam-worker init <executor-ID>` |
 | Dev | Work done, sign off | Writes the result back to the ledger (state signed by the tool) | — |
 | GM | "Accept it" | The verifier runs the acceptance command and signs pass or fail | `/iam-review [task-id]` |
@@ -180,9 +181,9 @@ The PM window does three things:
 
    It talks it through with you, writes the task sheet, tells you the task ID (e.g. `T-20261211-01`) and
    stops.
-3. Happy with it? Hand the work out: type `/iam-kickoff dev-01`
+3. Happy with it? Hand the work out: type `/iam-kickoff dev-yihao`
 
-   It records who builds and who verifies (the verifier defaults to `verify-01`) and tells you what to
+   It records who builds and who verifies (the verifier defaults to `verify-zhang`) and tells you what to
    type in the next window.
 
 After that the PM window is where you watch progress (`/iam-status`) and clean up dead tasks
@@ -190,7 +191,7 @@ After that the PM window is where you watch progress (`/iam-status`) and clean u
 
 **Window 2 — the executor**
 
-1. Type `/iam-worker init dev-01` to claim the identity. If a task is waiting for it, it starts
+1. Type `/iam-worker init dev-yihao` to claim the identity. If a task is waiting for it, it starts
    building.
 2. When it says "no task", the work hasn't been handed out yet. Just ask it:
 
@@ -228,11 +229,11 @@ sequenceDiagram
     Y->>D: "we need two-factor auth on the login page..."
     D-->>Y: task sheet ready, ID T-012
 
-    Y->>D: /iam-kickoff dev-01
+    Y->>D: /iam-kickoff dev-yihao
     D->>E: hands the work out
 
     Note over Y,E: window 2 — executor
-    Y->>E: /iam-worker init dev-01
+    Y->>E: /iam-worker init dev-yihao
     E-->>Y: built it, ready for review
 
     Note over Y,V: window 3 — verifier
@@ -265,6 +266,21 @@ Install once; every client points at the same copy — no per-project copies to 
 Clients without slash commands work the same way — just talk.
 
 ## What's new
+
+**v1.3.9 — one-shot cold start (FR40) + enforced ID naming (FR39)**
+
+- The skill unit is located in one deterministic step: copy installs carry the real unit path inside
+  `SKILL.md`, link installs resolve with a one-line `realpath`; repo-wide / `$HOME`-wide `find` is
+  explicitly banned.
+- The gate runs once per project: wrong cwd (exit 2 / unwritable root) asks for the project root a
+  single time, then every later command passes `--project-root` — no per-message re-checking loop.
+- `--init` asks for the dispatcher ID and authorizer exactly once; a decline is treated as delegated
+  authority (`GM-lead` + OS user name), with both defaults stated in the report.
+- Role prefixes are case-insensitive (`gm-main` = `GM-main`); new numeric-only IDs (`dev-01`) are rejected
+  by the tool, while existing ledger IDs keep working; all doc examples use names like `dev-yihao`.
+- New "who am I" rule: the ID comes only from the user or dispatcher; if none was given, run
+  `--status` once and take the executor of the sole `Dispatched` task — never enumerate `.iamdb/` to
+  guess a seat.
 
 **v1.3.6 — self-update (`/iam-update`)**
 

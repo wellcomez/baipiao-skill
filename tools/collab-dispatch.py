@@ -8,7 +8,7 @@
 
 用法：
   python3 collab-dispatch.py --title "<一句话需求>"
-  python3 collab-dispatch.py --title "<一句话需求>" --goal "<完成态>" --dev dev-02 --verify verify-01 \\
+  python3 collab-dispatch.py --title "<一句话需求>" --goal "<完成态>" --dev dev-xiaozhu --verify verify-zhang \\
       --allow <允许改的文件> --out-scope "<不做什么>" --redline "<红线>" \\
       --must-read <必读文件> --accept-cmd "<项目自己的验收命令>" --accept-form 机械型
   可选：--by <派发者ID>  --workspace <仓库/分支/端口>  --dep <任务号|none>  --due <ISO|none>
@@ -370,8 +370,10 @@ def main(argv):
                 existing.add(v)
 
     def next_id(pfx):
+        # ID naming (ROLES.md § ID naming): a name is required, never a bare number, so the
+        # auto-allocated placeholder carries the word "auto" instead of `-01`.
         for n in range(1, 100):
-            c = "%s-%02d" % (pfx, n)
+            c = "%s-auto%02d" % (pfx, n)
             if c not in existing:
                 return c
         return ""
@@ -379,12 +381,12 @@ def main(argv):
     if not dev:
         dev = next_id(prefix)
         if not dev:
-            sys.stderr.write("✗ 无法为角色「%s」分配空闲 ID（%s-01..99 已用完）\n" % (role, prefix))
+            sys.stderr.write("✗ 无法为角色「%s」分配空闲 ID（%s-auto01..99 已用完）\n" % (role, prefix))
             return 1
     if not verify:
         verify = next_id("verify")
         if not verify:
-            sys.stderr.write("✗ 无法分配空闲验收者 ID（verify-01..99 已用完）\n")
+            sys.stderr.write("✗ 无法分配空闲验收者 ID（verify-auto01..99 已用完）\n")
             return 1
     if dev == verify:
         sys.stderr.write("✗ 执行者与验收者不能是同一个 ID（%s）：不得自验收\n" % dev)
