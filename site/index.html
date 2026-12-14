@@ -68,16 +68,16 @@
   <!-- WHY -->
   <section id="why" class="section">
     <div class="wrap">
-      <div class="sec-head"><span class="sec-num">01</span><h2>为什么用它：让贵的 Agent 只动嘴</h2></div>
-      <p class="sec-lede">贵的、聪明的 Agent 拿来当指挥，把你的需求拆成一张张任务书；活儿派给便宜的、甚至还有免费额度的 Agent 去做。这个项目本来就是冲着<strong>白嫖</strong>来的。</p>
-      <p>敢这么干，是因为活儿干得对不对，不听干活的人自己说：</p>
+      <div class="sec-head"><span class="sec-num">01</span><h2>为什么用它：足够轻，工程实践照样扎实</h2></div>
+      <p class="sec-lede">你最初可能只是冲着<strong>白嫖</strong>额度来的，但这套做法的意义已经不止于此：让一个 Agent 负责指挥、分析和派发任务，其他 Agent 负责干活，再有一个 Agent 负责验收。它算不上全新的概念，我想要的只是它足够轻——不用 MCP、不用服务器、不用数据库，也不用装任何依赖或额外的软件。</p>
+      <p>有些经验来自很多年前的工程实践：一个项目里不是每个人都特别强，要求过高招人就难，让能力强的人去做简单重复的活，双方都痛苦。只要整个研发流程是完备的，就会有可预期的输出。</p>
       <div class="rule-grid">
-        <div class="rule-card"><span class="rule-no">01</span><h3>任务书说了算</h3><p>执行者不能自己加需求，也不能改任务本身。</p></div>
-        <div class="rule-card"><span class="rule-no">02</span><h3>进展由工具签字</h3><p>每一步都由工具存档，不能手改。</p></div>
-        <div class="rule-card"><span class="rule-no">03</span><h3>验收只有一个</h3><p>只做一遍；执行者不能自己验收自己。</p></div>
-        <div class="rule-card"><span class="rule-no">04</span><h3>自检不过不算完</h3><p>红的不许报完成，提示不阻塞。</p></div>
+        <div class="rule-card"><span class="rule-no">01</span><h3>流程完备就有可预期输出</h3><p>不强求每个 Agent 都最强；流程到位，结果就可预期。</p></div>
+        <div class="rule-card"><span class="rule-no">02</span><h3>上下文只装自己的业务</h3><p>每个 Agent 专注自己的业务，上下文里只放自己场景的信息。</p></div>
+        <div class="rule-card"><span class="rule-no">03</span><h3>指挥者更省上下文</h3><p>GM 分析、管理大量需求，占用的上下文仍远低于具体的开发任务。</p></div>
+        <div class="rule-card"><span class="rule-no">04</span><h3>签字串成信任链</h3><p>每一步进展都由工具签字存档，每个角色的签字串成一条信任链。</p></div>
       </div>
-      <p class="callout">所以别纠结哪个模型最强：模型强不强，看它干什么活——定任务、把关要强的，执行交给够用的，规矩替你把关。</p>
+      <p class="callout">所以别纠结哪个模型最强：模型强不强，看它干什么活——定任务、把关要强的，执行交给够用的，规矩替你把关。哪怕是很小的项目，过程也可追踪、可回溯，进度依然可控。</p>
       <div class="benefit-row">
         <div><strong>大家看同一份记录</strong><span>任务书、验收结果都在账本根 <code>&lt;root&gt;</code>（默认项目根的 <code>.iamdb/</code>），换个窗口、换台机器都接得上。</span></div>
         <div><strong>没人既当运动员又当裁判</strong><span>指挥的不干活，验收的不是干活的。</span></div>
@@ -225,16 +225,16 @@ python3 tools/install.py</code></pre></div>
   <section id="clients" class="section">
     <div class="wrap">
       <div class="sec-head"><span class="sec-num">07</span><h2>支持哪些客户端</h2></div>
-      <p class="sec-lede">装一次，所有客户端都指向同一份，不用每个项目各拷一份。没有斜杠命令的客户端，说人话也能用，步骤一样。</p>
+      <p class="sec-lede">装一次，所有客户端都指向同一份，不用每个项目各拷一份。没有斜杠命令的客户端，说人话也能用，步骤一样。<code>&lt;source-root&gt;</code> 是用户级安装根目录（旧文档里的 <code>~</code>）。</p>
       <div class="table-wrap"><table>
         <thead><tr><th>客户端</th><th>技能入口</th><th>斜杠命令</th></tr></thead>
         <tbody>
-          <tr><td>共享 <code>.agents</code> 根（Qoder、Codex 兼容宿主、GitHub Copilot、Cursor …）</td><td><code>~/.agents/skills/iam</code></td><td>–</td></tr>
-          <tr><td>Claude Code</td><td><code>~/.claude/skills/iam</code></td><td><code>~/.claude/commands/iam-*.md</code></td></tr>
-          <tr><td>Zcode</td><td><code>~/.zcode/skills/iam</code></td><td>–</td></tr>
-          <tr><td>Gemini CLI</td><td><code>~/.gemini/skills/iam</code></td><td><code>~/.gemini/commands/iam-*.toml</code></td></tr>
-          <tr><td>OpenCode</td><td><code>~/.config/opencode/skills/iam</code></td><td><code>~/.config/opencode/commands/iam-*.md</code></td></tr>
-          <tr><td>Codex CLI</td><td><code>~/.codex/AGENTS.md</code> 里的指针</td><td>–</td></tr>
+          <tr><td>共享 <code>.agents</code> 根（Qoder、Codex 兼容宿主、GitHub Copilot、Cursor …）</td><td><code>&lt;source-root&gt;/.agents/skills/iam</code></td><td>–</td></tr>
+          <tr><td>Claude Code</td><td><code>&lt;source-root&gt;/.claude/skills/iam</code></td><td><code>&lt;source-root&gt;/.claude/commands/iam-*.md</code></td></tr>
+          <tr><td>Zcode</td><td><code>&lt;source-root&gt;/.zcode/skills/iam</code></td><td>–</td></tr>
+          <tr><td>Gemini CLI</td><td><code>&lt;source-root&gt;/.gemini/skills/iam</code></td><td><code>&lt;source-root&gt;/.gemini/commands/iam-*.toml</code></td></tr>
+          <tr><td>OpenCode</td><td><code>&lt;source-root&gt;/.config/opencode/skills/iam</code></td><td><code>&lt;source-root&gt;/.config/opencode/commands/iam-*.md</code></td></tr>
+          <tr><td>Codex CLI</td><td><code>&lt;source-root&gt;/.codex/AGENTS.md</code> 里的指针</td><td>–</td></tr>
         </tbody>
       </table></div>
 
@@ -288,7 +288,7 @@ docs/               需求和设计文档</code></pre></div>
 
 <footer class="footer">
   <div class="wrap footer-inner">
-    <div><span class="brand-mark">iam</span> <span class="muted">让贵的 Agent 只动嘴，规矩替你把关。</span></div>
+    <div><span class="brand-mark">iam</span> <span class="muted">轻，但工程实践不打折扣。</span></div>
     <div class="footer-links"><a href="https://github.com/wellcomez/baipiao-skill" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/wellcomez/baipiao-skill/blob/master/LICENSE" target="_blank" rel="noopener">Apache-2.0</a><a href="#top">回到顶部 ↑</a></div>
   </div>
 </footer>

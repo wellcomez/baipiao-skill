@@ -82,14 +82,16 @@ updates" in the agent or run `tools/update.py`. `--check` is read-only (reports 
 and the copied `iam-*` command files are refreshed. Skill entries are symlinks, so they follow automatically.
 A dirty working tree is refused. See `DEPLOY-README.md` for the full two-step flow.
 
+`<source-root>` below is the user-level install root (the `~` in older docs).
+
 | Host | User-level target | Commands | Evidence |
 |---|---|---|---|
-| shared `.agents` root | `~/.agents/skills/iam` | – | measured (read by Qoder / Codex-compatible hosts) |
-| Claude Code | `~/.claude/skills/iam` | `~/.claude/commands/iam-*.md` | measured |
-| Zcode | `~/.zcode/skills/iam` | – | measured |
-| Gemini CLI | `~/.gemini/skills/iam` | `~/.gemini/commands/iam-*.toml` | doc |
-| OpenCode | `~/.config/opencode/skills/iam` | `~/.config/opencode/commands/iam-*.md` | doc |
-| Codex CLI | pointer in `~/.codex/AGENTS.md` | – | doc |
+| shared `.agents` root | `<source-root>/.agents/skills/iam` | – | measured (read by Qoder / Codex-compatible hosts) |
+| Claude Code | `<source-root>/.claude/skills/iam` | `<source-root>/.claude/commands/iam-*.md` | measured |
+| Zcode | `<source-root>/.zcode/skills/iam` | – | measured |
+| Gemini CLI | `<source-root>/.gemini/skills/iam` | `<source-root>/.gemini/commands/iam-*.toml` | doc |
+| OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` | doc |
+| Codex CLI | pointer in `<source-root>/.codex/AGENTS.md` | – | doc |
 
 `measured` = the directory was checked on a real installation; `doc` = documented standard path, not yet
 exercised by a real session. Hosts that do not read any user-level directory are out of scope until their

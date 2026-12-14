@@ -184,22 +184,30 @@ PM 这个窗口就做三件事：
 
 下面这张图里，左边竖线是你，右边三条竖线是三个 Agent。**你只需要敲 / 说右边那些话**，剩下的它们自己走：
 
-```
-  你                 调度者                 执行者                 验收者
-  |                 |                 |                 |
-  |---------------->|                 |                 |   你敲 /iam-gm：这个窗口当调度者
-  |---------------->|                 |                 |   你说：「我们要给登录页加双因素认证…」
-  |<----------------|                 |                 |   调度者：任务书写好了，任务号 T-012
-  |                 |                 |                 |
-  |---------------->|                 |                 |   你敲 /iam-kickoff dev-01
-  |                 |---------------->|                 |   调度者把活派下去
-  |                 |                 |                 |
-  |-----------------+---------------->|                 |   另一个窗口：你敲 /iam-worker init dev-01
-  |<----------------+-----------------|                 |   执行者：照任务书干完了，等验收
-  |                 |                 |                 |
-  |-----------------+-----------------+---------------->|   第三个窗口：你敲 /iam-review T-012
-  |<----------------+-----------------+-----------------|   验收者：通过，签字完成
-  |                 |                 |<----------------|   不通过：退回执行者改，改完再交
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Y as 你
+    participant D as 调度者
+    participant E as 执行者
+    participant V as 验收者
+
+    Note over Y,D: 窗口一 · 调度者
+    Y->>D: /iam-gm
+    Y->>D: 我们要给登录页加双因素认证…
+    D-->>Y: 任务书写好了，任务号 T-012
+
+    Y->>D: /iam-kickoff dev-01
+    D->>E: 调度者把活派下去
+
+    Note over Y,E: 窗口二 · 执行者
+    Y->>E: /iam-worker init dev-01
+    E-->>Y: 照任务书干完了，等验收
+
+    Note over Y,V: 窗口三 · 验收者
+    Y->>V: /iam-review T-012
+    V-->>Y: 通过，签字完成
+    V->>E: 不通过，退回执行者改，改完再交
 ```
 
 任务书里写清四件事：要做什么、做到哪算完、什么不能碰、怎么验收。
@@ -210,16 +218,16 @@ PM 这个窗口就做三件事：
 
 ## 支持哪些客户端
 
-装一次，所有客户端都指向同一份，不用每个项目各拷一份。
+装一次，所有客户端都指向同一份，不用每个项目各拷一份。`<source-root>` 是用户级安装根目录（旧文档里的 `~`）。
 
 | 客户端 | 技能入口 | 斜杠命令 |
 |---|---|---|
-| 共享 `.agents` 根（Qoder、Codex 兼容宿主、GitHub Copilot、Cursor …） | `~/.agents/skills/iam` | – |
-| Claude Code | `~/.claude/skills/iam` | `~/.claude/commands/iam-*.md` |
-| Zcode | `~/.zcode/skills/iam` | – |
-| Gemini CLI | `~/.gemini/skills/iam` | `~/.gemini/commands/iam-*.toml` |
-| OpenCode | `~/.config/opencode/skills/iam` | `~/.config/opencode/commands/iam-*.md` |
-| Codex CLI | `~/.codex/AGENTS.md` 里的指针 | – |
+| 共享 `.agents` 根（Qoder、Codex 兼容宿主、GitHub Copilot、Cursor …） | `<source-root>/.agents/skills/iam` | – |
+| Claude Code | `<source-root>/.claude/skills/iam` | `<source-root>/.claude/commands/iam-*.md` |
+| Zcode | `<source-root>/.zcode/skills/iam` | – |
+| Gemini CLI | `<source-root>/.gemini/skills/iam` | `<source-root>/.gemini/commands/iam-*.toml` |
+| OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` |
+| Codex CLI | `<source-root>/.codex/AGENTS.md` 里的指针 | – |
 
 没有斜杠命令的客户端，说人话也能用，步骤一样。
 

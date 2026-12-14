@@ -215,22 +215,30 @@ apart.
 In the picture below the left column is you and the other three are the agents. **All you do is type or
 say the lines on the right** — they take it from there:
 
-```
-  You                 Dispatcher                 Executor                 Verifier
-  |                 |                 |                 |
-  |---------------->|                 |                 |   you type /iam-gm: this window is the dispatcher
-  |---------------->|                 |                 |   you say: "we need two-factor auth on the login page..."
-  |<----------------|                 |                 |   dispatcher: task sheet ready, ID T-012
-  |                 |                 |                 |
-  |---------------->|                 |                 |   you type /iam-kickoff dev-01
-  |                 |---------------->|                 |   dispatcher hands the work out
-  |                 |                 |                 |
-  |-----------------+---------------->|                 |   another window: you type /iam-worker init dev-01
-  |<----------------+-----------------|                 |   executor: built it, ready for review
-  |                 |                 |                 |
-  |-----------------+-----------------+---------------->|   a third window: you type /iam-review T-012
-  |<----------------+-----------------+-----------------|   verifier: pass, signed Done
-  |                 |                 |<----------------|   fail: sent back to the executor to fix
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Y as You
+    participant D as Dispatcher
+    participant E as Executor
+    participant V as Verifier
+
+    Note over Y,D: window 1 — dispatcher
+    Y->>D: /iam-gm
+    Y->>D: "we need two-factor auth on the login page..."
+    D-->>Y: task sheet ready, ID T-012
+
+    Y->>D: /iam-kickoff dev-01
+    D->>E: hands the work out
+
+    Note over Y,E: window 2 — executor
+    Y->>E: /iam-worker init dev-01
+    E-->>Y: built it, ready for review
+
+    Note over Y,V: window 3 — verifier
+    Y->>V: /iam-review T-012
+    V-->>Y: pass, signed Done
+    V->>E: fail: sent back to executor to fix
 ```
 
 The task sheet spells out four things: what to do, what "done" means, what not to touch, how to verify.
@@ -243,15 +251,16 @@ build. They all read and write the same records in the repo.
 ## Which clients it supports
 
 Install once; every client points at the same copy — no per-project copies to keep in sync.
+`<source-root>` is the user-level install root (the `~` in older docs).
 
 | Client | Skill entry | Slash commands |
 |---|---|---|
-| Shared `.agents` root (Qoder, Codex-compatible hosts, GitHub Copilot, Cursor, …) | `~/.agents/skills/iam` | – |
-| Claude Code | `~/.claude/skills/iam` | `~/.claude/commands/iam-*.md` |
-| Zcode | `~/.zcode/skills/iam` | – |
-| Gemini CLI | `~/.gemini/skills/iam` | `~/.gemini/commands/iam-*.toml` |
-| OpenCode | `~/.config/opencode/skills/iam` | `~/.config/opencode/commands/iam-*.md` |
-| Codex CLI | pointer in `~/.codex/AGENTS.md` | – |
+| Shared `.agents` root (Qoder, Codex-compatible hosts, GitHub Copilot, Cursor, …) | `<source-root>/.agents/skills/iam` | – |
+| Claude Code | `<source-root>/.claude/skills/iam` | `<source-root>/.claude/commands/iam-*.md` |
+| Zcode | `<source-root>/.zcode/skills/iam` | – |
+| Gemini CLI | `<source-root>/.gemini/skills/iam` | `<source-root>/.gemini/commands/iam-*.toml` |
+| OpenCode | `<source-root>/.config/opencode/skills/iam` | `<source-root>/.config/opencode/commands/iam-*.md` |
+| Codex CLI | pointer in `<source-root>/.codex/AGENTS.md` | – |
 
 Clients without slash commands work the same way — just talk.
 
