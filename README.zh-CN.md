@@ -64,7 +64,7 @@
 
 ### 方式 A：纯提示词（推荐，任何 Agent 都能用）
 
-完全不用安装，也不挑你用哪个 Agent、哪个 IDE。把 [PROMPT.md](./PROMPT.md) 整段复制，贴给项目里
+完全不用安装，也不挑你用哪个 Agent、哪个 IDE。把 [PROMPT.md](./PROMPT.md) 里的**中文版或英文版**整段复制，贴给项目里
 打开的任意 Agent 即可——它会自己探测 git/gh、必要时克隆协议、部署进项目、给每个 Agent 接好入口，
 没有占位符要填，做完还会自查报告。想要最广泛的 Agent 支持，或不想在本机全局装东西时，用这个。
 
@@ -105,7 +105,7 @@ python3 tools/install.py
 | ① 纯提示词 | 复制一段提示词给目标项目里的任意 Agent，它全程自己干 | Agent 能读写文件（会跑命令更好） | [PROMPT.md](./PROMPT.md) |
 | ② Skill | 对已识别 iam skill 的 Agent 说「在这个项目里启用 iam」 | 已加载 iam skill | `/iam-init-project` |
 
-- **路径一**最通用：复制 [PROMPT.md](./PROMPT.md) 整段、**不用填占位符**。Agent 自己探测 git/gh、
+- **路径一**最通用：复制 [PROMPT.md](./PROMPT.md) 的中文版或英文版整段、**不用填占位符**。Agent 自己探测 git/gh、
   必要时 clone 仓库、写好 `AGENTS.md` 指针、让工具为选中的 Agent 建原生 skill 符号链接，最后自查报告。
 - **路径二**最省事：装了技能后说「在这个项目里启用 iam」，Agent 进入 Project Init。
   `SKILL.md` 的 step 0 默认禁止建账本，Project Init 是唯一例外。
@@ -247,7 +247,7 @@ docs/               需求和设计文档
 - `AGENTS.md` —— 完整规则。
 - `ROLES.md` —— 角色卡。
 - `DEPLOY-README.md` —— 在任意项目启用 iam（两条路径 + 可选工具）及区别。
-- `PROMPT.md` —— 纯提示词模式可直接复制的提示词。
+- `PROMPT.md` —— 纯提示词模式可直接复制的提示词（中文版 + 英文版）。
 - `docs/需求.md` —— 需求和条款。
 - `docs/冷启动流程设计.md` —— 从零开始的完整流程。
 

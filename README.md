@@ -68,8 +68,9 @@ These roles can be added when you need them (details in `ROLES.md`):
 
 ### Option A — plain prompt (recommended, works with any agent)
 
-No install at all, and no assumption about which agent or IDE you use. Copy the whole prompt in
-[PROMPT.md](./PROMPT.md) and paste it into any agent opened in your project. The agent finds or
+No install at all, and no assumption about which agent or IDE you use. Copy the whole **Chinese or
+English** prompt from [PROMPT.md](./PROMPT.md) and paste it into any agent opened in your project.
+The agent finds or
 clones the protocol, deploys it into the project, and wires up every agent — nothing to fill in.
 Use this for the widest agent support, or if you would rather not install anything globally.
 
@@ -114,7 +115,7 @@ pure-prompt path, never by `deploy.py`. Deployment is agent-led, with two interc
 | ① Plain prompt | Paste one prompt into any agent in the target project; it does the rest | An agent that can read/write files (running commands helps) | [PROMPT.md](./PROMPT.md) |
 | ② Skill | Tell an agent that already knows the iam skill "set up iam in this project" | iam skill already loaded | `/iam-init-project` |
 
-- **Path 1** is the most universal: copy the whole prompt in [PROMPT.md](./PROMPT.md) verbatim —
+- **Path 1** is the most universal: copy either the Chinese or English prompt in [PROMPT.md](./PROMPT.md) verbatim —
   no placeholders to fill. The agent probes for git/gh, clones the repo if needed, writes the
   AGENTS.md pointer, asks the tool to create native skill symlinks for the selected agents,
   and self-checks.
@@ -272,7 +273,7 @@ docs/               requirements and design notes
 - `AGENTS.md` — the full rules.
 - `ROLES.md` — the role cards.
 - `DEPLOY-README.md` — enable iam in any project (two paths + optional tool) and how they differ.
-- `PROMPT.md` — the copy-paste prompt for the plain-prompt mode.
+- `PROMPT.md` — the copy-paste prompt for the plain-prompt mode (Chinese and English versions).
 - `docs/需求.md` — requirements and clauses.
 - `docs/冷启动流程设计.md` — the end-to-end flow from a cold start.
 
