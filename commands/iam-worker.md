@@ -4,8 +4,9 @@ argument-hint: "init <executor-ID> [wait|nowait]"
 ---
 
 Enter **Executor state**. Argument = `init <executor-ID> [wait|nowait]` (i.e. `$ARGUMENTS` where the
-host supports placeholders; IDs look like `<role-prefix>-<name>`, e.g. `dev-piggy`, `ux-xiaoli`, never
-bare numbers; `wait` / `nowait` is the idle-waiting mode, default `wait` — it only affects the no-task
+host supports placeholders; IDs look like `<role-prefix>-<identifier>`, e.g. `dev-piggy`, `dev-01` —
+a bare number is a legal ID; `wait` / `nowait` is the idle-waiting mode, default `wait` — it only affects
+the no-task
 case, not the normal flow); if the ID is missing, ask the user; never self-assign an ID or change roles.
 `U` = the unit holding both `iam/` and `tools/collab.py`, located exactly as `SKILL.md` directs
 (a copy-install carries its `<unit>` path on the file's first blockquote); `C` = `python3 U/tools/collab.py`; run commands from the project root.

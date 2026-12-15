@@ -10,38 +10,33 @@ defined; `iam/SKILL.md` and every `/iam-*` command just point here.
 
 **MUST** — enforced by `tools/collab.py`; a violation is rejected, not warned:
 
-1. One prefix from the cards below, a hyphen, then the identifier: `dev-xiaoli`.
-2. The identifier **contains at least one letter** — Latin `a-z`/`A-Z` or Chinese. Digits, `_` and `.`
-   may appear *inside* or at the end (`dev-li-2`, `dev-xiaozhu2`), but an identifier made only of
-   digits is rejected: `dev-01` is **not** an ID.
+1. One prefix from the cards below, a hyphen, then a non-empty identifier: `dev-xiaoli`, `dev-01`.
+2. The identifier may be a **bare number** — `01` and `1` are both fine (D41, 2026-12-15: the earlier
+   "must contain a letter" rule is revoked) — or a name, or a mix (`dev-li-2`).
 3. Characters: letters, digits, Chinese, `_`, `.`, `-`. No space, `/`, `~` or path separator — the ID
    becomes a filename (`agents/<ID>.md`) and a ledger key.
 4. The three seats of one task are held by three different IDs: executor ≠ verifier ≠ dispatcher.
 
 **SHOULD** — convention, reviewed rather than compiled:
 
-- **Take the name the user already uses.** "叫小猪" → `dev-xiaozhu`; "01" → transliterate it
-  (`dev-yihao`), do not keep the number.
+- **Take the name the user already uses.** "叫小猪" → `dev-xiaozhu`; `dev-01` is equally legal when
+  numbers are how the team counts windows.
 - 2–3 syllables, lowercase, one concept: `dev-piggy`, `ux-xiaoli`, `verify-zhang`. Prefixes keep the
   spelling of their card (`GM`, `PD` are uppercase).
 - **One window, one ID.** Never share an ID between windows, never reuse a retired one inside the same
-  project: the ledger cannot tell two holders apart.
-- A verifier reads as a person, not a queue position: `verify-lisi` beats `verify-02`.
-
-**Grandfathered.** An ID already written into `.iamdb/` (roster entry or task header) keeps working —
-only *new* numeric-only IDs are rejected, so existing ledgers stay green. To correct a name, dispatch the
-task to the new ID and register it; the old rows keep the old name as audit trail.
+  project: the ledger cannot tell two holders apart — with numbered IDs this means distinct numbers
+  (`dev-01`, `dev-02`), never the same number twice.
+- A verifier reads as a person when possible: `verify-lisi` beats `verify-02` (both legal).
 
 | Valid | Invalid | Why |
 |---|---|---|
-| `dev-xiaoli` | `dev-01` | identifier is a bare number |
-| `dev-yihao` | `dev` | no identifier |
-| `dev-li-2` | `01-dev` | digit-only identifier / no known prefix |
-| `verify-zhang` | `verify zhang` | space; not filename-safe |
+| `dev-xiaoli` | `dev` | no identifier |
+| `dev-01`, `dev-1` | `01-dev` | no known prefix |
+| `dev-li-2` | `verify zhang` | space; not filename-safe |
 | `GM-alice` | `Dev-alice` | prefix spelled as its card says (`dev`) |
 | `ux-小李` | `ux-小/李` | `/` breaks the path |
 
-中文一句话：`<角色前缀>-<名字>`，名字里至少要有一个字母或汉字；`dev-01` 这类纯编号不是合法 ID（并行窗口分不清是谁），存量账本里的旧 ID 继续可用。
+中文一句话：`<角色前缀>-<标识符>`，标识符用编号（`dev-01`、`dev-1` 都行）或名字（`dev-xiaoli`）都可以，非空、不含空格和路径分隔符即可；一个窗口一个 ID，别重名——并行窗口真正的坑从来不是编号本身，而是两个窗口共用同一个 ID。
 
 **Common prohibitions (all roles)**: no self-assigned IDs / role changes / signing for others; no
 self-verification (the acceptance form runs once, in the verifier; executors only smoke-check); no

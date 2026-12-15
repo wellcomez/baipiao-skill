@@ -309,33 +309,8 @@ def id_chars_ok(agent_id):
     return all(c.isalnum() or c in "_.-" for c in agent_id)
 
 
-def identifier_of(agent_id):
-    return agent_id.split("-", 1)[1] if "-" in agent_id else ""
-
-
-def ident_is_numeric(ident):
-    # ROLES.md § ID naming: the identifier must carry a letter (Latin or Chinese); digits, _ and .
-    # are separators or a suffix. `dev-yihao` is therefore not an ID.
-    return bool(re.fullmatch(r"[\d_.]+", identifier_of(ident)))
-
-
-def ident_registered(root, ident):
-    # Grandfathering (ROLES.md § ID naming): an ID already in the ledger keeps working, so existing
-    # projects with numeric-only IDs do not turn red after this rule lands.
-    if (root / "agents" / f"{ident}.md").is_file():
-        return True
-    for t in scan_tasks(root):
-        if ident in (t["hdr"].get("Executor-ID"), t["hdr"].get("Verifier-ID")):
-            return True
-    return False
-
-
-def require_name(ident, seat):
-    # One message for every entry point, so the refusal reads the same everywhere.
-    prefix = ident.split("-", 1)[0] or "<role>"
-    raise Fail(f"Invalid {seat} ID: {ident} — a name is required, not a number "
-               f"(ROLES.md §ID naming). Try {prefix}-yihao: parallel windows cannot tell "
-               f"{ident} apart from {prefix}-02.", 1)
+# ID naming (ROLES.md § ID naming, D41): the identifier may be a bare number (01 / 1 are both fine)
+# or a name — anything non-empty and filename-safe. There is no numeric-only rejection.
 
 
 # ---------------------------------------------------------------- Task books
@@ -642,8 +617,6 @@ def cmd_wait(root, cfg, opts, pos):
         raise Fail(f"No such ID: {ident} (prefix must be a role abbrev from ROLES.md: {', '.join(ROLES)})", 1)
     if not id_chars_ok(ident):
         raise Fail(f"No such ID: {ident} (only Chinese / letters / digits / _ . - allowed)", 1)
-    if ident_is_numeric(ident) and not ident_registered(root, ident):
-        require_name(ident, "--wait")
     try:
         interval = float(opts.get("interval", 30))
         timeout = float(opts.get("timeout", 1800))
@@ -701,13 +674,6 @@ def cmd_whoami(proj, root, cfg, opts, pos):
         raise Fail(f"No such ID: {ident} (prefix must be a role abbrev from ROLES.md: {', '.join(ROLES)})", 1)
     if not id_chars_ok(ident):
         raise Fail(f"No such ID: {ident} (only Chinese / letters / digits / _ . - allowed)", 1)
-    if ident_is_numeric(ident):
-        if ident_registered(root, ident):
-            print(f"[Hint] {ident} is numeric-only; it works because the ledger already has it, "
-                  f"but new IDs need a name (ROLES.md § ID naming), e.g. dev-yihao.")
-        else:
-            require_name(ident, "--whoami")
-
     tasks = scan_tasks(root)
     apath = root / "agents" / f"{ident}.md"
     fields, order, events = read_agent(apath) if apath.is_file() else ({}, [], [])
@@ -893,11 +859,6 @@ def cmd_dispatch(root, cfg, opts, pos):
         raise Fail(f"Invalid --to ID: {to} (format: role-name, letters / digits / Chinese, e.g. dev-xiaozhu)", 1)
     if verify != "user" and (role_of(verify) is None or not id_chars_ok(verify)):
         raise Fail(f"Invalid --verify ID: {verify} (same format; or 'user' for human acceptance)", 1)
-    # ROLES.md § ID naming — a new assignment never gets a numeric-only identifier.
-    if ident_is_numeric(to):
-        require_name(to, "--to")
-    if ident_is_numeric(verify):
-        require_name(verify, "--verify")
     holder = holder_agent(root)
     if not holder:
         raise Fail("No dispatch-right holder (exactly one agent must have Dispatch-Right=Holder)", 1)
@@ -1305,8 +1266,6 @@ def cmd_init(opts, pos):
     role = role_of(coord)
     if role is None:
         raise Fail(f"Invalid --coord ID: {coord}", 1)
-    if ident_is_numeric(coord):
-        require_name(coord, "--coord")
     tpl = Path(__file__).resolve().parent.parent / "templates" / "collab-files.txt"
     manifest = read_text(tpl) if tpl.is_file() else DEFAULT_MANIFEST
     mpath.parent.mkdir(parents=True, exist_ok=True)
@@ -1421,24 +1380,19 @@ Selftest fixture
     run("--whoami", "dev-小猪")
     run("--whoami", "小猪", expect=1)
     run("--whoami", "dev-小 猪", expect=1)
-    # ID naming (ROLES.md § ID naming): a new numeric-only ID is rejected, not hinted
-    p = run("--whoami", "dev-01", expect=1)
-    assert "a name is required" in (p.stdout + p.stderr), p.stdout + p.stderr
-    p = run("--wait", "dev-01", "--timeout", "0", expect=1)
-    assert "a name is required" in (p.stdout + p.stderr), p.stdout + p.stderr
+    # ID naming (D41): a bare number is a legal identifier — dev-01 self-registers, then waits
+    run("--whoami", "dev-01", expect=0)
+    run("--wait", "dev-01", "--timeout", "0", expect=3)
 
     tid = "T-20261208-01"
     tdir = root / "tasks" / tid
     tdir.mkdir(parents=True)
-    # 1) placeholder acceptance command -> dispatch refuses
+    # 1) placeholder acceptance command -> dispatch refuses (dev-01 passes ID checks: D41, numbers legal)
     (tdir / "task.md").write_text(task_text(tid, accept="<acceptance command>"), encoding="utf-8")
-    p = run("--dispatch", tid, "--to", "dev-yihao", "--verify", "verify-zhang", expect=1)
+    p = run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-zhang", expect=1)
     assert "missing key sections" in (p.stdout + p.stderr)
     # 2) real content -> dispatch succeeds
     (tdir / "task.md").write_text(task_text(tid), encoding="utf-8")
-    # dispatch also refuses a numeric-only executor ID (ROLES.md § ID naming)
-    p = run("--dispatch", tid, "--to", "dev-01", "--verify", "verify-zhang", expect=1)
-    assert "a name is required" in (p.stdout + p.stderr), p.stdout + p.stderr
     run("--dispatch", tid, "--to", "dev-yihao", "--verify", "verify-zhang")
     # 3) self-discovery: --wait sees the task; no task -> exit 3
     p = run("--wait", "dev-yihao", "--interval", "1", "--timeout", "5")
@@ -1446,9 +1400,6 @@ Selftest fixture
     run("--wait", "dev-sandao", "--timeout", "0", expect=3)
     run("--whoami", "dev-yihao")
     run("--whoami", "dev-yihao", "--register", "--binding", "Qoder·selftest·-")
-    # 3b) grandfathered: a known ID stays usable, an unknown numeric one is not (ROLES.md § ID naming)
-    assert ident_registered(root, "dev-yihao"), "roster entry must count as registered"
-    assert not ident_registered(root, "dev-09"), "unknown numeric ID must not be grandfathered"
     # 4) state progression (Chinese input alias accepted); self-verify refused
     run("--state", tid, "进行中", "--by", "dev-yihao")
     run("--state", tid, "Awaiting Review", "--by", "dev-yihao")

@@ -82,8 +82,8 @@ python3 <protocol-source>/tools/collab.py --project-root <project-root> --init -
 
   and **you must ask me first** for the dispatcher ID and the authorizer name — these are identity /
   authorization parameters and **must never be invented**. IDs follow `ROLES.md` § ID naming:
-  `<role-prefix>-<name>` (e.g. `GM-wang`, `dev-yihao`) with a letter or Chinese character — never a
-  numeric-only ID like `GM-01` (the tool rejects it). The tool refuses to re-initialize a project that
+  `<role-prefix>-<identifier>` (e.g. `GM-wang`, `dev-yihao`, `dev-01`) — a number or a name are both
+  legal, as long as it is non-empty and has no spaces. The tool refuses to re-initialize a project that
   already has a manifest; do not work around it.
   Ask **once**. If I decline or say "you decide", that is delegated authority: use `GM-lead` as the
   dispatcher ID and the OS user name (sanitized to letters / digits / Chinese) as the authorizer,

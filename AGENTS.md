@@ -68,9 +68,9 @@ Transitions are driven only by signed events.
 
 ## 4 Roles and IDs
 
-Role cards live in `ROLES.md`; IDs follow `ROLES.md` § ID naming — `<role-prefix>-<name>`
-(`dev-yihao` / `ux-xiaoli` / `GM-wang` …). Identifiers carry a letter or a Chinese character, never a
-bare number (parallel windows get mixed up);
+Role cards live in `ROLES.md`; IDs follow `ROLES.md` § ID naming — `<role-prefix>-<identifier>`
+(`dev-yihao` / `dev-01` / `GM-wang` …; a bare number is a legal identifier). One window, one ID —
+parallel windows get mixed up when two of them share the same ID;
 **never reuse or renumber**, keep IDs decoupled from tools / models; IDs are assigned by the user or
 dispatcher — workers must not self-assign.
 **Dispatch right is unique**: exactly one `agents/*.md` has `Dispatch-Right=Holder`; the dispatcher

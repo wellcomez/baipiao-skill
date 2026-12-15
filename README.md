@@ -289,8 +289,8 @@ installing to see them in the `/` menu; in already-open sessions use argument in
   single time, then every later command passes `--project-root` — no per-message re-checking loop.
 - `--init` asks for the dispatcher ID and authorizer exactly once; a decline is treated as delegated
   authority (`GM-lead` + OS user name), with both defaults stated in the report.
-- Role prefixes are case-insensitive (`gm-main` = `GM-main`); new numeric-only IDs (`dev-01`) are rejected
-  by the tool, while existing ledger IDs keep working; all doc examples use names like `dev-yihao`.
+- Role prefixes are case-insensitive (`gm-main` = `GM-main`); numeric IDs (`dev-01`, `dev-1`) and name
+  IDs (`dev-yihao`) are both legal.
 - New "who am I" rule: the ID comes only from the user or dispatcher; if none was given, run
   `--status` once and take the executor of the sole `Dispatched` task — never enumerate `.iamdb/` to
   guess a seat.

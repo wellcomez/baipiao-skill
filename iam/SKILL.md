@@ -37,8 +37,8 @@ missing file.
      pass `--project-root <path>` on every later command for the rest of the session. One question, then
      stick to the answer — do not repeat a check-and-explain loop per message.
 1. `python3 <unit>/tools/collab.py --whoami <ID> [--register]`
-   — `<ID>` = `<role-prefix>-<name>`, naming rules in `ROLES.md` § ID naming (a name with at least one
-   letter or Chinese character; `dev-01` and other numeric-only IDs are rejected by the tool). Prefixes
+   — `<ID>` = `<role-prefix>-<identifier>`, naming rules in `ROLES.md` § ID naming (the identifier may
+   be a bare number — `01` and `1` are both fine — or a name; non-empty and filename-safe). Prefixes
    are **case-insensitive** (`gm-main` is accepted as `GM-main`); spell them as shown in `ROLES.md`;
    the output is the constraint: identity / task / red lines / required reading / acceptance commands /
    acceptance form / steps / hard-rule summary.

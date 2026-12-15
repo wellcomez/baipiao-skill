@@ -193,23 +193,15 @@ def main() -> int:
     print("== 5b. ID naming: ROLES.md is the spec, the tool enforces it, docs follow it ==")
     roles = (src / "ROLES.md").read_text(encoding="utf-8")
     c("## ID naming (normative)" in roles, "ROLES.md carries the normative ID-naming section")
-    c("`dev-01` is **not** an ID" in roles, "ROLES.md names the forbidden shape explicitly")
+    c("bare number" in roles and "`dev-01`, `dev-1`" in roles,
+      "ROLES.md states numeric identifiers are legal (D41)")
     r = run([sys.executable, str(src / "tools" / "collab.py"),
              "--project-root", str(proj), "--whoami", "dev-01"])
-    c(r.returncode == 1 and "a name is required" in (r.stdout + r.stderr),
-      "new numeric-only ID is rejected by --whoami", (r.stdout + r.stderr)[-200:])
-    # Copy-paste facing docs must never offer a numeric example. A line may still *name* the
-    # forbidden shape while teaching the rule ("never `dev-01`", "不要用 GM-01"), so teaching
-    # lines are stripped before the check.
-    numeric = re.compile(r"\b(?:GM|PD|arch|ux|dev|intern|contract|verify|review|ops|chore|doc)-\d+\b")
-    teaching = re.compile(r"不要用|不是|拒绝|never|reject|not an?\b", re.I)
+    c(r.returncode == 0, "numeric-only ID dev-01 is accepted by --whoami (D41)",
+      (r.stdout + r.stderr)[-200:])
     for rel in ("README.md", "README.zh-CN.md", "PROMPT.en.md", "PROMPT.zh-CN.md",
                 "DEPLOY-README.md", "docs/README.md"):
         text = (src / rel).read_text(encoding="utf-8")
-        offered = [ln for ln in text.splitlines()
-                   if numeric.search(ln) and not teaching.search(ln)]
-        bad = sorted(set(numeric.findall(" ".join(offered))))
-        c(not bad, f"{rel} offers no numeric-only example ID", f"found {bad}")
         c("dev-yihao" in text, f"{rel} shows a compliant example ID")
 
     print("== 5c. role prefixes are case-insensitive (SKILL.md examples are lowercase) ==")

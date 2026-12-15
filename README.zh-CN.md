@@ -34,7 +34,7 @@ Agent 去做。现在多数模型在多数岗位上都是有经验的执行者�
 | 执行者 | `dev-yihao` | 照任务书把活干完 |
 | 验收者 | `verify-zhang` | 跑一遍验收命令，签字通过或不通过 |
 
-每个窗口用自己的 ID（`GM-xiaoli`、`dev-yihao`、`verify-zhang`），别重名——ID 是名字，不是排队号
+每个窗口用自己的 ID（`GM-xiaoli`、`dev-yihao`、`dev-01` 都行），别重名——一个窗口一个 ID
 （规则见 `ROLES.md` § ID naming）。
 
 另外还有这些角色，需要时再认领（详细说明见 `ROLES.md`）：
@@ -251,7 +251,7 @@ AGENTS.md 指针（项目级部署已覆盖），再在环境的 Setup Script �
 - Skill 单元定位一次确定：copy 安装在 `SKILL.md` 写入真实单元路径，链接安装一行 `realpath` 解析；明令禁止全盘 `find`。
 - 闸门每项目只跑一次：开错目录（exit 2 / 根不可写）问一次项目根，之后固定带 `--project-root`，不再每条消息重查。
 - `--init` 参数只问一次；用户拒答即视为授权（`GM-lead` + 系统用户名），并在报告里声明默认值。
-- ID 前缀大小写不敏感（`gm-main` = `GM-main`）；纯编号新 ID（`dev-01`）被工具拒绝、存量放行；文档示例统一为 `dev-yihao` 这类名字。
+- ID 前缀大小写不敏感（`gm-main` = `GM-main`）；编号 ID（`dev-01`、`dev-1`）与名字 ID（`dev-yihao`）都合法。
 - 新增「我是谁」规则：ID 只由用户 / 调度者指派；无人指派时跑一次 `--status` 取唯一 `Dispatched` 执行者，禁止翻 `.iamdb/` 猜。
 
 **v1.3.6 —— 协议自更新（`/iam-update`）**
