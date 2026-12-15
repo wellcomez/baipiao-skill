@@ -143,7 +143,7 @@ directories or file references for them. Full details: [DEPLOY-README.md](./DEPL
 
 After installing you never touch the command line: open your project and talk to the agent.
 
-The first time, say "set up iam collaboration in this project", or just type `/iam-gm` (or `$iam gm`). It asks you to
+The first time, say "set up iam collaboration in this project", or just type `/iam gm` (the menu entry `/iam-gm` is equivalent). It asks you to
 authorize the first dispatcher, then creates `.iamdb/` in your repo.
 
 ### Just talk — or use the commands
@@ -152,10 +152,11 @@ Three ways that all work the same:
 
 - **Talk**: when the agent hears "we need to build X", "give it to dev-01", "accept it", it steps into
   the right role on its own.
-- **`$iam` — the one entry to remember (easiest)**: invoke the skill with arguments and every state is
-  one step away — `$iam gm` start a task, `$iam kickoff dev-01` hand it out, `$iam dev-01` be the
-  executor (a bare number is a legal ID; names like `dev-yihao` work too), `$iam review` accept,
-  `$iam status` watch. This also works in sessions opened before the commands were installed.
+- **`/iam` — the one entry to remember (easiest)**: invoke the skill with arguments and every state is
+  one step away — `/iam gm` start a task, `/iam kickoff dev-01` hand it out, `/iam dev-01` be the
+  executor (a bare number is a legal ID; names like `dev-yihao` work too), `/iam review` accept,
+  `/iam status` watch. This also works in sessions opened before the commands were installed. Zcode
+  renders this entry as `$iam` — same thing; these docs write `/iam`.
 - **Commands**: use them when you want to pin a role or a task ID. Whatever you type after the command
   goes to the agent as-is.
 
@@ -173,7 +174,7 @@ Three ways that all work the same:
 
 The `/iam-*` commands above only appear in a host's `/` menu when that host has a command surface
 (Claude Code / Gemini CLI / OpenCode / Qoder / Zcode — and a new session is needed to see freshly
-installed ones); `$iam` with arguments works on every host that has the skill, and the two are
+installed ones); the skill invocation `/iam <arguments>` works on every host that has the skill, and the two are
 equivalent.
 
 ### Window by window: what you actually type
@@ -182,7 +183,7 @@ equivalent.
 
 The PM window does three things:
 
-1. Make this window the dispatcher: type `/iam-gm` (or `$iam gm`)
+1. Make this window the dispatcher: type `/iam gm` (the menu entry `/iam-gm` is equivalent)
 2. Then just say what you want in that window, for example
 
    > We need two-factor auth on the login page. The acceptance command is `npm run test:auth`. When it's
@@ -190,17 +191,17 @@ The PM window does three things:
 
    It talks it through with you, writes the task sheet, tells you the task ID (e.g. `T-20261211-01`) and
    stops.
-3. Happy with it? Hand the work out: type `/iam-kickoff dev-01` (or `$iam kickoff dev-01`)
+3. Happy with it? Hand the work out: type `/iam kickoff dev-01` (menu entry `/iam-kickoff dev-01`)
 
    It records who builds and who verifies (the verifier defaults to `verify-zhang`) and tells you what to
    type in the next window.
 
-After that the PM window is where you watch progress (`$iam status` / `/iam-status`) and clean up dead
-tasks (`$iam config` / `/iam-config`).
+After that the PM window is where you watch progress (`/iam status` / `/iam-status`) and clean up dead
+tasks (`/iam config` / `/iam-config`).
 
 **Window 2 — the executor**
 
-1. Type `$iam dev-01` to claim the identity (same as `/iam-worker init dev-01` — a bare number is a
+1. Type `/iam dev-01` to claim the identity (menu entry `/iam-worker init dev-01`; a bare number is a
    legal ID). If a task is waiting for it, it starts building.
 2. When it says "no task", the work hasn't been handed out yet. Just ask it:
 
@@ -214,7 +215,7 @@ tasks (`$iam config` / `/iam-config`).
 
 **Window 3 — the verifier**
 
-Type `$iam review T-012` (or `/iam-review T-012`), or just say "accept it". It runs the acceptance
+Type `/iam review T-012` (menu entry `/iam-review T-012`), or just say "accept it". It runs the acceptance
 command once: pass → signed done; fail → sent back to the executor to fix.
 
 Keep these windows open side by side — they all read the same records in the repo, so they cannot drift
@@ -234,19 +235,19 @@ sequenceDiagram
     participant V as Verifier
 
     Note over Y,D: window 1 — dispatcher
-    Y->>D: $iam gm
+    Y->>D: /iam gm
     Y->>D: "we need two-factor auth on the login page..."
     D-->>Y: task sheet ready, ID T-012
 
-    Y->>D: $iam kickoff dev-01
+    Y->>D: /iam kickoff dev-01
     D->>E: hands the work out
 
     Note over Y,E: window 2 — executor
-    Y->>E: $iam dev-01
+    Y->>E: /iam dev-01
     E-->>Y: built it, ready for review
 
     Note over Y,V: window 3 — verifier
-    Y->>V: $iam review T-012
+    Y->>V: /iam review T-012
     V-->>Y: pass, signed Done
     V->>E: fail: sent back to executor to fix
 ```
@@ -285,7 +286,7 @@ the skill's path-agnostic locate procedure finds it when the pointer's absolute 
 
 **Tip**: slash commands are scanned when a session opens — restart or open a new session after
 installing to see them in the `/` menu; in already-open sessions use argument invocation
-(`$iam init dev-yihao`, or just `$iam dev-yihao`) or plain phrases, which are equivalent.
+(`/iam init dev-yihao`, or just `/iam dev-yihao`) or plain phrases, which are equivalent.
 
 ## What's new
 

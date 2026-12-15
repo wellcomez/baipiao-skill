@@ -130,9 +130,10 @@ CodeBuddy、Qoder、GitHub Copilot、Cursor 统一靠 `AGENTS.md` 指针支持�
 三种方式效果一样：
 
 - **说人话**：Agent 听到「我们要做 X」「派给某某」「验收一下」这类话，会自己进入对应角色。
-- **`$iam` 万能入口（最省事）**：skill 带参调用，一条路走所有状态——`$iam gm` 定任务、
-  `$iam kickoff dev-01` 派发、`$iam dev-01` 当执行者（编号 `dev-01` 和名字 `dev-yihao` 都合法）、
-  `$iam review` 验收、`$iam status` 查状态。已经打开的旧会话里也用它。
+- **`/iam` 万能入口（最省事）**：skill 带参调用，一条路走所有状态——`/iam gm` 定任务、
+  `/iam kickoff dev-01` 派发、`/iam dev-01` 当执行者（编号 `dev-01` 和名字 `dev-yihao` 都合法）、
+  `/iam review` 验收、`/iam status` 查状态。已经打开的旧会话里也用它。
+  Zcode 的输入框把这个入口显示为 `$iam`——`/iam` 与 `$iam` 是同一个东西，本文档统一写 `/iam`。
 - **敲命令**：想明确指定角色或任务号时用，命令后面的话会原样交给 Agent。
 
 | 角色 | 你说 / 你敲 | Agent 会做什么 | 命令 |
@@ -148,7 +149,7 @@ CodeBuddy、Qoder、GitHub Copilot、Cursor 统一靠 `AGENTS.md` 指针支持�
 | 项目经理 |「这份计划表没做完的，交给别人做」 | 调度者拆成任务、指派，自己不动手 | `/iam-gm` |
 
 表里的 `/iam-*` 命令要在装了命令面的宿主里才有 `/` 菜单条目（Claude Code / Gemini CLI / OpenCode /
-Qoder / Zcode，且新会话才看得到刚装的命令）；`$iam` 带参调用在所有装了 skill 的宿主里都可用，
+Qoder / Zcode，且新会话才看得到刚装的命令）；`/iam` 带参调用在所有装了 skill 的宿主里都可用，
 两者等价。
 
 ### 按窗口走一遍：你实际要敲的话
@@ -157,22 +158,22 @@ Qoder / Zcode，且新会话才看得到刚装的命令）；`$iam` 带参调用
 
 PM 这个窗口就做三件事：
 
-1. 先把这个窗口定成调度者：敲 `/iam-gm`（或 `$iam gm`）
+1. 先把这个窗口定成调度者：敲 `/iam gm`（菜单条目写作 `/iam-gm`，等价）
 2. 然后在这个窗口里直接说需求，比如
 
    > 我们要给登录页加双因素认证。验收命令是 `npm run test:auth`。做完之后在登录页能扫码登录；注册流程不要动。
 
    它会跟你来回确认，把任务书写出来，告诉你任务号（比如 `T-20261211-01`），然后停下来等你。
-3. 觉得没问题就派活：敲 `/iam-kickoff dev-01`（或 `$iam kickoff dev-01`）
+3. 觉得没问题就派活：敲 `/iam kickoff dev-01`（菜单条目 `/iam-kickoff dev-01`）
 
    它会记下谁干活、谁验收（验收者默认叫 `verify-zhang`），并告诉你下一步去另一个窗口敲什么。
 
-派完之后，PM 窗口还负责看进度（`$iam status` / `/iam-status`）和清理死任务（`$iam config` /
+派完之后，PM 窗口还负责看进度（`/iam status` / `/iam-status`）和清理死任务（`/iam config` /
 `/iam-config`）。
 
 **第二个窗口 —— 执行者**
 
-1. 敲 `$iam dev-01` 认领身份（等于 `/iam-worker init dev-01`，编号 ID 和名字 ID 都合法）。名下有
+1. 敲 `/iam dev-01` 认领身份（等于菜单条目 `/iam-worker init dev-01`，编号 ID 和名字 ID 都合法）。名下有
    任务，它就直接开工。
 2. 它说「暂无任务」的时候，说明活还没派过来。你可以直接问它：
 
@@ -186,7 +187,7 @@ PM 这个窗口就做三件事：
 
 **第三个窗口 —— 验收者**
 
-敲 `$iam review T-012`（或 `/iam-review T-012`），或者直接说「验收一下」。它跑一遍验收命令：通过就
+敲 `/iam review T-012`（菜单条目 `/iam-review T-012`），或者直接说「验收一下」。它跑一遍验收命令：通过就
 签字完成，不通过就退回执行者改。
 
 这几个窗口可以同时开着 —— 它们读的是仓库里同一份记录，所以不怕各干各的。
@@ -204,19 +205,19 @@ sequenceDiagram
     participant V as 验收者
 
     Note over Y,D: 窗口一 · 调度者
-    Y->>D: $iam gm
+    Y->>D: /iam gm
     Y->>D: 我们要给登录页加双因素认证…
     D-->>Y: 任务书写好了，任务号 T-012
 
-    Y->>D: $iam kickoff dev-01
+    Y->>D: /iam kickoff dev-01
     D->>E: 调度者把活派下去
 
     Note over Y,E: 窗口二 · 执行者
-    Y->>E: $iam dev-01
+    Y->>E: /iam dev-01
     E-->>Y: 照任务书干完了，等验收
 
     Note over Y,V: 窗口三 · 验收者
-    Y->>V: $iam review T-012
+    Y->>V: /iam review T-012
     V-->>Y: 通过，签字完成
     V->>E: 不通过，退回执行者改，改完再交
 ```
@@ -251,7 +252,7 @@ AGENTS.md 指针（项目级部署已覆盖），再在环境的 Setup Script �
 绝对路径不存在时，SKILL.md 的定位流程会兜底命中这个路径。
 
 **提示**：slash 命令在会话打开时扫描，安装 / 刷新后要**新开会话**才会出现在 `/` 菜单；已经打开
-的会话用带参调用 `$iam init dev-yihao`（更短写作 `$iam dev-yihao`，SKILL.md 参数路由）或直接
+的会话用带参调用 `/iam init dev-yihao`（更短写作 `/iam dev-yihao`，SKILL.md 参数路由）或直接
 说人话，完全等价。
 
 ## 更新日志
