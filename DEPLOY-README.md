@@ -136,4 +136,5 @@ Codex Cloud 的每个环境 = 仓库克隆 + 可缓存的 Setup Script，容器�
 账本由 `/iam-init-project` 或纯提示词路径初始化；`deploy.py` 只负责让各 Agent 能找到技能。
 
 **命令的生效时机**：slash 命令在**会话打开时**扫描——安装 / 刷新后要**新开会话**才会出现在 `/`
-菜单；已经打开的会话用带参调用 `/iam init dev-yihao`（SKILL.md 参数路由）或直接说人话，完全等价。
+菜单；已经打开的会话用带参调用 `/iam init dev-yihao`（SKILL.md 参数路由；`$` 前缀的 Zcode / Codex
+写作 `$iam init dev-yihao`）或直接说人话，完全等价。

@@ -155,8 +155,10 @@ Three ways that all work the same:
 - **`/iam` — the one entry to remember (easiest)**: invoke the skill with arguments and every state is
   one step away — `/iam gm` start a task, `/iam kickoff dev-01` hand it out, `/iam dev-01` be the
   executor (a bare number is a legal ID; names like `dev-yihao` work too), `/iam review` accept,
-  `/iam status` watch. This also works in sessions opened before the commands were installed. Zcode
-  renders this entry as `$iam` — same thing; these docs write `/iam`.
+  `/iam status` watch. This also works in sessions opened before the commands were installed.
+  **The prefix is host-specific; the arguments are not** — these docs write `/iam`, while the Zcode
+  and Codex input boxes use `$iam`: swap the prefix, keep the arguments. Unsure? Type `iam` in the
+  input box and follow the autocomplete.
 - **Commands**: use them when you want to pin a role or a task ID. Whatever you type after the command
   goes to the agent as-is.
 
@@ -175,9 +177,12 @@ Three ways that all work the same:
 The `/iam-*` commands above only appear in a host's `/` menu when that host has a command surface
 (Claude Code / Gemini CLI / OpenCode / Qoder / Zcode — and a new session is needed to see freshly
 installed ones); the skill invocation `/iam <arguments>` works on every host that has the skill, and the two are
-equivalent.
+equivalent (on `$`-prefix hosts — Zcode / Codex — it is `$iam`).
 
 ### Window by window: what you actually type
+
+> These steps write `/iam …`. On `$`-prefix hosts (Zcode / Codex) swap `/iam` for `$iam` — the
+> arguments stay the same.
 
 **Window 1 — the dispatcher (PM)**
 
@@ -224,7 +229,8 @@ apart.
 ### How one task goes through
 
 In the picture below the left column is you and the other three are the agents. **All you do is type or
-say the lines on the right** — they take it from there:
+say the lines on the right** — they take it from there (`/iam` is written `$iam` on Zcode / Codex,
+same arguments):
 
 ```mermaid
 sequenceDiagram

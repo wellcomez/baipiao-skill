@@ -133,7 +133,9 @@ CodeBuddy、Qoder、GitHub Copilot、Cursor 统一靠 `AGENTS.md` 指针支持�
 - **`/iam` 万能入口（最省事）**：skill 带参调用，一条路走所有状态——`/iam gm` 定任务、
   `/iam kickoff dev-01` 派发、`/iam dev-01` 当执行者（编号 `dev-01` 和名字 `dev-yihao` 都合法）、
   `/iam review` 验收、`/iam status` 查状态。已经打开的旧会话里也用它。
-  Zcode 的输入框把这个入口显示为 `$iam`——`/iam` 与 `$iam` 是同一个东西，本文档统一写 `/iam`。
+  **前缀随宿主而变，参数不变**：本文统一写 `/iam`；Zcode 与 Codex 的输入框里这个入口是
+  `$iam`——把 `/iam` 换成 `$iam` 即可，后面跟的参数完全一样。分不清时在输入框打 `iam`，
+  照自动补全给出的形式敲就行。
 - **敲命令**：想明确指定角色或任务号时用，命令后面的话会原样交给 Agent。
 
 | 角色 | 你说 / 你敲 | Agent 会做什么 | 命令 |
@@ -150,9 +152,11 @@ CodeBuddy、Qoder、GitHub Copilot、Cursor 统一靠 `AGENTS.md` 指针支持�
 
 表里的 `/iam-*` 命令要在装了命令面的宿主里才有 `/` 菜单条目（Claude Code / Gemini CLI / OpenCode /
 Qoder / Zcode，且新会话才看得到刚装的命令）；`/iam` 带参调用在所有装了 skill 的宿主里都可用，
-两者等价。
+两者等价（`$` 前缀的 Zcode / Codex 写作 `$iam`）。
 
 ### 按窗口走一遍：你实际要敲的话
+
+> 下面统一写 `/iam …`。Zcode / Codex 里是 `$` 前缀：把 `/iam` 换成 `$iam`，参数不变。
 
 **第一个窗口 —— 调度者（PM）**
 
@@ -194,7 +198,8 @@ PM 这个窗口就做三件事：
 
 ### 一个任务怎么走完
 
-下面这张图里，左边竖线是你，右边三条竖线是三个 Agent。**你只需要敲 / 说右边那些话**，剩下的它们自己走：
+下面这张图里，左边竖线是你，右边三条竖线是三个 Agent。**你只需要敲 / 说右边那些话**，剩下的它们自己走
+（图中的 `/iam` 在 Zcode / Codex 里写作 `$iam`，参数不变）：
 
 ```mermaid
 sequenceDiagram
