@@ -63,6 +63,8 @@ ROLES = {
     "dev": "Developer",
     "intern": "Intern",
     "contract": "Contractor",
+    # QA is the canonical verifier prefix (D42); `verify` remains a legacy alias.
+    "QA": "Verifier",
     "verify": "Verifier",
     "review": "Reviewer",
     "ops": "Ops",
@@ -1383,6 +1385,9 @@ Selftest fixture
     # ID naming (D41): a bare number is a legal identifier — dev-01 self-registers, then waits
     run("--whoami", "dev-01", expect=0)
     run("--wait", "dev-01", "--timeout", "0", expect=3)
+    # verifier prefix (D42): QA is canonical, verify stays as a legacy alias
+    run("--whoami", "qa-小张", expect=0)
+    run("--whoami", "verify-zhang", expect=0)
 
     tid = "T-20261208-01"
     tdir = root / "tasks" / tid

@@ -21,12 +21,13 @@ defined; `iam/SKILL.md` and every `/iam-*` command just point here.
 
 - **Take the name the user already uses.** "叫小猪" → `dev-xiaozhu`; `dev-01` is equally legal when
   numbers are how the team counts windows.
-- 2–3 syllables, lowercase, one concept: `dev-piggy`, `ux-xiaoli`, `verify-zhang`. Prefixes keep the
-  spelling of their card (`GM`, `PD` are uppercase).
+- 2–3 syllables, one concept: `dev-piggy`, `ux-xiaoli`, `QA-zhang`. Prefixes keep the
+  spelling of their card (`GM`, `PD`, `QA` are uppercase).
 - **One window, one ID.** Never share an ID between windows, never reuse a retired one inside the same
   project: the ledger cannot tell two holders apart — with numbered IDs this means distinct numbers
   (`dev-01`, `dev-02`), never the same number twice.
-- A verifier reads as a person when possible: `verify-lisi` beats `verify-02` (both legal).
+- A verifier reads as a person when possible: `QA-lisi` beats `QA-02` (both legal; the legacy
+  `verify-*` spelling still works).
 
 | Valid | Invalid | Why |
 |---|---|---|
@@ -134,7 +135,7 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 
 ## Verifier
 
-- **ID prefix**: `verify`
+- **ID prefix**: `QA` (the legacy `verify` spelling is still accepted)
 - **Duty**: Sole runner of the acceptance form — run it **once** per submission, record leftovers; may
   serve as `Verifier-ID`.
 - **Required reading**: `AGENTS.md`, this file, the task book under review, the acceptance record

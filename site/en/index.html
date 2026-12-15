@@ -95,7 +95,7 @@
       <div class="role-trio">
         <div class="role-card"><div class="role-id">GM-xiaoli</div><div class="role-name">Dispatcher</div><p>Writes the task sheet, hands it out, names who builds and who verifies</p><span class="role-tag">directs</span></div>
         <div class="role-card"><div class="role-id">dev-yihao</div><div class="role-name">Executor</div><p>Builds what the task sheet says</p><span class="role-tag">builds</span></div>
-        <div class="role-card"><div class="role-id">verify-zhang</div><div class="role-name">Verifier</div><p>Runs the acceptance command once and signs pass or fail</p><span class="role-tag">checks</span></div>
+        <div class="role-card"><div class="role-id">qa-zhang</div><div class="role-name">Verifier</div><p>Runs the acceptance command once and signs pass or fail</p><span class="role-tag">checks</span></div>
       </div>
       <p class="sub-note">These roles can be added when you need them (details in <code>ROLES.md</code>):</p>
       <div class="prefix-list">
@@ -196,7 +196,7 @@ python3 tools/install.py</code></pre></div>
         <div class="window-card"><div class="win-head"><span class="win-no">Window 1</span><h3>Dispatcher (PM)</h3></div><ol>
           <li>Make this window the dispatcher: type <code>/iam-gm</code></li>
           <li>Say what you want, e.g. "We need two-factor auth on the login page. The acceptance command is <code>npm run test:auth</code>. When it's done you can log in by scanning a code on the login page; don't touch the sign-up flow." It talks it through, writes the task sheet, tells you the ID, then stops.</li>
-          <li>Happy with it? Hand the work out: type <code>/iam-kickoff dev-yihao</code>. It records who builds and who verifies (default <code>verify-zhang</code>).</li>
+          <li>Happy with it? Hand the work out: type <code>/iam-kickoff dev-yihao</code>. It records who builds and who verifies (default <code>qa-zhang</code>).</li>
         </ol><p class="muted">After that, this window is where you watch progress (<code>/iam-status</code>) and clean up dead tasks (<code>/iam-config</code>).</p></div>
         <div class="window-card"><div class="win-head"><span class="win-no">Window 2</span><h3>Executor</h3></div><ol>
           <li>Type <code>/iam-worker init dev-yihao</code> to claim the identity. If a task is waiting for it, it starts building.</li>

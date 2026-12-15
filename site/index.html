@@ -95,7 +95,7 @@
       <div class="role-trio">
         <div class="role-card"><div class="role-id">GM-xiaoli</div><div class="role-name">调度者</div><p>写任务书、派活、指定谁干活谁验收</p><span class="role-tag">指挥</span></div>
         <div class="role-card"><div class="role-id">dev-yihao</div><div class="role-name">执行者</div><p>照任务书把活干完</p><span class="role-tag">干活</span></div>
-        <div class="role-card"><div class="role-id">verify-zhang</div><div class="role-name">验收者</div><p>跑一遍验收命令，签字通过或不通过</p><span class="role-tag">把关</span></div>
+        <div class="role-card"><div class="role-id">qa-zhang</div><div class="role-name">验收者</div><p>跑一遍验收命令，签字通过或不通过</p><span class="role-tag">把关</span></div>
       </div>
       <p class="sub-note">另外还有这些角色，需要时再认领（详细说明见仓库里的 <code>ROLES.md</code>）：</p>
       <div class="prefix-list">
@@ -196,7 +196,7 @@ python3 tools/install.py</code></pre></div>
         <div class="window-card"><div class="win-head"><span class="win-no">窗口 1</span><h3>调度者 PM</h3></div><ol>
           <li>先把这个窗口定成调度者：敲 <code>/iam-gm</code></li>
           <li>直接说需求，例如「我们要给登录页加双因素认证。验收命令是 <code>npm run test:auth</code>。做完之后在登录页能扫码登录；注册流程不要动。」它会跟你来回确认，写出任务书、告诉你任务号，然后停下来等你。</li>
-          <li>觉得没问题就派活：敲 <code>/iam-kickoff dev-yihao</code>。它会记下谁干活、谁验收（默认 <code>verify-zhang</code>）。</li>
+          <li>觉得没问题就派活：敲 <code>/iam-kickoff dev-yihao</code>。它会记下谁干活、谁验收（默认 <code>qa-zhang</code>）。</li>
         </ol><p class="muted">派完之后，PM 窗口还负责看进度（<code>/iam-status</code>）和清理死任务（<code>/iam-config</code>）。</p></div>
         <div class="window-card"><div class="win-head"><span class="win-no">窗口 2</span><h3>执行者</h3></div><ol>
           <li>敲 <code>/iam-worker init dev-yihao</code> 认领身份。名下有任务，它就直接开工。</li>

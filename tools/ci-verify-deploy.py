@@ -211,6 +211,10 @@ def main() -> int:
       (r.stdout + r.stderr)[-200:])
     c("No such ID" not in (r.stdout + r.stderr), "lowercase prefix is not rejected")
     c("[Identity]" in (r.stdout or ""), "lowercase prefix resolves to an identity block")
+    r = run([sys.executable, str(src / "tools" / "collab.py"),
+             "--project-root", str(proj), "--whoami", "qa-ci"])
+    c(r.returncode == 0, "QA prefix accepted for the verifier role (D42)",
+      (r.stdout + r.stderr)[-200:])
 
     print("== 6. local user-level install -> deploy from the installed source ==")
     tmp = Path(tempfile.mkdtemp(prefix="iam-installed-"))

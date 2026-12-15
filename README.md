@@ -36,9 +36,9 @@ Three roles are enough to run:
 |---|---|---|
 | Dispatcher | `GM-xiaoli` | Writes the task sheet, hands it out, names who builds and who verifies |
 | Executor | `dev-yihao` | Builds what the task sheet says |
-| Verifier | `verify-zhang` | Runs the acceptance command once and signs pass or fail |
+| Verifier | `qa-zhang` | Runs the acceptance command once and signs pass or fail |
 
-Give each window its own ID (`GM-xiaoli`, `dev-yihao`, `verify-zhang`) and don't reuse one — an ID
+Give each window its own ID (`GM-xiaoli`, `dev-yihao`, `qa-zhang`) and don't reuse one — an ID
 is a name, not a queue number (`ROLES.md` § ID naming).
 
 These roles can be added when you need them (details in `ROLES.md`):
@@ -198,7 +198,7 @@ The PM window does three things:
    stops.
 3. Happy with it? Hand the work out: type `/iam kickoff dev-01` (menu entry `/iam-kickoff dev-01`)
 
-   It records who builds and who verifies (the verifier defaults to `verify-zhang`) and tells you what to
+   It records who builds and who verifies (the verifier defaults to `qa-zhang`; the legacy `verify-zhang` still works) and tells you what to
    type in the next window.
 
 After that the PM window is where you watch progress (`/iam status` / `/iam-status`) and clean up dead

@@ -124,7 +124,7 @@ def pointer_block(target: Path) -> str:
         "report status on any task:\n\n"
         f"1. Open `{u}/iam/SKILL.md`.\n"
         f"2. Run `python3 {u}/tools/collab.py --whoami <ID>` with `<ID>` = `<role>-<name>`\n"
-        "   (e.g. `GM-xiaoli`, `dev-piggy`, `verify-zhang`). Its output is the authoritative constraint:\n"
+        "   (e.g. `GM-xiaoli`, `dev-piggy`, `qa-zhang`). Its output is the authoritative constraint:\n"
         "   identity, task, red lines, required reading, acceptance commands and steps.\n\n"
         "Task books and the ledger live in `.iamdb/` (initialize the project with /iam-init-project\n"
         "if missing). No slash command is required — plain phrases work: \"we need X / start a task\"\n"
@@ -476,7 +476,7 @@ The tool creates native skill symlinks; you write only the universal AGENTS.md p
    can differ per machine, so resolve it from a skill you have loaded rather than hardcoding a
    machine path. Before starting / dispatching / executing / verifying / reporting status on any
    task, run `--whoami <ID>` as the skill directs (`<ID>` = `<role>-<name>`, e.g. `GM-xiaoli`,
-   `dev-piggy`, `verify-zhang`). State clearly that criteria come from `--whoami` output and must not
+   `dev-piggy`, `qa-zhang`). State clearly that criteria come from `--whoami` output and must not
    be invented, and that plain phrases enter each state: "we need X / start a task" (define),
    "dispatch it" (dispatch), "you are dev-yihao" (execute), "accept it" (verify), "what's the status"
    (status).
