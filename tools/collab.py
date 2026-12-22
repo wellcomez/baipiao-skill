@@ -70,8 +70,8 @@ ROLES = {
     "ops": "Ops",
     "chore": "Chore",
     "doc": "Documentation",
-    # legacy alias (D43): the `user` role was removed — `user` now only denotes the human
-    # themselves (e.g. `--verify user` for human acceptance). Old `user-*` ledger IDs keep working.
+    # legacy alias (D43/D44): the `user` role was removed, and `user` is no longer the
+    # human-acceptance keyword either (`human` is). Old `user-*` ledger IDs keep working.
     "user": "User-side",
     "cs": "Customer Support",
 }
@@ -861,8 +861,8 @@ def cmd_dispatch(root, cfg, opts, pos):
                    "(drafts may leave them empty; fill them before dispatch)", 1)
     if role_of(to) is None or not id_chars_ok(to):
         raise Fail(f"Invalid --to ID: {to} (format: role-name, letters / digits / Chinese, e.g. dev-xiaozhu)", 1)
-    if verify != "user" and (role_of(verify) is None or not id_chars_ok(verify)):
-        raise Fail(f"Invalid --verify ID: {verify} (same format; or 'user' for human acceptance)", 1)
+    if verify != "human" and (role_of(verify) is None or not id_chars_ok(verify)):  # human = the user themselves accepts (D44)
+        raise Fail(f"Invalid --verify ID: {verify} (same format; or 'human' for the user themselves)", 1)
     holder = holder_agent(root)
     if not holder:
         raise Fail("No dispatch-right holder (exactly one agent must have Dispatch-Right=Holder)", 1)

@@ -195,8 +195,8 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 
 ## Customer Support (as needed)
 
-- **ID prefix**: `cs` (the old `user` role was removed in D43 — `user` now only denotes the user
-  themselves, e.g. `--verify user` for human acceptance)
+- **ID prefix**: `cs` (the old `user` role and its acceptance keyword were removed in D43/D44 —
+  human acceptance is the keyword `human`)
 - **Duty**: Raise raw needs from the user's perspective and perform user-side acceptance.
 - **Required reading**: `AGENTS.md`, this file
 - **Artifacts**: raw requirements, acceptance conclusions
