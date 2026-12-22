@@ -70,6 +70,8 @@ ROLES = {
     "ops": "Ops",
     "chore": "Chore",
     "doc": "Documentation",
+    # legacy alias (D43): the `user` role was removed — `user` now only denotes the human
+    # themselves (e.g. `--verify user` for human acceptance). Old `user-*` ledger IDs keep working.
     "user": "User-side",
     "cs": "Customer Support",
 }

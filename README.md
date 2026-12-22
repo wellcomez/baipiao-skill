@@ -54,7 +54,7 @@ These roles can be added when you need them (details in `ROLES.md`):
 | Ops / Deployment | `ops` |
 | Chore | `chore` |
 | Docs | `doc` |
-| User Rep / Customer Support | `user` / `cs` |
+| Customer Support | `cs` |
 
 ## What it gives you
 

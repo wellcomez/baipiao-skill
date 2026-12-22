@@ -193,9 +193,10 @@ completion evidence; no cancelling tasks or reassigning them alone (report a rec
 - **Signature sites**: task `log.md` event rows
 - **Prohibitions**: may not edit the mechanism-text copy (edit only in the protocol unit)
 
-## User Rep / Customer Support (as needed)
+## Customer Support (as needed)
 
-- **ID prefix**: `user` / `cs`
+- **ID prefix**: `cs` (the old `user` role was removed in D43 — `user` now only denotes the user
+  themselves, e.g. `--verify user` for human acceptance)
 - **Duty**: Raise raw needs from the user's perspective and perform user-side acceptance.
 - **Required reading**: `AGENTS.md`, this file
 - **Artifacts**: raw requirements, acceptance conclusions

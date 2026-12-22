@@ -17,7 +17,7 @@ supports placeholders); may be empty (a task ID may be supplied too).
    Use the argument if given — a number (`dev-01`, `1`) or a name are both legal IDs; use it as given.
    If absent, ask the user or name it from the task context. It must not equal `<lead-ID>` (the
    dispatcher does not take work).
-4. Verifier ID: same naming rule; default `qa-<name>` (legacy `verify-<name>` accepted); `user` is allowed; must differ from the
+4. Verifier ID: same naming rule; default `qa-<name>` (legacy `verify-<name>` accepted); the bare word `user` is allowed and means the user themselves accepts — it is not a role; must differ from the
    executor and from `<lead-ID>`.
 5. `C --dispatch <task-id> --to <executor-ID> --verify <verifier-ID>` (writes status + log; the tool signs).
 6. `C --check` to green (red blocks); report task ID / executor / verifier and the next line:
