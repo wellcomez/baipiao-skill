@@ -300,6 +300,11 @@ AGENTS.md 指针（项目级部署已覆盖），再在环境的 Setup Script �
 
 ## 仓库里有什么
 
+[Agent Comm](https://github.com/wellcomez/agent-comm) 是可选的 Git 子模块。IAM 可独立使用。
+已有仓库执行 `git submodule update --init -- agent-comm` 即可取回指定版本。
+首次克隆可用 `git clone --recurse-submodules https://github.com/wellcomez/baipiao-skill.git`。
+拉取源码不会自动安装 Skill 或启动中转服务。
+
 ```
 iam/SKILL.md        Agent 读到的入口
 AGENTS.md           规则正文，只有这一份

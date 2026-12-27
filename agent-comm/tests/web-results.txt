@@ -1,9 +1,0 @@
-test_01_non_consuming (__main__.Web.test_01_non_consuming) ... ok
-test_02_file_and_fanout (__main__.Web.test_02_file_and_fanout) ... ok
-test_03_states (__main__.Web.test_03_states) ... ok
-test_04_guards (__main__.Web.test_04_guards) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 5.142s
-
-OK

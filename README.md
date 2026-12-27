@@ -345,6 +345,12 @@ installing to see them in the `/` menu; in already-open sessions use argument in
 
 ## What's in the repo
 
+[Agent Comm](https://github.com/wellcomez/agent-comm) is an optional Git submodule.
+IAM works without it. To fetch the pinned source in an existing checkout, run
+`git submodule update --init -- agent-comm`. For a new clone, use
+`git clone --recurse-submodules https://github.com/wellcomez/baipiao-skill.git`.
+Fetching the source does not install the skill or start the relay.
+
 ```
 iam/SKILL.md        entry the agent reads
 AGENTS.md           the rules, in one place
