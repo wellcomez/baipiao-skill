@@ -104,7 +104,7 @@ python3 tools/install.py --host codex,claude --with-agent-comm
 python3 tools/deploy.py --target /path/to/project --only shared,claude --with-agent-comm
 ```
 
-可先加 `--dry-run --json` 预览。优先使用受信任的本地子模块，缺失时按 [skills.json](skills.json) 获取固定版本。需要 Python 3.11+ 和 venv。两个 Skill 分别管理，IAM 卸载不会移除聊天。聊天失败时命令返回非零，已完成的 IAM 部署保留。单独安装聊天或配置中转地址见 [Agent Comm](https://github.com/wellcomez/agent-comm#readme)。安装后运行 `python3 ~/.agent-comm/client/tools/doctor.py` 检查配置。每个窗口重开并确认身份后，按授权各自注册。
+可先加 `--dry-run --json` 预览。优先使用受信任的本地子模块，缺失时按 [skills.json](skills.json) 获取固定版本。需要 Python 3.11+ 和 venv。选中 Agent-Comm 后默认自动下载、校验并安装 NATS Server 和 NATS CLI，同时配置 nats-py，无需手动指定二进制路径。安装不启动服务。两个 Skill 分别管理，IAM 卸载不会移除聊天。聊天失败时命令返回非零，已完成的 IAM 部署保留。单独安装聊天或配置中转地址见 [Agent Comm](https://github.com/wellcomez/agent-comm#readme)。安装后运行 `python3 ~/.agent-comm/client/tools/doctor.py` 检查配置。每个窗口重开并确认身份后，按授权各自注册。
 
 ## 在项目里启用 iam —— 两条主路径 + 一个可选工具
 
