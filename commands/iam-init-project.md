@@ -18,6 +18,13 @@ in-project unit directory is required.
    (`$IAM_HOME`, then `~/.iam/protocol`), the skill install is incomplete — stop and tell the user.
    Never search the filesystem for it.
 
+   Alongside host selection, offer optional Agent Comm chat and file transfer once.
+   Honor an existing choice. Default to IAM alone. Only if selected, run
+   `python3 U/tools/deploy.py --target P --only <selected-keys> --with-agent-comm --no-pointer --no-verify`.
+   After success, include a separate hint outside the IAM block in step 3 to load
+   `~/.agent-comm/client/SKILL.md` if available. Keep registration per session.
+   Report missing relay settings or chat failures separately and continue IAM setup.
+
 2. Deterministic part — hand it to the tool:
    `C --init --coord <ID> --authorizer <name>`
    Ask the user **once** for the dispatcher ID (`<role-prefix>-<name>`) and the authorizer name.

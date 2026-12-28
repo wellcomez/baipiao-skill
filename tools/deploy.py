@@ -41,6 +41,7 @@ Evidence: "measured" = checked on this machine this run; "planned" = would be wr
 from __future__ import annotations
 
 import argparse
+import optional_skills
 import json
 import os
 import re
@@ -398,6 +399,12 @@ def build_agent_prompt(target: Path, args, site: dict) -> str:
 You are this project's coding agent. Complete the deployment below **using your own judgement**.
 The tool creates native skill symlinks; you write only the universal AGENTS.md pointer.
 
+Optional chat: {"already selected" if args.with_agent_comm else "offer Agent Comm alongside host selection, off by default"}.
+If selected, append `--with-agent-comm` to the deployment command below. When using
+`--no-pointer`, also add a separate Agent Comm hint in AGENTS.md for pointer-only
+hosts, referring to `~/.agent-comm/client/SKILL.md` only after successful installation.
+Leave IAM's managed block independent. No chat setup when declined.
+
 ## Site snapshot (scanned by `tools/deploy.py --prompt`)
 - Project root: `{dest}`
 - Installed skill source (read-only): `{src}`
@@ -605,6 +612,7 @@ def cmd_deploy(args) -> int:
     if not DRY and args.verify:
         summary["verify"] = verify(target, args.coord)
 
+    chat_ok = optional_skills.include_chat(summary, UNIT, args, target)
     if args.json:
         print(json.dumps(summary, indent=2, ensure_ascii=False))
     else:
@@ -623,7 +631,7 @@ def cmd_deploy(args) -> int:
             say(f"  verify    selftest exit={v['selftest']['exit']}  whoami exit={v['whoami']['exit']}")
         say("")
         say("Use it: open this project and say \"we need X\" / \"dispatch it\" / \"you are dev-yihao\" / \"accept it\".")
-    return 0
+    return 0 if chat_ok else 1
 
 
 def cmd_status(args) -> int:
@@ -701,6 +709,7 @@ def main(argv=None) -> int:
     parser.add_argument("--force", action="store_true", help="replace an existing non-skill entry")
     parser.add_argument("--status", action="store_true", help="show deployment state")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
+    optional_skills.add_options(parser)
     args = parser.parse_args(argv)
     try:
         if args.source:

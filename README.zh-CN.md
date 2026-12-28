@@ -95,6 +95,17 @@ python3 tools/install.py
 它会在本机放一份，再给你机器上每个客户端都接上入口。更新加 `--update`，卸载加 `--uninstall`
 （只删它自己装的）。装完重启一次 Agent。
 
+### 可选组合安装
+
+提示词会在选择宿主时一并提供聊天选项。命令行默认只装 IAM。需要点对点聊天和文件传输时，按范围选用下列一条命令。
+
+```sh
+python3 tools/install.py --host codex,claude --with-agent-comm
+python3 tools/deploy.py --target /path/to/project --only shared,claude --with-agent-comm
+```
+
+可先加 `--dry-run --json` 预览。优先使用受信任的本地子模块，缺失时按 [skills.json](skills.json) 获取固定版本。需要 Python 3.11+ 和 venv。两个 Skill 分别管理，IAM 卸载不会移除聊天。聊天失败时命令返回非零，已完成的 IAM 部署保留。单独安装聊天或配置中转地址见 [Agent Comm](https://github.com/wellcomez/agent-comm#readme)。安装后运行 `python3 ~/.agent-comm/client/tools/doctor.py` 检查配置。每个窗口重开并确认身份后，按授权各自注册。
+
 ## 在项目里启用 iam —— 两条主路径 + 一个可选工具
 
 上面的安装器是**用户级**安装：本机放一份 `~/.iam/protocol`，链到写死的 6 个客户端目录，

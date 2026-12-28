@@ -31,6 +31,7 @@ checked; "doc" = documented standard path, not yet exercised by a real session.
 from __future__ import annotations
 
 import argparse
+import optional_skills
 import json
 import os
 import re
@@ -252,7 +253,7 @@ def stamp_unit(skill_md: Path, unit: Path) -> None:
 
 
 def copy_unit(dst: Path) -> None:
-    ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", ".DS_Store")
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", ".DS_Store", "agent-comm", ".iamdb", ".venv")
     tmp = dst.parent / f".protocol.tmp-{os.getpid()}"
     if tmp.exists() or tmp.is_symlink():
         remove_any(tmp)
@@ -501,6 +502,7 @@ def cmd_install(args) -> int:
                 data["pointers"][key] = {"path": ent["path"], "created": ent.get("created", False)}
         save_manifest(data)
 
+    chat_ok = optional_skills.include_chat(summary, UNIT, args)
     if args.json:
         print(json.dumps(summary, indent=2, ensure_ascii=False))
     else:
@@ -517,7 +519,7 @@ def cmd_install(args) -> int:
             say(f"  {key:<9} pointer {ent['state']:<13} {ent['path']}")
         if not args.dry_run:
             say(f"Uninstall: python3 {PROTOCOL / 'tools' / 'install.py'} --uninstall")
-    return 0
+    return 0 if chat_ok else 1
 
 
 def cmd_status(as_json: bool) -> int:
@@ -664,6 +666,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--status", action="store_true", help="show installed targets")
     parser.add_argument("--uninstall", action="store_true", help="remove what this tool created")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
+    optional_skills.add_options(parser)
     args = parser.parse_args(argv)
 
     IAM_HOME = Path(args.home).expanduser().resolve()

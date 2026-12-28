@@ -104,6 +104,17 @@ python3 tools/install.py
 It keeps one copy on your machine and hooks an entry into every client it finds. Add `--update` to
 refresh, `--uninstall` to remove (it deletes only what it created). Restart the agent once.
 
+### Optional combined installation
+
+The bootstrap prompt offers peer chat alongside host selection. The CLI defaults to IAM alone. Choose one scope to opt in.
+
+```sh
+python3 tools/install.py --host codex,claude --with-agent-comm
+python3 tools/deploy.py --target /path/to/project --only shared,claude --with-agent-comm
+```
+
+Preview with --dry-run --json. The installer uses a trusted local submodule when present, otherwise it fetches the pinned revision from [skills.json](skills.json). Requires Python 3.11+ and venv. A failed chat installation returns nonzero and preserves IAM. Manage chat separately, including uninstall. See [Agent Comm](https://github.com/wellcomez/agent-comm#readme) for standalone installation and relay setup. Check with `python3 ~/.agent-comm/client/tools/doctor.py`. Each authorized session registers its own identity on startup.
+
 ## Enable it in a project — two ways, plus an optional tool
 
 The installer above is a **user-level** install: one copy in `~/.iam/protocol`, linked into six

@@ -45,6 +45,8 @@ missing file.
    Your ID comes from the user or the dispatcher — **never invented**. If neither has named you, run
    `--status` **once** and take the executor ID of a task still in `Dispatched`; if that is ambiguous,
    ask the user in one line ("which ID am I?"). Never enumerate `.iamdb/` by hand to guess a seat.
+   On the first successful identity check in each session, **every role** runs the
+   default chat setup below before branching to work or wait, even with no assigned task.
 2. With a task: read `tasks/<id>/task.md` (sole authority) → `brief.md` (background, no criteria).
 3. No task = wait: re-run `--whoami` on every incoming message; never invent tasks; a closed task also
    counts as waiting. Do not wait for a human ping: when idle run
@@ -53,6 +55,31 @@ missing file.
    message (exit 3 = no task yet). Wait in the current window's background; no sub-agent needed. Closing
    the window stops the wait; reopening re-arms it. Waiting is **optional**: the start command may say
    `wait` / `nowait` (default `wait`); `nowait` = reply standby only, no background wait.
+
+## Default chat setup and optional file transfer
+
+Chat is on by default where available. No separate enable command is needed.
+
+1. Unless the user or host disabled chat, check the host's skill list for `agent-comm`.
+   If absent, continue silently. If present, load it through the host.
+2. Use the configured relay, file service, stable local state and authorized identity.
+   Pass the confirmed IAM ID via `--agent` on each call when valid and unique, or use
+   the host's explicit mapping. Never invent an alias or override a conflicting identity.
+3. Automatically run the skill's `subscribe` for your personal inbox only. Default to
+   `agent.<ID>.inbox` and `inbox-<ID>` using the communication ID. Reuse the same
+   consumer and settings across restarts. Verify the returned subject and consumer
+   before treating chat as ready. Skip repeat setup for the same session and identity.
+   On missing configuration, conflict or failure, briefly report that chat is unavailable
+   and continue IAM. Retry on the next session or when configuration changes.
+
+For authorized requests such as “问一下 dev-02 接口字段名” or “把这份日志发给 qa-01”,
+use that skill to find the intended peer within the workgroup, send or reply to messages,
+check mail and transfer approved files. Confirm ambiguous recipients before sending.
+Follow its subscription, wake and acknowledgement rules. Registration alone authorizes
+no outgoing messages or files.
+
+If chat is unavailable, skip it and report any unfulfilled request. Keep IAM dispatch,
+notifications and waiting unchanged. Chat never grants authority or changes task state.
 
 ## Trigger phrases → state
 

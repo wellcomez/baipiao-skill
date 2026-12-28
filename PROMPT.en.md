@@ -8,6 +8,9 @@ get a native skill symlink are:
 - Claude Code, WorkBuddy, Gemini CLI, OpenCode, generic `.agents/` convention, Zcode;
 - **Support all** (checking this means all of the above).
 
+Offer a separate unchecked option alongside host selection: “Also deploy Agent Comm for peer chat and file transfer.” All hosts only selects hosts. Honor existing choices. Only when selected, append `--with-agent-comm` to step 2 with the same scope. For older IAM versions use tools/deploy.py from https://github.com/wellcomez/agent-comm with the same --target, --only and --no-pointer.
+After successful installation, add one separate hint outside the IAM block in step 3 to load ~/.agent-comm/client/SKILL.md if installed. Run `python3 ~/.agent-comm/client/tools/doctor.py`. Configure only explicitly supplied trusted addresses with configure.py there. Report missing settings and leave registration to each session. Continue IAM even if chat fails.
+
 CodeBuddy, Qoder, GitHub Copilot and Cursor need no extra directories or file references — as long
 as the project root has `AGENTS.md`, they can use it. Do not create `.codebuddy/`, `.qoder/`,
 `.github/` or `.cursor/` directories for them, and do not write any `iam-*` command files.

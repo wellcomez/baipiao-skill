@@ -1,0 +1,10 @@
+{
+  "iam": {
+    "required": true
+  },
+  "agent-comm": {
+    "required": false,
+    "source": "https://github.com/wellcomez/agent-comm.git",
+    "revision": "c2cc6ab3b0e6a20972e1100cc311e9fc6cc8c355"
+  }
+}

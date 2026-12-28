@@ -6,6 +6,9 @@
 - Claude Code、WorkBuddy、Gemini CLI、OpenCode、通用 `.agents/` 约定、Zcode；
 - **全部支持**（勾这一项等于把上面全选）。
 
+在同一轮选择中提供一个独立的可选项「同时部署 Agent-Comm（点对点聊天和文件传输）」，默认不勾选。「全部支持」只表示宿主范围。已有明确选择时直接沿用。仅在选中聊天时，给第二步部署命令追加 `--with-agent-comm`，采用相同的宿主范围。若旧版工具不支持此选项，使用 https://github.com/wellcomez/agent-comm 的独立安装器 tools/deploy.py，传相同 --target、--only 和 --no-pointer。
+安装成功后，在第三步的 IAM 标记区块外单独提示「已安装时可加载 ~/.agent-comm/client/SKILL.md 进行点对点通信」，避免重复。运行 `python3 ~/.agent-comm/client/tools/doctor.py`，仅在用户提供可信服务地址时使用同目录的 configure.py 配置。区分安装、配置和注册，报告待配置项。不要代替其他窗口注册。聊天失败时继续 IAM 流程。
+
 CodeBuddy、Qoder、GitHub Copilot、Cursor 不需要额外目录或文件引用——只要项目根有
 `AGENTS.md`，它们就能用；不要为它们创建 `.codebuddy/`、`.qoder/`、`.github/`、`.cursor/`
 目录，也不要写 `iam-*` 命令文件。
