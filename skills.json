@@ -5,6 +5,6 @@
   "agent-comm": {
     "required": false,
     "source": "https://github.com/wellcomez/agent-comm.git",
-    "revision": "893aab76fbbb9609edfc74b0a93401213b16b210"
+    "revision": "9007cb8297bd4faf19fb0ec781f5bdcdf0824d79"
   }
 }
